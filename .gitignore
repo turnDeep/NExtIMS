@@ -85,4 +85,13 @@ wandb/
 *.parquet
 results/inverse_ms/cache_60k/
 results/inverse_ms/exp_60k/
+
+# Private research inputs/runs; publish curated aggregate evidence only.
 paper_runs/
+work/
+*.sqlite
+*.sqlite-*
+*.MSP
+*.MOL
+*.SDF
+.venv-*/
