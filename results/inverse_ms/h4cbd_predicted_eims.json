@@ -1,0 +1,354 @@
+{
+  "name": "H4CBD (Hexahydrocannabidiol)",
+  "smiles": "CCCCCc1cc(O)c(C2CC(C)CCC2C(C)C)c(O)c1",
+  "formula": "C21H34O2",
+  "exact_mw": 318.255880328,
+  "nominal_mw": 318,
+  "inchikey": "LXIXAVCVBZBXIY-UHFFFAOYSA-N",
+  "nist17": {
+    "in_nist17": true,
+    "nist_index": 116970,
+    "nist_name": "1,3-Benzenediol, 2-[5-methyl-2-(1-methylethyl)cyclohexyl]-5-pentyl-",
+    "v022_split": "train",
+    "inv_split": "train"
+  },
+  "f5_vs_gine_cosine": 0.9469188451766968,
+  "nist17_measured_cosine": 0.9692270755767822,
+  "m_plus_rel_pct": 37.23,
+  "top_peaks": [
+    {
+      "rank": 1,
+      "mz": 233,
+      "rel_intensity_pct": 100.0,
+      "loss_from_M": "M-85",
+      "f5_pct": 100.0,
+      "gine_pct": 100.0
+    },
+    {
+      "rank": 2,
+      "mz": 318,
+      "rel_intensity_pct": 37.23,
+      "loss_from_M": "M+",
+      "f5_pct": 30.03,
+      "gine_pct": 31.65
+    },
+    {
+      "rank": 3,
+      "mz": 234,
+      "rel_intensity_pct": 17.38,
+      "loss_from_M": "M-84",
+      "f5_pct": 16.72,
+      "gine_pct": 5.74
+    },
+    {
+      "rank": 4,
+      "mz": 193,
+      "rel_intensity_pct": 10.33,
+      "loss_from_M": "M-125",
+      "f5_pct": 18.85,
+      "gine_pct": 3.27
+    },
+    {
+      "rank": 5,
+      "mz": 319,
+      "rel_intensity_pct": 5.68,
+      "loss_from_M": "M+1",
+      "f5_pct": 5.51,
+      "gine_pct": 0.09
+    },
+    {
+      "rank": 6,
+      "mz": 235,
+      "rel_intensity_pct": 5.63,
+      "loss_from_M": "M-83",
+      "f5_pct": 2.75,
+      "gine_pct": 12.04
+    },
+    {
+      "rank": 7,
+      "mz": 262,
+      "rel_intensity_pct": 5.54,
+      "loss_from_M": "M-56",
+      "f5_pct": 2.18,
+      "gine_pct": 14.57
+    },
+    {
+      "rank": 8,
+      "mz": 41,
+      "rel_intensity_pct": 5.31,
+      "loss_from_M": "M-277",
+      "f5_pct": 3.21,
+      "gine_pct": 9.07
+    },
+    {
+      "rank": 9,
+      "mz": 43,
+      "rel_intensity_pct": 5.29,
+      "loss_from_M": "M-275",
+      "f5_pct": 2.28,
+      "gine_pct": 11.3
+    },
+    {
+      "rank": 10,
+      "mz": 55,
+      "rel_intensity_pct": 4.99,
+      "loss_from_M": "M-263",
+      "f5_pct": 2.28,
+      "gine_pct": 8.78
+    },
+    {
+      "rank": 11,
+      "mz": 219,
+      "rel_intensity_pct": 4.64,
+      "loss_from_M": "M-99",
+      "f5_pct": 1.03,
+      "gine_pct": 11.99
+    },
+    {
+      "rank": 12,
+      "mz": 69,
+      "rel_intensity_pct": 3.7,
+      "loss_from_M": "M-249",
+      "f5_pct": 1.84,
+      "gine_pct": 6.4
+    },
+    {
+      "rank": 13,
+      "mz": 275,
+      "rel_intensity_pct": 3.69,
+      "loss_from_M": "M-43",
+      "f5_pct": 0.97,
+      "gine_pct": 6.47
+    },
+    {
+      "rank": 14,
+      "mz": 123,
+      "rel_intensity_pct": 3.26,
+      "loss_from_M": "M-195",
+      "f5_pct": 1.45,
+      "gine_pct": 5.79
+    },
+    {
+      "rank": 15,
+      "mz": 81,
+      "rel_intensity_pct": 3.04,
+      "loss_from_M": "M-237",
+      "f5_pct": 1.33,
+      "gine_pct": 6.9
+    },
+    {
+      "rank": 16,
+      "mz": 95,
+      "rel_intensity_pct": 2.57,
+      "loss_from_M": "M-223",
+      "f5_pct": 0.71,
+      "gine_pct": 5.45
+    },
+    {
+      "rank": 17,
+      "mz": 137,
+      "rel_intensity_pct": 2.22,
+      "loss_from_M": "M-181",
+      "f5_pct": 0.82,
+      "gine_pct": 3.69
+    },
+    {
+      "rank": 18,
+      "mz": 179,
+      "rel_intensity_pct": 2.2,
+      "loss_from_M": "M-139",
+      "f5_pct": 0.71,
+      "gine_pct": 5.91
+    },
+    {
+      "rank": 19,
+      "mz": 79,
+      "rel_intensity_pct": 2.17,
+      "loss_from_M": "M-239",
+      "f5_pct": 0.78,
+      "gine_pct": 5.17
+    },
+    {
+      "rank": 20,
+      "mz": 77,
+      "rel_intensity_pct": 2.1,
+      "loss_from_M": "M-241",
+      "f5_pct": 0.71,
+      "gine_pct": 3.5
+    }
+  ],
+  "all_peaks_gt_1pct": [
+    {
+      "mz": 29,
+      "rel_pct": 1.27
+    },
+    {
+      "mz": 41,
+      "rel_pct": 5.31
+    },
+    {
+      "mz": 43,
+      "rel_pct": 5.29
+    },
+    {
+      "mz": 53,
+      "rel_pct": 1.46
+    },
+    {
+      "mz": 55,
+      "rel_pct": 4.99
+    },
+    {
+      "mz": 57,
+      "rel_pct": 1.33
+    },
+    {
+      "mz": 67,
+      "rel_pct": 2.02
+    },
+    {
+      "mz": 69,
+      "rel_pct": 3.7
+    },
+    {
+      "mz": 77,
+      "rel_pct": 2.1
+    },
+    {
+      "mz": 79,
+      "rel_pct": 2.17
+    },
+    {
+      "mz": 81,
+      "rel_pct": 3.04
+    },
+    {
+      "mz": 83,
+      "rel_pct": 1.18
+    },
+    {
+      "mz": 91,
+      "rel_pct": 1.74
+    },
+    {
+      "mz": 95,
+      "rel_pct": 2.57
+    },
+    {
+      "mz": 105,
+      "rel_pct": 1.19
+    },
+    {
+      "mz": 109,
+      "rel_pct": 1.23
+    },
+    {
+      "mz": 123,
+      "rel_pct": 3.26
+    },
+    {
+      "mz": 135,
+      "rel_pct": 1.07
+    },
+    {
+      "mz": 137,
+      "rel_pct": 2.22
+    },
+    {
+      "mz": 138,
+      "rel_pct": 1.79
+    },
+    {
+      "mz": 165,
+      "rel_pct": 1.38
+    },
+    {
+      "mz": 167,
+      "rel_pct": 1.37
+    },
+    {
+      "mz": 179,
+      "rel_pct": 2.2
+    },
+    {
+      "mz": 180,
+      "rel_pct": 1.56
+    },
+    {
+      "mz": 181,
+      "rel_pct": 1.27
+    },
+    {
+      "mz": 193,
+      "rel_pct": 10.33
+    },
+    {
+      "mz": 194,
+      "rel_pct": 1.9
+    },
+    {
+      "mz": 195,
+      "rel_pct": 1.03
+    },
+    {
+      "mz": 217,
+      "rel_pct": 1.5
+    },
+    {
+      "mz": 219,
+      "rel_pct": 4.64
+    },
+    {
+      "mz": 220,
+      "rel_pct": 1.06
+    },
+    {
+      "mz": 221,
+      "rel_pct": 1.21
+    },
+    {
+      "mz": 231,
+      "rel_pct": 1.57
+    },
+    {
+      "mz": 233,
+      "rel_pct": 100.0
+    },
+    {
+      "mz": 234,
+      "rel_pct": 17.38
+    },
+    {
+      "mz": 235,
+      "rel_pct": 5.63
+    },
+    {
+      "mz": 261,
+      "rel_pct": 1.6
+    },
+    {
+      "mz": 262,
+      "rel_pct": 5.54
+    },
+    {
+      "mz": 271,
+      "rel_pct": 1.01
+    },
+    {
+      "mz": 275,
+      "rel_pct": 3.69
+    },
+    {
+      "mz": 318,
+      "rel_pct": 37.23
+    },
+    {
+      "mz": 319,
+      "rel_pct": 5.68
+    },
+    {
+      "mz": 320,
+      "rel_pct": 1.61
+    }
+  ]
+}

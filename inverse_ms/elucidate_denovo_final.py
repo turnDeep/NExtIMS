@@ -1,0 +1,274 @@
+"""
+NExtIMS v2.0 Final Architecture — PubChem-Free, Zero-Domain-Rule, Zero-Fixed-Ratio
+De Novo EI-MS Structure Elucidation CLI.
+
+3-Stage Role-Separated Architecture (ZERO Fusion Ratios, ZERO Domain Rules, ZERO PubChem):
+  Stage 1 [Retrieval]   : Peak2Graph-LI v3 retrieves Top-4 closest NIST17 Train analogs (0.08 ms/query).
+  Stage 2 [Exploration] : RAG-Mol-Editor (SFT + GRPO) + Formula-Diverse Pareto Universal Atomic Graph Search
+                          (5 universal organic-graph primitives, Gen 2) + RDKit Universal Tautomer Canonicalization.
+  Stage 3 [Ranking]     : Pure SR-MGT v1 Forward Physics Ranking ONLY (1 single model, ZERO fusion ratio!).
+
+Usage:
+  python inverse_ms/elucidate_denovo_final.py \
+      --spectrum path/to/spectrum.txt \
+      --data-root D:/NExtIMS_scale \
+      --p2g-ckpt D:/NExtIMS_scale/exp_peak2graph_inverse_v3/peak2graph_li_v3_best.pt \
+      --srmgt-ckpt D:/NExtIMS_scale/exp_srmgt_forward/srmgt_forward_best.pt \
+      --sft-ckpt D:/NExtIMS_scale/exp_rag_mol_editor/rag_mol_editor_best.pt \
+      --grpo-ckpt D:/NExtIMS_scale/exp_rag_mol_editor/rag_mol_editor_grpo_best.pt \
+      --top-k 10
+"""
+
+import argparse
+import json
+import os
+import re
+import sys
+import time
+from pathlib import Path
+from typing import Dict, List, Set, Tuple
+
+_THIS_DIR = str(Path(__file__).resolve().parent)
+if _THIS_DIR not in sys.path:
+    sys.path.insert(0, _THIS_DIR)
+
+PYLIBS = r"D:\NExtIMS_scale\pylibs"
+if os.path.isdir(PYLIBS) and PYLIBS not in sys.path:
+    sys.path.insert(0, PYLIBS)
+
+import numpy as np
+import pandas as pd
+import torch
+from rdkit import Chem, RDLogger
+from rdkit.Chem import Descriptors, rdMolDescriptors
+
+RDLogger.DisableLog("rdApp.*")
+
+from compare_ratio_free_a_vs_b import canonicalize_tautomer, dense_to_hybrid_peaks_single
+from eval_universal_graph_search import universal_atomic_neighbors
+from train_rag_mol_editor import (
+    DualOracleScorer,
+    Peak2GraphLIv3,
+    RAGMolEditorTransformer,
+    SRMGTVerifier,
+    SmilesTokenizer,
+    csr_to_dense_batch,
+    estimate_mw_from_dense,
+)
+
+
+def parse_spectrum_file(path: Path) -> np.ndarray:
+    """Parse Shimadzu GC-MS .txt / CSV / TSV / MSP peak list into a max-normalized 1000-bin EI-MS vector."""
+    obs = np.zeros(1000, dtype=np.float32)
+    pair_re = re.compile(r"^\s*(\d+(?:\.\d+)?)\s*[,;\t ]+\s*(\d+(?:\.\d+)?)\s*$")
+    with open(path, "r", encoding="utf-8", errors="ignore") as f:
+        for line in f:
+            m = pair_re.match(line)
+            if not m:
+                continue
+            mz_val = int(round(float(m.group(1))))
+            inten = float(m.group(2))
+            if 1 <= mz_val <= 1000 and inten > 0:
+                obs[mz_val - 1] = max(obs[mz_val - 1], inten)
+    mx = float(obs.max())
+    if mx <= 0:
+        raise ValueError(f"No valid (m/z, intensity) peaks found in {path}")
+    return obs / mx
+
+
+def main():
+    parser = argparse.ArgumentParser(description="NExtIMS v2.0 Final Ratio-Free, PubChem-Free De Novo Elucidation")
+    parser.add_argument("--spectrum", type=str, required=True, help="Path to peak list (.txt/.csv/.tsv)")
+    parser.add_argument("--data-root", type=str, default=r"D:\NExtIMS_scale")
+    parser.add_argument("--p2g-ckpt", type=str, default=r"D:\NExtIMS_scale\exp_peak2graph_inverse_v3\peak2graph_li_v3_best.pt")
+    parser.add_argument("--srmgt-ckpt", type=str, default=r"D:\NExtIMS_scale\exp_srmgt_forward\srmgt_forward_best.pt")
+    parser.add_argument("--sft-ckpt", type=str, default=r"D:\NExtIMS_scale\exp_rag_mol_editor\rag_mol_editor_best.pt")
+    parser.add_argument("--grpo-ckpt", type=str, default=r"D:\NExtIMS_scale\exp_rag_mol_editor\rag_mol_editor_grpo_best.pt")
+    parser.add_argument("--ga-gens", type=int, default=2)
+    parser.add_argument("--max-per-gen", type=int, default=160)
+    parser.add_argument("--top-k", type=int, default=10)
+    parser.add_argument("--out-json", type=str, default="")
+    parser.add_argument("--mmap", action="store_true")
+    args = parser.parse_args()
+
+    t0 = time.time()
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    amp_dtype = torch.float16 if device.type == "cuda" else torch.float32
+
+    obs = parse_spectrum_file(Path(args.spectrum))
+    n_peaks = int((obs > 0).sum())
+    print(f"[NExtIMS v2.0 Final De Novo] Spectrum: {args.spectrum} ({n_peaks} peaks, device={device})")
+
+    root = Path(args.data_root)
+    cfp_dir, srmgt_dir = root / "cache_fwd_countfp", root / "cache_srmgt"
+    meta = pd.read_parquet(root / "cache_full" / "meta.parquet")
+    spec = np.load(root / "cache_full" / "spectra.npz")
+    indptr, mz, intensity = spec["indptr"], spec["mz"], spec["intensity"]
+    smiles_arr = meta["smiles"].astype(str).values
+    tr_idx = np.where(meta["split"].values == "train")[0]
+    mol_m0 = np.load(srmgt_dir / "mol_m0.npy").astype(np.float32)
+    mol_formula = np.load(srmgt_dir / "mol_formula.npy").astype(np.float32)
+
+    # Load Stage 1 (Peak2Graph-LI v3) & Stage 3 (Pure SR-MGT v1)
+    inv_model = Peak2GraphLIv3(m_tok=8, tok_dim=96).to(device)
+    inv_model.load_state_dict(torch.load(args.p2g_ckpt, map_location=device, weights_only=True))
+    inv_model.eval()
+
+    srmgt_v1 = SRMGTVerifier().to(device)
+    srmgt_v1.load_state_dict(torch.load(args.srmgt_ckpt, map_location=device, weights_only=True))
+    srmgt_v1.eval()
+
+    scorer = DualOracleScorer(srmgt_v1, inv_model, device, amp_dtype)
+
+    # Encode Train-Only NIST17 retrieval pool (0% PubChem, 0% test leak)
+    mm = "r" if args.mmap else None
+    fp_u8 = np.load(cfp_dir / "count_fp_u8.npy", mmap_mode=mm)
+    topo_u8 = np.load(cfp_dir / "extra_topo_fp_u8.npy", mmap_mode=mm)
+    desc_f32 = np.load(cfp_dir / "chem_desc_f32.npy")
+
+    n_tr = len(tr_idx)
+    tr_mg = torch.zeros((n_tr, 512), dtype=torch.float16, device=device)
+    with torch.no_grad():
+        for s in range(0, n_tr, 1024):
+            e = min(n_tr, s + 1024)
+            gi = tr_idx[s:e]
+            mx = torch.cat([
+                torch.log1p(torch.from_numpy(np.array(fp_u8[gi])).to(device).float()),
+                torch.log1p(torch.from_numpy(np.array(topo_u8[gi])).to(device).float()),
+                torch.from_numpy(desc_f32[gi]).to(device),
+                torch.from_numpy(mol_formula[gi] / 20.0).to(device),
+                torch.from_numpy((mol_m0[gi] / 500.0)[:, None]).to(device),
+            ], dim=1)
+            with torch.amp.autocast("cuda", dtype=amp_dtype, enabled=(device.type == "cuda")):
+                mg, _ = inv_model.mol_enc(mx)
+            tr_mg[s:e] = mg.half()
+    del fp_u8, topo_u8
+
+    # Load Stage 2 (RAG-Mol-Editor SFT + GRPO)
+    ckpt_sft = torch.load(args.sft_ckpt, map_location=device, weights_only=False)
+    tok = SmilesTokenizer(vocab=ckpt_sft["vocab"])
+    max_len = 88
+
+    editors: List[RAGMolEditorTransformer] = []
+    m_sft = RAGMolEditorTransformer(len(tok), d_model=384, n_heads=8, enc_layers=3, dec_layers=6, max_len=max_len, dropout=0.10).to(device)
+    m_sft.load_state_dict(ckpt_sft["state_dict"])
+    m_sft.eval()
+    editors.append(m_sft)
+
+    if args.grpo_ckpt and Path(args.grpo_ckpt).exists():
+        ckpt_grpo = torch.load(args.grpo_ckpt, map_location=device, weights_only=False)
+        m_grpo = RAGMolEditorTransformer(len(tok), d_model=384, n_heads=8, enc_layers=3, dec_layers=6, max_len=max_len, dropout=0.10).to(device)
+        m_grpo.load_state_dict(ckpt_grpo["state_dict"])
+        m_grpo.eval()
+        editors.append(m_grpo)
+
+    # ==================== Stage 1: Inverse Seed Retrieval ====================
+    q_pmz, q_pft, q_pmk = dense_to_hybrid_peaks_single(obs)
+    with torch.no_grad(), torch.amp.autocast("cuda", dtype=amp_dtype, enabled=(device.type == "cuda")):
+        q_sg, q_st, q_aux = inv_model.spec_enc(
+            torch.from_numpy(q_pmz[None]).to(device),
+            torch.from_numpy(q_pft[None]).to(device),
+            torch.from_numpy(q_pmk[None]).to(device),
+            torch.from_numpy(obs[None]).to(device),
+        )
+        top_tr_loc = torch.topk(torch.matmul(q_sg.float(), tr_mg.float().T).squeeze(0), k=4).indices.cpu().numpy()
+    q_sg_np, q_st_np = q_sg.float().cpu().numpy()[0], q_st.float().cpu().numpy()[0]
+    aux_mw = float(q_aux.float().cpu().numpy()[0, 12] * 500.0)
+    est_mw = estimate_mw_from_dense(obs, aux_mw)
+    print(f"  [Stage 1] Retrieved 4 Train-only seeds | Estimated MW = {est_mw:.1f} Da")
+
+    # ==================== Stage 2: Neural Editing + Formula-Diverse Pareto Graph Search ====================
+    seed_gi = tr_idx[top_tr_loc]
+    s_tok = np.zeros((4, max_len), dtype=np.int16)
+    for i, gi in enumerate(seed_gi):
+        ids = tok.encode(smiles_arr[gi], max_len=max_len)
+        s_tok[i, : len(ids)] = ids
+    s_ids = torch.from_numpy(s_tok).long().to(device)
+    o_rep = torch.from_numpy(np.repeat(obs[None], 4, axis=0)).to(device)
+    s_den = torch.from_numpy(csr_to_dense_batch(indptr, mz, intensity, seed_gi)).to(device)
+    m_o_t = torch.full((4,), est_mw, dtype=torch.float32, device=device)
+    m_s_t = torch.from_numpy(mol_m0[seed_gi]).to(device)
+
+    uniq: Dict[str, str] = {}
+    for ed in editors:
+        with torch.no_grad(), torch.amp.autocast("cuda", dtype=amp_dtype, enabled=(device.type == "cuda")):
+            r1_g = ed.sample_edits(s_ids, o_rep, s_den, m_o_t, m_s_t, greedy=True, n_samples=1)
+            r1_s = ed.sample_edits(s_ids, o_rep, s_den, m_o_t, m_s_t, greedy=False, temperature=0.80, top_p=0.92, n_samples=8)
+        for arr in (r1_g.cpu().numpy(), r1_s.cpu().numpy()):
+            for row in arr:
+                res = canonicalize_tautomer(tok.decode(row.tolist()))
+                if res is not None and res[1] not in uniq:
+                    uniq[res[1]] = res[0]
+
+    expanded: Set[str] = set()
+    form_cache: Dict[str, str] = {}
+    for _gen in range(args.ga_gens):
+        cands = list(uniq.values())
+        iks = list(uniq.keys())
+        _dual, fwd_arr, inv_arr, _ = scorer.score_candidates_for_query(cands, obs, q_sg_np, q_st_np)
+        for ik, sm in zip(iks, cands):
+            if ik not in form_cache:
+                mf = Chem.MolFromSmiles(sm)
+                form_cache[ik] = rdMolDescriptors.CalcMolFormula(mf) if mf is not None else ""
+        parents, used_forms = [], set()
+        ord_f, ord_i = np.argsort(-fwd_arr), np.argsort(-inv_arr)
+        for ord_arr in (ord_f, ord_i):
+            picked = 0
+            for idx in ord_arr:
+                ik, fm = iks[idx], form_cache[iks[idx]]
+                if ik not in expanded and fm not in used_forms:
+                    parents.append((ik, cands[idx]))
+                    expanded.add(ik)
+                    used_forms.add(fm)
+                    picked += 1
+                if picked >= 2:
+                    break
+        if len(parents) < 4:
+            for idx in ord_f:
+                ik = iks[idx]
+                if ik not in expanded:
+                    parents.append((ik, cands[idx]))
+                    expanded.add(ik)
+                if len(parents) >= 4:
+                    break
+        if not parents:
+            break
+        seen_iks = set(uniq.keys())
+        new_pool: Dict[str, Tuple[str, float]] = {}
+        for _pik, psmi in parents:
+            for csmi, _cik, cmw in universal_atomic_neighbors(psmi, est_mw, seen_iks, max_mw_diff=18.0):
+                cres = canonicalize_tautomer(csmi)
+                if cres is None:
+                    continue
+                tc_smi, tc_ik = cres
+                if tc_ik not in seen_iks and tc_ik not in new_pool:
+                    new_pool[tc_ik] = (tc_smi, abs(cmw - est_mw))
+        for tc_ik, (tc_smi, _dm) in sorted(new_pool.items(), key=lambda kv: kv[1][1])[: args.max_per_gen]:
+            uniq[tc_ik] = tc_smi
+
+    # ==================== Stage 3: Pure SR-MGT v1 Forward Physics Ranking (ZERO Ratio!) ====================
+    all_smis = list(uniq.values())
+    _dual, fwd_final, _inv, _ = scorer.score_candidates_for_query(all_smis, obs, q_sg_np, q_st_np)
+    order = np.argsort(-fwd_final)
+
+    print(f"  [Stage 2+3] Evaluated {len(all_smis)} tautomer-canonicalized candidates via Pure SR-MGT v1 ({time.time()-t0:.1f}s)")
+    print(f"\n=== Top-{args.top_k} Predicted Structures (PubChem-Free, Zero-Rule, Zero-Ratio) ===")
+    results = []
+    for rk, idx in enumerate(order[: args.top_k], 1):
+        sm = all_smis[idx]
+        mol = Chem.MolFromSmiles(sm)
+        form = rdMolDescriptors.CalcMolFormula(mol)
+        mw = float(Descriptors.ExactMolWt(mol))
+        ik = Chem.MolToInchiKey(mol)
+        sc = float(fwd_final[idx])
+        print(f"  #{rk:2d} | SR-MGT={sc:.4f} | {form:12s} | MW={mw:7.2f} | {sm}")
+        results.append({"rank": rk, "srmgt_score": sc, "formula": form, "exact_mw": round(mw, 4), "inchikey": ik, "smiles": sm})
+
+    if args.out_json:
+        with open(args.out_json, "w", encoding="utf-8") as f:
+            json.dump({"spectrum": args.spectrum, "est_mw": est_mw, "pool_size": len(all_smis), "top_k": results}, f, indent=2)
+        print(f"\nSaved JSON to {args.out_json}")
+
+
+if __name__ == "__main__":
+    main()

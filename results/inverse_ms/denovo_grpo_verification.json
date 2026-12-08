@@ -1,0 +1,39 @@
+{
+  "n_params": 20166096,
+  "sft_epochs": 20,
+  "grpo_steps": 350,
+  "eval_n": 400,
+  "sft_before_grpo": {
+    "n": 400,
+    "greedy": {
+      "valid": 0.97,
+      "exact_top1": 0.1225,
+      "formula_top1": 0.3925,
+      "maccs_tan1": 0.5729052753312287
+    },
+    "srmgt_verified_top32": {
+      "valid": 1.0,
+      "exact_top1": 0.3575,
+      "formula_top1": 0.72,
+      "maccs_tan1": 0.6929242445714149,
+      "mean_srmgt_reward": 0.8557189156860113
+    }
+  },
+  "after_bidirectional_grpo": {
+    "n": 400,
+    "greedy": {
+      "valid": 0.9875,
+      "exact_top1": 0.14,
+      "formula_top1": 0.3925,
+      "maccs_tan1": 0.5883490891581762
+    },
+    "srmgt_verified_top32": {
+      "valid": 1.0,
+      "exact_top1": 0.3825,
+      "formula_top1": 0.7125,
+      "maccs_tan1": 0.7066232133538637,
+      "mean_srmgt_reward": 0.8577224410325289
+    }
+  },
+  "elapsed_sec": 885.3
+}

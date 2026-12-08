@@ -1,0 +1,168 @@
+{
+  "CBD-O-Diacetate (Cannabidiol diacetate)": {
+    "smiles": "CCCCCc1cc(OC(C)=O)c([C@@H]2C=C(C)CC[C@H]2C(=C)C)c(OC(C)=O)c1",
+    "formula": "C25H34O4",
+    "exact_mw": 398.2457,
+    "inchikey": "UCYSPYOYJNVCAI-FCHUYYIVSA-N",
+    "in_nist17": null,
+    "mol_ion_mz": 398,
+    "mol_ion_rel_int": 27.5,
+    "top_peaks": [
+      {
+        "mz": 43,
+        "rel_int": 100.0
+      },
+      {
+        "mz": 314,
+        "rel_int": 78.3
+      },
+      {
+        "mz": 356,
+        "rel_int": 74.4
+      },
+      {
+        "mz": 271,
+        "rel_int": 58.6
+      },
+      {
+        "mz": 315,
+        "rel_int": 44.7
+      },
+      {
+        "mz": 330,
+        "rel_int": 38.6
+      },
+      {
+        "mz": 273,
+        "rel_int": 37.9
+      },
+      {
+        "mz": 41,
+        "rel_int": 32.6
+      },
+      {
+        "mz": 313,
+        "rel_int": 30.8
+      },
+      {
+        "mz": 107,
+        "rel_int": 29.0
+      },
+      {
+        "mz": 398,
+        "rel_int": 27.5
+      },
+      {
+        "mz": 231,
+        "rel_int": 24.5
+      },
+      {
+        "mz": 55,
+        "rel_int": 21.8
+      },
+      {
+        "mz": 69,
+        "rel_int": 21.3
+      },
+      {
+        "mz": 91,
+        "rel_int": 20.2
+      },
+      {
+        "mz": 159,
+        "rel_int": 19.0
+      },
+      {
+        "mz": 272,
+        "rel_int": 17.0
+      },
+      {
+        "mz": 357,
+        "rel_int": 16.9
+      }
+    ]
+  },
+  "CBD-O-Monoacetate (Cannabidiol monoacetate)": {
+    "smiles": "CCCCCc1cc(O)c([C@@H]2C=C(C)CC[C@H]2C(=C)C)c(OC(C)=O)c1",
+    "formula": "C23H32O3",
+    "exact_mw": 356.2351,
+    "inchikey": "ZTZGBEZKXBIYDU-VQTJNVASSA-N",
+    "in_nist17": null,
+    "mol_ion_mz": 356,
+    "mol_ion_rel_int": 30.7,
+    "top_peaks": [
+      {
+        "mz": 231,
+        "rel_int": 100.0
+      },
+      {
+        "mz": 314,
+        "rel_int": 68.8
+      },
+      {
+        "mz": 43,
+        "rel_int": 59.0
+      },
+      {
+        "mz": 273,
+        "rel_int": 54.9
+      },
+      {
+        "mz": 271,
+        "rel_int": 54.0
+      },
+      {
+        "mz": 288,
+        "rel_int": 50.6
+      },
+      {
+        "mz": 356,
+        "rel_int": 30.7
+      },
+      {
+        "mz": 41,
+        "rel_int": 28.2
+      },
+      {
+        "mz": 313,
+        "rel_int": 23.1
+      },
+      {
+        "mz": 193,
+        "rel_int": 21.8
+      },
+      {
+        "mz": 69,
+        "rel_int": 20.2
+      },
+      {
+        "mz": 232,
+        "rel_int": 18.8
+      },
+      {
+        "mz": 233,
+        "rel_int": 18.2
+      },
+      {
+        "mz": 107,
+        "rel_int": 17.8
+      },
+      {
+        "mz": 91,
+        "rel_int": 17.7
+      },
+      {
+        "mz": 315,
+        "rel_int": 16.6
+      },
+      {
+        "mz": 55,
+        "rel_int": 14.8
+      },
+      {
+        "mz": 272,
+        "rel_int": 14.5
+      }
+    ]
+  }
+}

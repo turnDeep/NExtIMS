@@ -1,0 +1,158 @@
+{
+  "n_test": 200,
+  "n_samples": 128,
+  "valid_smiles_rate": 0.9415234375,
+  "avg_unique_valid": 14.09,
+  "oracle_any_exact_ik14": 0.155,
+  "oracle_max_ecfp4_tan": 0.6046162053845253,
+  "modes": {
+    "decoder_only": {
+      "exact1": 0.14,
+      "exact5": 0.15,
+      "exact10": 0.155,
+      "formula1": 0.295,
+      "tan1": 0.5662259139510367,
+      "maccs1": 0.8159867021627992,
+      "mw_mae": 23.161883912349996
+    },
+    "inverse_fp": {
+      "exact1": 0.14,
+      "exact5": 0.15,
+      "exact10": 0.155,
+      "formula1": 0.275,
+      "tan1": 0.5671578918055298,
+      "maccs1": 0.8221244190585818,
+      "mw_mae": 31.34830908651
+    },
+    "closed_loop_dual": {
+      "exact1": 0.15,
+      "exact5": 0.155,
+      "exact10": 0.155,
+      "formula1": 0.335,
+      "tan1": 0.5682085893282125,
+      "maccs1": 0.8239297663888295,
+      "mw_mae": 24.707404128489543
+    },
+    "closed_loop_dual_mw_known": {
+      "exact1": 0.15,
+      "exact5": 0.155,
+      "exact10": 0.155,
+      "formula1": 0.355,
+      "tan1": 0.5606156094467514,
+      "maccs1": 0.8198227735841175,
+      "mw_mae": 15.094821668689997
+    }
+  },
+  "examples": [
+    {
+      "name": "Bicyclo[2.2.1]heptane, 2-chloro-, exo-",
+      "true_formula": "C7H11Cl",
+      "true_smiles": "ClC1CC2CCC1C2",
+      "gen_formula": "C7H11Cl",
+      "gen_smiles": "ClC1CC2CCC1C2",
+      "exact_match": true,
+      "ecfp4_tan": 1.0,
+      "mw_err": 0.05,
+      "v022_cos": 0.6684
+    },
+    {
+      "name": "Thiophene, 2,3-dichloro-",
+      "true_formula": "C4H2Cl2S",
+      "true_smiles": "Clc1ccsc1Cl",
+      "gen_formula": "C4H2Cl2S",
+      "gen_smiles": "Clc1ccsc1Cl",
+      "exact_match": true,
+      "ecfp4_tan": 1.0,
+      "mw_err": 0.07,
+      "v022_cos": 0.82
+    },
+    {
+      "name": "Methanesulfonic acid, pentyl ester",
+      "true_formula": "C6H14O3S",
+      "true_smiles": "CCCCCOS(C)(=O)=O",
+      "gen_formula": "C6H14O3S",
+      "gen_smiles": "CCCCCOS(C)(=O)=O",
+      "exact_match": true,
+      "ecfp4_tan": 1.0,
+      "mw_err": 0.07,
+      "v022_cos": 0.8185
+    },
+    {
+      "name": "Ethyl tridecanoate",
+      "true_formula": "C15H30O2",
+      "true_smiles": "CCCCCCCCCCCCC(=O)OCC",
+      "gen_formula": "C15H30O2",
+      "gen_smiles": "CCCCCCCCCCCCC(=O)OCC",
+      "exact_match": true,
+      "ecfp4_tan": 1.0,
+      "mw_err": 0.22,
+      "v022_cos": 0.9448
+    },
+    {
+      "name": "Succinic acid, 2,2-dichloroethyl ethyl ester",
+      "true_formula": "C8H12Cl2O4",
+      "true_smiles": "CCOC(=O)CCC(=O)OCC(Cl)Cl",
+      "gen_formula": "C8H12Cl2O4",
+      "gen_smiles": "CCOC(=O)CCC(=O)OCC(Cl)Cl",
+      "exact_match": true,
+      "ecfp4_tan": 1.0,
+      "mw_err": 0.01,
+      "v022_cos": 0.9622
+    },
+    {
+      "name": "2,4-Difluorobenzoic acid, 4-methoxy-2-methylbutyl ester",
+      "true_formula": "C13H16F2O3",
+      "true_smiles": "COCCC(C)COC(=O)c1ccc(F)cc1F",
+      "gen_formula": "C13H16F2O3",
+      "gen_smiles": "COCCC(C)COC(=O)c1ccc(F)cc1F",
+      "exact_match": true,
+      "ecfp4_tan": 1.0,
+      "mw_err": 0.11,
+      "v022_cos": 0.9364
+    },
+    {
+      "name": "1,2,4-Triazole, 4-(3,4,5-trimethoxybenzylidenamino)-",
+      "true_formula": "C12H14N4O3",
+      "true_smiles": "COc1cc(/C=N/n2cnnc2)cc(OC)c1OC",
+      "gen_formula": "C12H14N4O3",
+      "gen_smiles": "COc1cc(/C=N/n2cnnc2)cc(OC)c1OC",
+      "exact_match": true,
+      "ecfp4_tan": 1.0,
+      "mw_err": 0.11,
+      "v022_cos": 0.9145
+    },
+    {
+      "name": "L-Phenylalnine, N-(n-propyloxycarbonyl)-, methyl ester",
+      "true_formula": "C14H19NO4",
+      "true_smiles": "CCCOC(=O)NC(Cc1ccccc1)C(=O)OC",
+      "gen_formula": "C14H19NO4",
+      "gen_smiles": "CCCOC(=O)NC(Cc1ccccc1)C(=O)OC",
+      "exact_match": true,
+      "ecfp4_tan": 1.0,
+      "mw_err": 0.13,
+      "v022_cos": 0.8582
+    },
+    {
+      "name": "4-Nitro-benzoic acid, 2-diethylamino-ethyl ester",
+      "true_formula": "C13H18N2O4",
+      "true_smiles": "CCN(CC)CCOC(=O)c1ccc([N+](=O)[O-])cc1",
+      "gen_formula": "C13H18N2O4",
+      "gen_smiles": "CCN(CC)CCOC(=O)c1ccc([N+](=O)[O-])cc1",
+      "exact_match": true,
+      "ecfp4_tan": 1.0,
+      "mw_err": 0.13,
+      "v022_cos": 0.9852
+    },
+    {
+      "name": "Nonanoic acid, TBDMS derivative",
+      "true_formula": "C15H32O2Si",
+      "true_smiles": "CCCCCCCCC(=O)O[Si](C)(C)C(C)(C)C",
+      "gen_formula": "C15H32O2Si",
+      "gen_smiles": "CCCCCCCCC(=O)O[Si](C)(C)C(C)(C)C",
+      "exact_match": true,
+      "ecfp4_tan": 1.0,
+      "mw_err": 0.22,
+      "v022_cos": 0.9739
+    }
+  ]
+}

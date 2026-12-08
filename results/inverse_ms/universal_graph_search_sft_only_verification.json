@@ -1,0 +1,139 @@
+{
+  "ga_gens": 2,
+  "beam_k": 4,
+  "max_per_gen": 180,
+  "n_editors": 1,
+  "benchmark_a_unseen400": {
+    "n": 400,
+    "valid": 1.0,
+    "neural_only_exact_top1": 0.46,
+    "neural_only_maccs_tan1": 0.756127271328126,
+    "gen1_exact_top1": 0.5175,
+    "gen2_exact_top1": 0.5275,
+    "formula_top1": 0.775,
+    "maccs_tan1": 0.7759933836438535
+  },
+  "benchmark_b_real_cannabinoids_pubchem_free": [
+    {
+      "target": "delta9-THCO (C23H32O3, MW 356)",
+      "top5": [
+        {
+          "rank": 1,
+          "smiles": "C=C(O)Oc1cc(CCC)c2c(c1)OC(C)(C)C1CCC(C(C)=O)=CC21",
+          "formula": "C22H28O4",
+          "dual": 0.7078760266304016,
+          "fwd": 0.7304664254188538,
+          "inv": 0.6659225225448608,
+          "maccs_tan": 0.8837209302325582,
+          "ecfp4_tan": 0.4594594594594595,
+          "exact": false
+        },
+        {
+          "rank": 2,
+          "smiles": "CCCc1cc(OC=O)cc2c1C1C=C(C(C)=O)C(C)CC1C(C)(C)O2",
+          "formula": "C22H28O4",
+          "dual": 0.7022122144699097,
+          "fwd": 0.719727635383606,
+          "inv": 0.6696836352348328,
+          "maccs_tan": 0.9047619047619048,
+          "ecfp4_tan": 0.3670886075949367,
+          "exact": false
+        },
+        {
+          "rank": 3,
+          "smiles": "CCc1cc(OC(C)=O)cc2c1C1C(C)=C(C(C)=O)CCC1C(C)(C)O2",
+          "formula": "C22H28O4",
+          "dual": 0.6986260414123535,
+          "fwd": 0.7265768647193909,
+          "inv": 0.646717369556427,
+          "maccs_tan": 0.8809523809523809,
+          "ecfp4_tan": 0.4305555555555556,
+          "exact": false
+        },
+        {
+          "rank": 4,
+          "smiles": "C=C(O)Oc1cc(CC)c2c(c1)OC(C)(C)C1CC(C)C(C(C)=O)=CC21",
+          "formula": "C22H28O4",
+          "dual": 0.6973999738693237,
+          "fwd": 0.7200310230255127,
+          "inv": 0.6553709506988525,
+          "maccs_tan": 0.8181818181818182,
+          "ecfp4_tan": 0.358974358974359,
+          "exact": false
+        },
+        {
+          "rank": 5,
+          "smiles": "C=C(O)Oc1cc(CC)c2c(c1)OC(C)(C)C1CCC(C(C)=O)=C(C)C21",
+          "formula": "C22H28O4",
+          "dual": 0.6972627639770508,
+          "fwd": 0.725318193435669,
+          "inv": 0.6451598405838013,
+          "maccs_tan": 0.8409090909090909,
+          "ecfp4_tan": 0.3717948717948718,
+          "exact": false
+        }
+      ]
+    },
+    {
+      "target": "HHCH (C22H34O2, MW 330)",
+      "top5": [
+        {
+          "rank": 1,
+          "smiles": "CCCC(C)Cc1cc(O)c2c(c1)OC(C)(C)C1CCC(=O)CC21",
+          "formula": "C21H30O3",
+          "dual": 0.7373249530792236,
+          "fwd": 0.7886775732040405,
+          "inv": 0.6419558525085449,
+          "maccs_tan": 0.9210526315789473,
+          "ecfp4_tan": 0.44776119402985076,
+          "exact": false
+        },
+        {
+          "rank": 2,
+          "smiles": "CC1CCC2C(C1)c1c(O)cc(CCCCC=O)cc1OC2(C)C",
+          "formula": "C21H30O3",
+          "dual": 0.7345916032791138,
+          "fwd": 0.7846805453300476,
+          "inv": 0.6415694952011108,
+          "maccs_tan": 0.8947368421052632,
+          "ecfp4_tan": 0.6551724137931034,
+          "exact": false
+        },
+        {
+          "rank": 3,
+          "smiles": "CCCC(C)Cc1cc(O)c2c(c1)OC(C)(C)C1CCCC(=O)C21",
+          "formula": "C21H30O3",
+          "dual": 0.7316066026687622,
+          "fwd": 0.7795976996421814,
+          "inv": 0.6424802541732788,
+          "maccs_tan": 0.9210526315789473,
+          "ecfp4_tan": 0.4057971014492754,
+          "exact": false
+        },
+        {
+          "rank": 4,
+          "smiles": "CC1CCC2C(C)Oc3cc(CCCCC=O)cc(O)c3C2(C)C1",
+          "formula": "C21H30O3",
+          "dual": 0.7277168035507202,
+          "fwd": 0.7775936722755432,
+          "inv": 0.6350882649421692,
+          "maccs_tan": 0.868421052631579,
+          "ecfp4_tan": 0.391304347826087,
+          "exact": false
+        },
+        {
+          "rank": 5,
+          "smiles": "CCC(C)CCc1cc(O)c2c(c1)OC(C)(C)C1CCC(=O)CC21",
+          "formula": "C21H30O3",
+          "dual": 0.7271460294723511,
+          "fwd": 0.7739232778549194,
+          "inv": 0.6402742266654968,
+          "maccs_tan": 0.9210526315789473,
+          "ecfp4_tan": 0.4696969696969697,
+          "exact": false
+        }
+      ]
+    }
+  ],
+  "elapsed_sec": 684.5
+}

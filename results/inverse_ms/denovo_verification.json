@@ -1,0 +1,156 @@
+{
+  "n_test": 200,
+  "n_samples": 128,
+  "valid_smiles_rate": 0.9073828125,
+  "avg_unique_valid": 18.9,
+  "oracle_any_exact_ik14": 0.075,
+  "oracle_max_ecfp4_tan": 0.6027763298187631,
+  "modes": {
+    "decoder_only": {
+      "exact1": 0.04,
+      "exact5": 0.075,
+      "exact10": 0.075,
+      "formula1": 0.15,
+      "tan1": 0.5408199557340895,
+      "maccs1": 0.8120785666880037
+    },
+    "inverse_fp": {
+      "exact1": 0.06,
+      "exact5": 0.07,
+      "exact10": 0.075,
+      "formula1": 0.155,
+      "tan1": 0.5550530730154669,
+      "maccs1": 0.8160281680470512
+    },
+    "closed_loop_dual": {
+      "exact1": 0.07,
+      "exact5": 0.075,
+      "exact10": 0.075,
+      "formula1": 0.22,
+      "tan1": 0.5558740023710219,
+      "maccs1": 0.8256685920299941
+    }
+  },
+  "examples": [
+    {
+      "name": "Bicyclo[2.2.1]heptane, 2-chloro-, exo-",
+      "true_formula": "C7H11Cl",
+      "true_smiles": "ClC1CC2CCC1C2",
+      "gen_formula": "C7H11Cl",
+      "gen_smiles": "ClC1CC2CCC1C2",
+      "exact_match": true,
+      "ecfp4_tan": 1.0,
+      "v022_cos": 0.6684
+    },
+    {
+      "name": "Methanesulfonic acid, pentyl ester",
+      "true_formula": "C6H14O3S",
+      "true_smiles": "CCCCCOS(C)(=O)=O",
+      "gen_formula": "C6H14O3S",
+      "gen_smiles": "CCCCCOS(C)(=O)=O",
+      "exact_match": true,
+      "ecfp4_tan": 1.0,
+      "v022_cos": 0.8185
+    },
+    {
+      "name": "Carbamic acid, N-methyl-N-propyl-, octyl ester",
+      "true_formula": "C13H27NO2",
+      "true_smiles": "CCCCCCCCOC(=O)N(C)CCC",
+      "gen_formula": "C22H45NO2",
+      "gen_smiles": "CCCCCCCCCCCCN(C)C(=O)OCCCCCCCC",
+      "exact_match": false,
+      "ecfp4_tan": 0.8571,
+      "v022_cos": 0.9651
+    },
+    {
+      "name": "Silane, diethylethoxy(3-methylphenoxy)-",
+      "true_formula": "C13H22O2Si",
+      "true_smiles": "CCO[Si](CC)(CC)Oc1cccc(C)c1",
+      "gen_formula": "C13H22O2Si",
+      "gen_smiles": "CCO[Si](CC)(CC)Oc1cccc(C)c1",
+      "exact_match": true,
+      "ecfp4_tan": 1.0,
+      "v022_cos": 0.9326
+    },
+    {
+      "name": "Ethyl tridecanoate",
+      "true_formula": "C15H30O2",
+      "true_smiles": "CCCCCCCCCCCCC(=O)OCC",
+      "gen_formula": "C64H128O2",
+      "gen_smiles": "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC(=O)OCC",
+      "exact_match": false,
+      "ecfp4_tan": 1.0,
+      "v022_cos": 0.418
+    },
+    {
+      "name": "Succinic acid, 2,2-dichloroethyl ethyl ester",
+      "true_formula": "C8H12Cl2O4",
+      "true_smiles": "CCOC(=O)CCC(=O)OCC(Cl)Cl",
+      "gen_formula": "C8H12Cl2O4",
+      "gen_smiles": "CCOC(=O)CCC(=O)OCC(Cl)Cl",
+      "exact_match": true,
+      "ecfp4_tan": 1.0,
+      "v022_cos": 0.9622
+    },
+    {
+      "name": "1,E-11,Z-13-Octadecatriene",
+      "true_formula": "C18H32",
+      "true_smiles": "C=CCCCCCCCC/C=C/C=C\\CCCC",
+      "gen_formula": "C20H36",
+      "gen_smiles": "C=CCCCC/C=C/CCCCCC/C=C\\CCCC",
+      "exact_match": false,
+      "ecfp4_tan": 0.8182,
+      "v022_cos": 0.8861
+    },
+    {
+      "name": "Benzaldehyde, 4-methoxy-3-(4-methylbenzyloxy)-",
+      "true_formula": "C16H16O3",
+      "true_smiles": "COc1ccc(C=O)cc1OCc1ccc(C)cc1",
+      "gen_formula": "C16H16O3",
+      "gen_smiles": "COc1cc(C=O)ccc1OCc1ccc(C)cc1",
+      "exact_match": false,
+      "ecfp4_tan": 0.8889,
+      "v022_cos": 0.987
+    },
+    {
+      "name": "2,4-Difluorobenzoic acid, 3,4-dimethylphenyl ester",
+      "true_formula": "C15H12F2O2",
+      "true_smiles": "Cc1ccc(OC(=O)c2ccc(F)cc2F)cc1C",
+      "gen_formula": "C15H12F2O2",
+      "gen_smiles": "Cc1ccc(OC(=O)c2ccc(F)cc2F)cc1C",
+      "exact_match": true,
+      "ecfp4_tan": 1.0,
+      "v022_cos": 0.9943
+    },
+    {
+      "name": "L-Phenylalnine, N-(n-propyloxycarbonyl)-, methyl ester",
+      "true_formula": "C14H19NO4",
+      "true_smiles": "CCCOC(=O)NC(Cc1ccccc1)C(=O)OC",
+      "gen_formula": "C14H19NO4",
+      "gen_smiles": "CCCOC(=O)NC(Cc1ccccc1)C(=O)OC",
+      "exact_match": true,
+      "ecfp4_tan": 1.0,
+      "v022_cos": 0.8582
+    },
+    {
+      "name": "Nonanoic acid, TBDMS derivative",
+      "true_formula": "C15H32O2Si",
+      "true_smiles": "CCCCCCCCC(=O)O[Si](C)(C)C(C)(C)C",
+      "gen_formula": "C50H102O2Si",
+      "gen_smiles": "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC(=O)O[Si](C)(C)C(C)(C)C",
+      "exact_match": false,
+      "ecfp4_tan": 1.0,
+      "v022_cos": 0.2891
+    },
+    {
+      "name": "Propanamide, 3-phenyl-N-ethyl-N-heptyl-",
+      "true_formula": "C18H29NO",
+      "true_smiles": "CCCCCCCN(CC)C(=O)CCc1ccccc1",
+      "gen_formula": "C31H55NO",
+      "gen_smiles": "CCCCCCCCCCCCCCCCCCCCN(CC)C(=O)CCc1ccccc1",
+      "exact_match": false,
+      "ecfp4_tan": 1.0,
+      "v022_cos": 0.8281
+    }
+  ]
+}

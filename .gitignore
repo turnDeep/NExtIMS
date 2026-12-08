@@ -77,3 +77,12 @@ wandb/
 
 # Dev Container
 .devcontainer/.env
+
+# Large experiment caches & archives
+*.zip
+*.npy
+*.npz
+*.parquet
+results/inverse_ms/cache_60k/
+results/inverse_ms/exp_60k/
+paper_runs/

@@ -1,0 +1,137 @@
+{
+  "n_params": 23084624,
+  "grpo_steps": 400,
+  "group_size": 16,
+  "beta_kl": 0.04,
+  "benchmark_a_unseen400": {
+    "n": 400,
+    "valid": 1.0,
+    "r1_exact_top1": 0.435,
+    "exact_top1": 0.46,
+    "formula_top1": 0.75,
+    "maccs_tan1": 0.7602716356635603
+  },
+  "benchmark_b_real_cannabinoids_pubchem_free": [
+    {
+      "target": "delta9-THCO (C23H32O3, MW 356)",
+      "top5": [
+        {
+          "rank": 1,
+          "smiles": "C=C1CCC2C(C1)c1c(OC(C)=O)cc(CCCCC)cc1OC2(C)C",
+          "formula": "C23H32O3",
+          "dual": 0.6428854465484619,
+          "fwd": 0.6376248598098755,
+          "inv": 0.6526552438735962,
+          "maccs_tan": 0.9512195121951219,
+          "ecfp4_tan": 0.676923076923077,
+          "exact": false
+        },
+        {
+          "rank": 2,
+          "smiles": "CCCCCc1cc(O)c2c(c1)OC(C)(C)C1CCC(C(C)=O)=CC21",
+          "formula": "C22H30O3",
+          "dual": 0.6010434627532959,
+          "fwd": 0.5619519948959351,
+          "inv": 0.6736419200897217,
+          "maccs_tan": 0.9024390243902439,
+          "ecfp4_tan": 0.6153846153846154,
+          "exact": false
+        },
+        {
+          "rank": 3,
+          "smiles": "CCCCCc1cc2c(c(O)c1OC(C)=O)C1CC=C(C)CCCC21C",
+          "formula": "C23H32O3",
+          "dual": 0.5773375630378723,
+          "fwd": 0.5724837183952332,
+          "inv": 0.5863519906997681,
+          "maccs_tan": 0.7333333333333333,
+          "ecfp4_tan": 0.3625,
+          "exact": false
+        },
+        {
+          "rank": 4,
+          "smiles": "C=C1CCC2C(C1)c1c(OC(C)=O)cc(CCCCCC)cc1OC2(C)C",
+          "formula": "C24H34O3",
+          "dual": 0.5744239091873169,
+          "fwd": 0.5237340927124023,
+          "inv": 0.668562114238739,
+          "maccs_tan": 0.9512195121951219,
+          "ecfp4_tan": 0.6666666666666666,
+          "exact": false
+        },
+        {
+          "rank": 5,
+          "smiles": "C=C1CCC2C(C1)c1c(O)cc(CCCCCCCC)cc1OC2(C)C",
+          "formula": "C24H36O2",
+          "dual": 0.573754608631134,
+          "fwd": 0.5492405891418457,
+          "inv": 0.6192806363105774,
+          "maccs_tan": 0.813953488372093,
+          "ecfp4_tan": 0.4714285714285714,
+          "exact": false
+        }
+      ]
+    },
+    {
+      "target": "HHCH (C22H34O2, MW 330)",
+      "top5": [
+        {
+          "rank": 1,
+          "smiles": "CCCCCc1cc(O)c2c(c1)OC(C)(C)C1CCC(C)C(=O)C21",
+          "formula": "C21H30O3",
+          "dual": 0.7144230008125305,
+          "fwd": 0.7257503271102905,
+          "inv": 0.6933866739273071,
+          "maccs_tan": 0.8947368421052632,
+          "ecfp4_tan": 0.6206896551724138,
+          "exact": false
+        },
+        {
+          "rank": 2,
+          "smiles": "CCCCCCCc1cc(O)c2c(c1)OC(C)(C)C1CCC(=O)C21",
+          "formula": "C21H30O3",
+          "dual": 0.6899505853652954,
+          "fwd": 0.6957917809486389,
+          "inv": 0.6791026592254639,
+          "maccs_tan": 0.8974358974358975,
+          "ecfp4_tan": 0.631578947368421,
+          "exact": false
+        },
+        {
+          "rank": 3,
+          "smiles": "C=C(C)CCCCCc1cc2c(cc1O)C(C(C)C)CC(C)(C)O2",
+          "formula": "C22H34O2",
+          "dual": 0.6484614610671997,
+          "fwd": 0.6639035940170288,
+          "inv": 0.6197832226753235,
+          "maccs_tan": 0.7857142857142857,
+          "ecfp4_tan": 0.273972602739726,
+          "exact": false
+        },
+        {
+          "rank": 4,
+          "smiles": "CCCCc1cc(O)c2c(c1)OC(C)(C)C1CCC(C)C(=O)C21",
+          "formula": "C20H28O3",
+          "dual": 0.5881296396255493,
+          "fwd": 0.5522940754890442,
+          "inv": 0.6546815037727356,
+          "maccs_tan": 0.868421052631579,
+          "ecfp4_tan": 0.576271186440678,
+          "exact": false
+        },
+        {
+          "rank": 5,
+          "smiles": "CCCCCc1cc(O)c2c(c1)OC(C)(C)C1CCC(=O)C21C",
+          "formula": "C20H28O3",
+          "dual": 0.5613516569137573,
+          "fwd": 0.5441167950630188,
+          "inv": 0.5933593511581421,
+          "maccs_tan": 0.85,
+          "ecfp4_tan": 0.4838709677419355,
+          "exact": false
+        }
+      ]
+    }
+  ],
+  "elapsed_sec": 1502.1
+}
