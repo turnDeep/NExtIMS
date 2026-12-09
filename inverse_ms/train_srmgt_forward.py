@@ -492,6 +492,8 @@ def evaluate_srmgt(model, store: SRMGTDataStore, indices: np.ndarray, indptr, mz
 
 def main():
     parser = argparse.ArgumentParser()
+    parser.add_argument("--data-root", type=str, default=r"D:\NExtIMS_scale")
+    parser.add_argument("--out-dir", type=str, default="")
     parser.add_argument("--epochs", type=int, default=32)
     parser.add_argument("--batch-size", type=int, default=256)
     parser.add_argument("--lr", type=float, default=1.2e-3)
@@ -502,10 +504,11 @@ def main():
     np.random.seed(42)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
-    cache_srmgt = Path(r"D:\NExtIMS_scale\cache_srmgt")
-    cfp_dir = Path(r"D:\NExtIMS_scale\cache_fwd_countfp")
-    spec_dir = Path(r"D:\NExtIMS_scale\cache_full")
-    out_dir = Path(r"D:\NExtIMS_scale\exp_srmgt_forward")
+    root = Path(args.data_root)
+    cache_srmgt = root / "cache_srmgt"
+    cfp_dir = root / "cache_fwd_countfp"
+    spec_dir = root / "cache_full"
+    out_dir = Path(args.out_dir) if args.out_dir else (root / "exp_srmgt_forward")
     out_dir.mkdir(parents=True, exist_ok=True)
 
     store = SRMGTDataStore(cache_srmgt, cfp_dir)

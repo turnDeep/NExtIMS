@@ -33,7 +33,11 @@ def parse_msp_shard_metadata(
     """Fast streaming parser for a single NIST17.MSP shard."""
     shard_dir = os.path.dirname(msp_path)
     mol_dir = os.path.join(shard_dir, "NIST17.MOL")
-    shard_name = os.path.basename(shard_dir)
+    if not os.path.isdir(mol_dir):
+        alt_mol_dir = os.path.join(shard_dir, "mol_files")
+        if os.path.isdir(alt_mol_dir):
+            mol_dir = alt_mol_dir
+    shard_name = os.path.basename(shard_dir) or "root"
 
     records = []
     cur: Dict = {}
@@ -54,6 +58,8 @@ def parse_msp_shard_metadata(
             and rec_id
         ):
             mol_path = os.path.join(mol_dir, f"ID{rec_id}.MOL")
+            if not os.path.exists(mol_path):
+                mol_path = os.path.join(mol_dir, f"{rec_id}.MOL")
             if os.path.exists(mol_path):
                 rec["ik14"] = ik[:14]
                 rec["shard"] = shard_name

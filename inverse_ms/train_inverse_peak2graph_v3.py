@@ -425,6 +425,7 @@ def main():
     parser.add_argument("--lr", type=float, default=9e-4)
     parser.add_argument("--bit-mask-p", type=float, default=0.22)
     parser.add_argument("--bf16", action="store_true", help="Use bfloat16 (recommended on Colab A100/H100)")
+    parser.add_argument("--mmap", action="store_true", help="Memory-map large FP arrays to save system RAM")
     args = parser.parse_args()
 
     t0 = time.time()
@@ -448,8 +449,9 @@ def main():
     inv_splits = meta["split"].values
     v022_splits = np.load(cfp_dir / "v022_splits.npy")
 
-    fp_u8 = np.load(cfp_dir / "count_fp_u8.npy")
-    topo_u8 = np.load(cfp_dir / "extra_topo_fp_u8.npy")
+    mm = "r" if args.mmap else None
+    fp_u8 = np.load(cfp_dir / "count_fp_u8.npy", mmap_mode=mm)
+    topo_u8 = np.load(cfp_dir / "extra_topo_fp_u8.npy", mmap_mode=mm)
     desc_f32 = np.load(cfp_dir / "chem_desc_f32.npy")
     mol_formula = np.load(srmgt_dir / "mol_formula.npy").astype(np.float32)
     mol_m0 = np.load(srmgt_dir / "mol_m0.npy").astype(np.float32)

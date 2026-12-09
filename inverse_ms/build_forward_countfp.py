@@ -147,6 +147,8 @@ def build_cache(
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
+    parser.add_argument("--cache-root", type=str, default=r"D:\NExtIMS_scale", help="Root dir containing cache_full/")
     parser.add_argument("--workers", type=int, default=10)
     args = parser.parse_args()
-    build_cache(n_workers=args.workers)
+    root = Path(args.cache_root)
+    build_cache(cache_dir=str(root / "cache_full"), out_dir=str(root / "cache_fwd_countfp"), n_workers=args.workers)

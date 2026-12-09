@@ -21,6 +21,7 @@ For every molecule (N=256,036) in cache_full/meta.parquet:
 Zero PyTorch objects in multiprocessing workers (prevents Windows pipe deadlocks).
 """
 
+import argparse
 import os
 import sys
 import time
@@ -308,14 +309,20 @@ def _process_chunk(args: Tuple[int, np.ndarray, List[str]]):
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--cache-root", type=str, default=r"D:\NExtIMS_scale", help="Root dir containing cache_full/")
+    parser.add_argument("--workers", type=int, default=8)
+    args = parser.parse_args()
+
     t0 = time.time()
-    out_dir = Path(r"D:\NExtIMS_scale\cache_srmgt")
+    root = Path(args.cache_root)
+    out_dir = root / "cache_srmgt"
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    meta = pd.read_parquet(r"D:\NExtIMS_scale\cache_full\meta.parquet")
+    meta = pd.read_parquet(root / "cache_full" / "meta.parquet")
     smiles = meta["smiles"].astype(str).tolist()
     n_total = len(smiles)
-    n_workers = 8
+    n_workers = args.workers
     chunk_size = 8000
 
     tasks = []

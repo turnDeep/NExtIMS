@@ -14,10 +14,15 @@ Build Extra Long-Range Topological Fingerprints (5,120d) + Extra Train-Only NIST
 import argparse
 import glob
 import os
+import sys
 import time
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 from typing import Dict, List
+
+_REPO_ROOT = str(Path(__file__).resolve().parent.parent)
+if _REPO_ROOT not in sys.path:
+    sys.path.insert(0, _REPO_ROOT)
 
 import numpy as np
 import pandas as pd
@@ -49,12 +54,15 @@ def _extract_topo_chunk(smiles_list: List[str]) -> np.ndarray:
 
 def main():
     parser = argparse.ArgumentParser()
+    parser.add_argument("--nist-dir", type=str, default="data", help="Raw NIST17 data dir (flat or sharded)")
+    parser.add_argument("--cache-root", type=str, default=r"D:\NExtIMS_scale", help="Root dir containing cache_full/ and cache_fwd_countfp/")
     parser.add_argument("--workers", type=int, default=10)
     args = parser.parse_args()
 
     t0 = time.time()
-    cfp_dir = Path(r"D:\NExtIMS_scale\cache_fwd_countfp")
-    spec_dir = Path(r"D:\NExtIMS_scale\cache_full")
+    root = Path(args.cache_root)
+    cfp_dir = root / "cache_fwd_countfp"
+    spec_dir = root / "cache_full"
 
     meta = pd.read_parquet(spec_dir / "meta.parquet")
     splits = np.load(cfp_dir / "v022_splits.npy")
@@ -91,7 +99,12 @@ def main():
     extra_ints = []
     extra_lens = []
 
-    for mf in sorted(glob.glob("data/*/NIST17.MSP")):
+    msp_files = sorted(glob.glob(os.path.join(args.nist_dir, "*", "NIST17.MSP")))
+    flat_msp = os.path.join(args.nist_dir, "NIST17.MSP")
+    if os.path.exists(flat_msp) and flat_msp not in msp_files:
+        msp_files = [flat_msp] + msp_files
+
+    for mf in msp_files:
         recs = parse_msp_shard_metadata(mf, mw_min=50.0, mw_max=650.0)
         for r in recs:
             ik14 = r["ik14"]
@@ -103,16 +116,18 @@ def main():
 
     # Double-check zero leakage into val/test
     extra_mol_arr = np.asarray(extra_mol_idx, dtype=np.int64)
-    assert np.all(splits[extra_mol_arr] == "train"), "LEAKAGE DETECTED IN EXTRA SPECTRA!"
+    if len(extra_mol_arr) > 0:
+        assert np.all(splits[extra_mol_arr] == "train"), "LEAKAGE DETECTED IN EXTRA SPECTRA!"
 
     indptr = np.zeros(len(extra_lens) + 1, dtype=np.int64)
-    np.cumsum(np.asarray(extra_lens, dtype=np.int64), out=indptr[1:])
+    if len(extra_lens) > 0:
+        np.cumsum(np.asarray(extra_lens, dtype=np.int64), out=indptr[1:])
     np.savez_compressed(
         cfp_dir / "extra_train_spectra.npz",
         mol_idx=extra_mol_arr,
         indptr=indptr,
-        mz=np.concatenate(extra_mzs),
-        intensity=np.concatenate(extra_ints),
+        mz=np.concatenate(extra_mzs) if extra_mzs else np.zeros(0, dtype=np.uint16),
+        intensity=np.concatenate(extra_ints) if extra_ints else np.zeros(0, dtype=np.uint16),
     )
     print(
         f"  Added {len(extra_mol_arr):,} extra real EI-MS spectra (100% train-only, verified 0 val/test leak) "

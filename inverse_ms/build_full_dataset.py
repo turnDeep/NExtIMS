@@ -14,10 +14,15 @@ Key properties:
 import argparse
 import glob
 import os
+import sys
 import time
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
+
+_REPO_ROOT = str(Path(__file__).resolve().parent.parent)
+if _REPO_ROOT not in sys.path:
+    sys.path.insert(0, _REPO_ROOT)
 
 import numpy as np
 import pandas as pd
@@ -75,6 +80,10 @@ def build_full_dataset(
         print(f"Loaded {len(ref_test_ik14)} reference 60k test IK14s to lock into Full Test split.")
 
     msp_files = sorted(glob.glob(os.path.join(data_root, "*", "NIST17.MSP")))
+    flat_msp = os.path.join(data_root, "NIST17.MSP")
+    if os.path.exists(flat_msp) and flat_msp not in msp_files:
+        msp_files = [flat_msp] + msp_files
+    assert msp_files, f"No NIST17.MSP found under {data_root} (checked both {flat_msp} and {data_root}/*/NIST17.MSP)"
     print(f"[1/4] Parsing all {len(msp_files)} MSP shards (MW {mw_min}..{mw_max})...")
     all_records: List[Dict] = []
     for mf in msp_files:
