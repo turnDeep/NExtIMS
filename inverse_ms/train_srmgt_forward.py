@@ -37,6 +37,10 @@ for p in (PYLIBS, V022_SCRIPTS):
 
 import numpy as np
 import pandas as pd
+_THIS_DIR_MIO = str(Path(__file__).resolve().parent)
+if _THIS_DIR_MIO not in sys.path:
+    sys.path.insert(0, _THIS_DIR_MIO)
+from meta_io import load_meta
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
@@ -513,7 +517,7 @@ def main():
 
     store = SRMGTDataStore(cache_srmgt, cfp_dir)
     splits = np.load(cfp_dir / "v022_splits.npy")
-    meta = pd.read_parquet(spec_dir / "meta.parquet")
+    meta = load_meta(spec_dir)
     spec = np.load(spec_dir / "spectra.npz")
     indptr, mz, intensity = spec["indptr"], spec["mz"], spec["intensity"]
 

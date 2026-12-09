@@ -37,6 +37,7 @@ if os.path.isdir(PYLIBS) and PYLIBS not in sys.path:
 
 import numpy as np
 import pandas as pd
+from meta_io import load_meta
 import torch
 import torch.nn.functional as F
 from rdkit import Chem, DataStructs, RDLogger
@@ -126,7 +127,7 @@ def main():
     out_dir.mkdir(parents=True, exist_ok=True)
 
     print(f"=== [1/4] Loading Dataset, Frozen Dual Oracles & Pretrained SFT Editor ({device}, {amp_dtype}) ===")
-    meta = pd.read_parquet(root / "cache_full" / "meta.parquet")
+    meta = load_meta(root / "cache_full")
     spec = np.load(root / "cache_full" / "spectra.npz")
     indptr, mz, intensity = spec["indptr"], spec["mz"], spec["intensity"]
     smiles_arr = meta["smiles"].astype(str).values

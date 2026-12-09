@@ -30,6 +30,7 @@ from rdkit import Chem, RDLogger
 from rdkit.Chem import rdFingerprintGenerator
 
 from inverse_ms.data_pipeline import parse_msp_shard_metadata
+from inverse_ms.meta_io import load_meta
 
 RDLogger.DisableLog("rdApp.*")
 
@@ -64,7 +65,7 @@ def main():
     cfp_dir = root / "cache_fwd_countfp"
     spec_dir = root / "cache_full"
 
-    meta = pd.read_parquet(spec_dir / "meta.parquet")
+    meta = load_meta(spec_dir)
     splits = np.load(cfp_dir / "v022_splits.npy")
     smiles = [str(s) for s in meta["smiles"].values]
     n = len(smiles)

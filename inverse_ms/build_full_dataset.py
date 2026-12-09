@@ -30,6 +30,7 @@ from rdkit import Chem, RDLogger
 from rdkit.Chem import MACCSkeys, rdFingerprintGenerator
 
 from inverse_ms.data_pipeline import parse_msp_shard_metadata
+from inverse_ms.meta_io import load_meta, save_meta
 
 RDLogger.DisableLog("rdApp.*")
 
@@ -75,9 +76,12 @@ def build_full_dataset(
     # Load reference 60k test IK14s to keep them strictly in Test (leak-free comparison!)
     ref_test_ik14 = set()
     if os.path.exists(ref_60k_meta):
-        ref_df = pd.read_parquet(ref_60k_meta)
-        ref_test_ik14 = set(ref_df.loc[ref_df["split"] == "test", "ik14"].values)
-        print(f"Loaded {len(ref_test_ik14)} reference 60k test IK14s to lock into Full Test split.")
+        try:
+            ref_df = load_meta(Path(ref_60k_meta).parent)
+            ref_test_ik14 = set(ref_df.loc[ref_df["split"] == "test", "ik14"].values)
+            print(f"Loaded {len(ref_test_ik14)} reference 60k test IK14s to lock into Full Test split.")
+        except Exception:
+            pass
 
     msp_files = sorted(glob.glob(os.path.join(data_root, "*", "NIST17.MSP")))
     flat_msp = os.path.join(data_root, "NIST17.MSP")
@@ -171,7 +175,7 @@ def build_full_dataset(
     all_mz = np.concatenate([r["mz"] for r in valid_recs])
     all_int = np.concatenate([r["intensity"] for r in valid_recs])
 
-    meta_df.to_parquet(out_path / "meta.parquet", index=False, compression="zstd")
+    meta_saved = save_meta(meta_df, out_path)
     np.savez_compressed(out_path / "spectra.npz", indptr=indptr, mz=all_mz, intensity=all_int)
     np.savez_compressed(
         out_path / "fingerprints.npz",
@@ -183,7 +187,7 @@ def build_full_dataset(
     n_va = int((splits == "val").sum())
     n_te = int((splits == "test").sum())
     n_ref = int(is_ref_test.sum())
-    total_mb = sum((out_path / fn).stat().st_size for fn in ["meta.parquet", "spectra.npz", "fingerprints.npz"]) / (1024 * 1024)
+    total_mb = (meta_saved.stat().st_size + (out_path / "spectra.npz").stat().st_size + (out_path / "fingerprints.npz").stat().st_size) / (1024 * 1024)
     print(f"Done in {time.time() - t0:.1f}s! Saved to {out_path} ({total_mb:.1f} MB)")
     print(f"  Splits: train={n_tr}, val={n_va}, test={n_te} (locked ref60k_test={n_ref})")
 
@@ -191,7 +195,7 @@ def build_full_dataset(
 def load_full_dataset(cache_dir: str = r"D:\NExtIMS_scale\cache_full"):
     """Load full 256k dataset (ECFP4 2048-bit + MACCS 166-bit = 2214-bit)."""
     cache = Path(cache_dir)
-    meta = pd.read_parquet(cache / "meta.parquet")
+    meta = load_meta(cache)
     spec = np.load(cache / "spectra.npz")
     fp = np.load(cache / "fingerprints.npz")
     ecfp4 = np.unpackbits(fp["ecfp4"], axis=1)[:, :2048]

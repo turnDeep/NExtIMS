@@ -32,6 +32,10 @@ if os.path.isdir(PYLIBS) and PYLIBS not in sys.path:
 
 import numpy as np
 import pandas as pd
+_THIS_DIR_MIO = str(Path(__file__).resolve().parent)
+if _THIS_DIR_MIO not in sys.path:
+    sys.path.insert(0, _THIS_DIR_MIO)
+from meta_io import load_meta
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
@@ -793,7 +797,7 @@ def main():
     out_dir.mkdir(parents=True, exist_ok=True)
 
     print(f"=== [1/4] Loading Dataset & Computing Train-Only Neighbor Pairs via Peak2Graph-LI v3 ({device}, {amp_dtype}) ===")
-    meta = pd.read_parquet(root / "cache_full" / "meta.parquet")
+    meta = load_meta(root / "cache_full")
     spec = np.load(root / "cache_full" / "spectra.npz")
     indptr, mz, intensity = spec["indptr"], spec["mz"], spec["intensity"]
     smiles_arr = meta["smiles"].astype(str).values

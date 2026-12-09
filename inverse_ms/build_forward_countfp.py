@@ -28,6 +28,11 @@ import pandas as pd
 from rdkit import Chem, RDLogger
 from rdkit.Chem import Descriptors, MACCSkeys, rdFingerprintGenerator, rdMolDescriptors
 
+_THIS_DIR = str(Path(__file__).resolve().parent)
+if _THIS_DIR not in sys.path:
+    sys.path.insert(0, _THIS_DIR)
+from meta_io import load_meta
+
 RDLogger.DisableLog("rdApp.*")
 
 
@@ -106,7 +111,7 @@ def build_cache(
     out_path = Path(out_dir)
     out_path.mkdir(parents=True, exist_ok=True)
 
-    meta = pd.read_parquet(Path(cache_dir) / "meta.parquet")
+    meta = load_meta(cache_dir)
     smiles = [str(s) for s in meta["smiles"].values]
     n = len(smiles)
     print(f"Building Multi-Radius Count-FP (5,286d) for {n:,} molecules with {n_workers} workers...")

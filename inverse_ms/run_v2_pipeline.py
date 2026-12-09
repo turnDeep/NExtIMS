@@ -25,6 +25,11 @@ import subprocess
 import sys
 from pathlib import Path
 
+_THIS_DIR = str(Path(__file__).resolve().parent)
+if _THIS_DIR not in sys.path:
+    sys.path.insert(0, _THIS_DIR)
+from meta_io import meta_exists
+
 
 def _run(cmd):
     print("\n>>> Running:", " ".join(str(c) for c in cmd), flush=True)
@@ -36,11 +41,9 @@ def _run(cmd):
 def _check_pyarrow():
     try:
         import pyarrow  # noqa: F401
+        print("[Env] pyarrow detected (parquet + pkl.gz supported).")
     except ImportError:
-        raise SystemExit(
-            "Missing required package 'pyarrow' (not included in v1.1 requirements.txt).\n"
-            "Install it once with:  python -m pip install pyarrow"
-        )
+        print("[Env] pyarrow not installed — running in 100% offline zero-dependency mode (meta.pkl.gz).")
 
 
 def _detect_gpu_flags():
@@ -97,10 +100,10 @@ def main():
         return
 
     # ==================== Step 0: Cache Build ====================
-    if not (root / "cache_full" / "meta.parquet").exists():
+    if not meta_exists(root / "cache_full"):
         _run([py, "inverse_ms/build_full_dataset.py", "--data-root", args.nist_dir, "--out-dir", str(root / "cache_full"), "--workers", str(args.workers)])
     else:
-        print("[Skip] cache_full/meta.parquet already exists.")
+        print("[Skip] cache_full metadata already exists.")
 
     if not (root / "cache_fwd_countfp" / "count_fp_u8.npy").exists():
         _run([py, "inverse_ms/build_forward_countfp.py", "--cache-root", str(root), "--workers", str(args.workers)])

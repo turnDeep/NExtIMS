@@ -33,6 +33,11 @@ import numpy as np
 import pandas as pd
 from rdkit import Chem, RDLogger
 
+_THIS_DIR = str(Path(__file__).resolve().parent)
+if _THIS_DIR not in sys.path:
+    sys.path.insert(0, _THIS_DIR)
+from meta_io import load_meta
+
 RDLogger.DisableLog("rdApp.*")
 
 MAX_ATOMS = 64
@@ -319,7 +324,7 @@ def main():
     out_dir = root / "cache_srmgt"
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    meta = pd.read_parquet(root / "cache_full" / "meta.parquet")
+    meta = load_meta(root / "cache_full")
     smiles = meta["smiles"].astype(str).tolist()
     n_total = len(smiles)
     n_workers = args.workers

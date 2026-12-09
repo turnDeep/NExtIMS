@@ -36,13 +36,17 @@ for p in (PYLIBS, V022_SCRIPTS):
 
 import numpy as np
 import pandas as pd
+_THIS_DIR_MIO = str(Path(__file__).resolve().parent)
+if _THIS_DIR_MIO not in sys.path:
+    sys.path.insert(0, _THIS_DIR_MIO)
+from meta_io import load_meta
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
 def load_full_dataset(cache_dir: str):
     cache = Path(cache_dir)
-    meta = pd.read_parquet(cache / "meta.parquet")
+    meta = load_meta(cache)
     spec = np.load(cache / "spectra.npz")
     fp = np.load(cache / "fingerprints.npz")
     ecfp4 = np.unpackbits(fp["ecfp4"], axis=1)[:, :2048]
