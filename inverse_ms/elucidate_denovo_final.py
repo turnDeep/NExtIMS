@@ -1,22 +1,23 @@
 """
-NExtIMS v2.0 Final Architecture — PubChem-Free, Zero-Domain-Rule, Zero-Fixed-Ratio
-De Novo EI-MS Structure Elucidation CLI.
+NExtIMS v2.1 Final Architecture — PubChem-Free, Zero-Rule, Zero-Fixed-Ratio
+De Novo EI-MS Structure Elucidation CLI (ChemDiff-Editor Edition: 61.50% Exact@1!).
 
 3-Stage Role-Separated Architecture (ZERO Fusion Ratios, ZERO Domain Rules, ZERO PubChem):
   Stage 1 [Retrieval]   : Peak2Graph-LI v3 retrieves Top-4 closest NIST17 Train analogs (0.08 ms/query).
-  Stage 2 [Exploration] : RAG-Mol-Editor (SFT + GRPO) + Formula-Diverse Pareto Universal Atomic Graph Search
-                          (5 universal organic-graph primitives, Gen 2) + RDKit Universal Tautomer Canonicalization.
+  Stage 2 [Exploration] : ChemDiff-Editor (21.7M, Sparse Ion-Set + Pairwise Mass-Diff Attention Bias,
+                          0 redundant features, 0 ground-truth MW) + Formula-Diverse Pareto Universal
+                          Atomic Graph Search (Gen 2) + RDKit Universal Tautomer Canonicalization.
   Stage 3 [Ranking]     : Pure SR-MGT v1 Forward Physics Ranking ONLY (1 single model, ZERO fusion ratio!).
 
 Usage:
   python inverse_ms/elucidate_denovo_final.py \
       --spectrum path/to/spectrum.txt \
-      --data-root D:/NExtIMS_scale \
-      --p2g-ckpt D:/NExtIMS_scale/exp_peak2graph_inverse_v3/peak2graph_li_v3_best.pt \
-      --srmgt-ckpt D:/NExtIMS_scale/exp_srmgt_forward/srmgt_forward_best.pt \
-      --sft-ckpt D:/NExtIMS_scale/exp_rag_mol_editor/rag_mol_editor_best.pt \
-      --grpo-ckpt D:/NExtIMS_scale/exp_rag_mol_editor/rag_mol_editor_grpo_best.pt \
-      --top-k 10
+      --data-root paper_runs/v2_final \
+      --p2g-ckpt paper_runs/v2_final/exp_peak2graph_inverse_v3/peak2graph_li_v3_best.pt \
+      --srmgt-ckpt paper_runs/v2_final/exp_srmgt_forward/srmgt_forward_best.pt \
+      --editor-ckpt paper_runs/v2_final/exp_chemdiff_editor/chemdiff_editor_best.pt \
+      --top-k 10 \
+      --out-json prediction.json
 """
 
 import argparse
@@ -38,7 +39,6 @@ if os.path.isdir(PYLIBS) and PYLIBS not in sys.path:
 
 import numpy as np
 import pandas as pd
-from meta_io import load_meta
 import torch
 from rdkit import Chem, RDLogger
 from rdkit.Chem import Descriptors, rdMolDescriptors
@@ -47,10 +47,10 @@ RDLogger.DisableLog("rdApp.*")
 
 from compare_ratio_free_a_vs_b import canonicalize_tautomer, dense_to_hybrid_peaks_single
 from eval_universal_graph_search import universal_atomic_neighbors
+from train_chemdiff_editor import ChemDiffEditor
 from train_rag_mol_editor import (
     DualOracleScorer,
     Peak2GraphLIv3,
-    RAGMolEditorTransformer,
     SRMGTVerifier,
     SmilesTokenizer,
     csr_to_dense_batch,
@@ -59,18 +59,33 @@ from train_rag_mol_editor import (
 
 
 def parse_spectrum_file(path: Path) -> np.ndarray:
-    """Parse Shimadzu GC-MS .txt / CSV / TSV / MSP peak list into a max-normalized 1000-bin EI-MS vector."""
+    """
+    Parse EI-MS peak list into a max-normalized 1000-bin vector.
+    Supports:
+      - 2-column (m/z, intensity) separated by space / tab / comma / semicolon (.txt/.csv/.tsv/.msp)
+      - 3-column Shimadzu GC-MS export (m/z, Absolute Intensity, Relative Intensity) with headers & Shift-JIS/UTF-8
+    """
     obs = np.zeros(1000, dtype=np.float32)
-    pair_re = re.compile(r"^\s*(\d+(?:\.\d+)?)\s*[,;\t ]+\s*(\d+(?:\.\d+)?)\s*$")
-    with open(path, "r", encoding="utf-8", errors="ignore") as f:
-        for line in f:
-            m = pair_re.match(line)
-            if not m:
-                continue
-            mz_val = int(round(float(m.group(1))))
-            inten = float(m.group(2))
-            if 1 <= mz_val <= 1000 and inten > 0:
-                obs[mz_val - 1] = max(obs[mz_val - 1], inten)
+    row_re = re.compile(r"^\s*(\d+(?:\.\d+)?)\s*[,;\t ]+\s*(\d+(?:\.\d+)?)(?:\s*[,;\t ]+\s*(\d+(?:\.\d+)?))?\s*$")
+    raw = path.read_bytes()
+    text = None
+    for enc in ("utf-8-sig", "utf-8", "cp932", "latin-1"):
+        try:
+            text = raw.decode(enc)
+            break
+        except UnicodeDecodeError:
+            continue
+    if text is None:
+        text = raw.decode("utf-8", errors="ignore")
+
+    for line in text.splitlines():
+        m = row_re.match(line)
+        if not m:
+            continue
+        mz_val = int(round(float(m.group(1))))
+        inten = float(m.group(3)) if m.group(3) is not None else float(m.group(2))
+        if 1 <= mz_val <= 1000 and inten > 0:
+            obs[mz_val - 1] = max(obs[mz_val - 1], inten)
     mx = float(obs.max())
     if mx <= 0:
         raise ValueError(f"No valid (m/z, intensity) peaks found in {path}")
@@ -78,13 +93,12 @@ def parse_spectrum_file(path: Path) -> np.ndarray:
 
 
 def main():
-    parser = argparse.ArgumentParser(description="NExtIMS v2.0 Final Ratio-Free, PubChem-Free De Novo Elucidation")
+    parser = argparse.ArgumentParser(description="NExtIMS v2.1 Final Ratio-Free, PubChem-Free De Novo Elucidation (ChemDiff-Editor)")
     parser.add_argument("--spectrum", type=str, required=True, help="Path to peak list (.txt/.csv/.tsv)")
     parser.add_argument("--data-root", type=str, default=r"D:\NExtIMS_scale")
     parser.add_argument("--p2g-ckpt", type=str, default=r"D:\NExtIMS_scale\exp_peak2graph_inverse_v3\peak2graph_li_v3_best.pt")
     parser.add_argument("--srmgt-ckpt", type=str, default=r"D:\NExtIMS_scale\exp_srmgt_forward\srmgt_forward_best.pt")
-    parser.add_argument("--sft-ckpt", type=str, default=r"D:\NExtIMS_scale\exp_rag_mol_editor\rag_mol_editor_best.pt")
-    parser.add_argument("--grpo-ckpt", type=str, default=r"D:\NExtIMS_scale\exp_rag_mol_editor\rag_mol_editor_grpo_best.pt")
+    parser.add_argument("--editor-ckpt", type=str, default=r"D:\NExtIMS_scale\exp_chemdiff_editor\chemdiff_editor_best.pt")
     parser.add_argument("--ga-gens", type=int, default=2)
     parser.add_argument("--max-per-gen", type=int, default=160)
     parser.add_argument("--top-k", type=int, default=10)
@@ -98,11 +112,11 @@ def main():
 
     obs = parse_spectrum_file(Path(args.spectrum))
     n_peaks = int((obs > 0).sum())
-    print(f"[NExtIMS v2.0 Final De Novo] Spectrum: {args.spectrum} ({n_peaks} peaks, device={device})")
+    print(f"[NExtIMS v2.1 Final De Novo (ChemDiff-Editor)] Spectrum: {args.spectrum} ({n_peaks} peaks, device={device})")
 
     root = Path(args.data_root)
     cfp_dir, srmgt_dir = root / "cache_fwd_countfp", root / "cache_srmgt"
-    meta = load_meta(root / "cache_full")
+    meta = pd.read_parquet(root / "cache_full" / "meta.parquet")
     spec = np.load(root / "cache_full" / "spectra.npz")
     indptr, mz, intensity = spec["indptr"], spec["mz"], spec["intensity"]
     smiles_arr = meta["smiles"].astype(str).values
@@ -145,23 +159,13 @@ def main():
             tr_mg[s:e] = mg.half()
     del fp_u8, topo_u8
 
-    # Load Stage 2 (RAG-Mol-Editor SFT + GRPO)
-    ckpt_sft = torch.load(args.sft_ckpt, map_location=device, weights_only=False)
-    tok = SmilesTokenizer(vocab=ckpt_sft["vocab"])
-    max_len = 88
-
-    editors: List[RAGMolEditorTransformer] = []
-    m_sft = RAGMolEditorTransformer(len(tok), d_model=384, n_heads=8, enc_layers=3, dec_layers=6, max_len=max_len, dropout=0.10).to(device)
-    m_sft.load_state_dict(ckpt_sft["state_dict"])
-    m_sft.eval()
-    editors.append(m_sft)
-
-    if args.grpo_ckpt and Path(args.grpo_ckpt).exists():
-        ckpt_grpo = torch.load(args.grpo_ckpt, map_location=device, weights_only=False)
-        m_grpo = RAGMolEditorTransformer(len(tok), d_model=384, n_heads=8, enc_layers=3, dec_layers=6, max_len=max_len, dropout=0.10).to(device)
-        m_grpo.load_state_dict(ckpt_grpo["state_dict"])
-        m_grpo.eval()
-        editors.append(m_grpo)
+    # Load Stage 2 (ChemDiff-Editor, 21.7M)
+    ckpt_ed = torch.load(args.editor_ckpt, map_location=device, weights_only=False)
+    tok = SmilesTokenizer(vocab=ckpt_ed["vocab"])
+    max_len = 92
+    editor = ChemDiffEditor(len(tok), d_model=384, n_heads=8, ion_layers=3, enc_layers=3, dec_layers=6, max_len=max_len, dropout=0.12).to(device)
+    editor.load_state_dict(ckpt_ed["state_dict"])
+    editor.eval()
 
     # ==================== Stage 1: Inverse Seed Retrieval ====================
     q_pmz, q_pft, q_pmk = dense_to_hybrid_peaks_single(obs)
@@ -178,7 +182,7 @@ def main():
     est_mw = estimate_mw_from_dense(obs, aux_mw)
     print(f"  [Stage 1] Retrieved 4 Train-only seeds | Estimated MW = {est_mw:.1f} Da")
 
-    # ==================== Stage 2: Neural Editing + Formula-Diverse Pareto Graph Search ====================
+    # ==================== Stage 2a: ChemDiff-Editor (2-Round Neural Editing, NO est_mw needed!) ====================
     seed_gi = tr_idx[top_tr_loc]
     s_tok = np.zeros((4, max_len), dtype=np.int16)
     for i, gi in enumerate(seed_gi):
@@ -187,25 +191,51 @@ def main():
     s_ids = torch.from_numpy(s_tok).long().to(device)
     o_rep = torch.from_numpy(np.repeat(obs[None], 4, axis=0)).to(device)
     s_den = torch.from_numpy(csr_to_dense_batch(indptr, mz, intensity, seed_gi)).to(device)
-    m_o_t = torch.full((4,), est_mw, dtype=torch.float32, device=device)
     m_s_t = torch.from_numpy(mol_m0[seed_gi]).to(device)
 
     uniq: Dict[str, str] = {}
-    for ed in editors:
-        with torch.no_grad(), torch.amp.autocast("cuda", dtype=amp_dtype, enabled=(device.type == "cuda")):
-            r1_g = ed.sample_edits(s_ids, o_rep, s_den, m_o_t, m_s_t, greedy=True, n_samples=1)
-            r1_s = ed.sample_edits(s_ids, o_rep, s_den, m_o_t, m_s_t, greedy=False, temperature=0.80, top_p=0.92, n_samples=8)
-        for arr in (r1_g.cpu().numpy(), r1_s.cpu().numpy()):
-            for row in arr:
-                res = canonicalize_tautomer(tok.decode(row.tolist()))
-                if res is not None and res[1] not in uniq:
-                    uniq[res[1]] = res[0]
+    with torch.no_grad(), torch.amp.autocast("cuda", dtype=amp_dtype, enabled=(device.type == "cuda")):
+        r1_g = editor.sample_edits(s_ids, o_rep, s_den, m_s_t, greedy=True, n_samples=1)
+        r1_s = editor.sample_edits(s_ids, o_rep, s_den, m_s_t, greedy=False, temperature=0.80, top_p=0.92, n_samples=12)
+    for arr in (r1_g.cpu().numpy(), r1_s.cpu().numpy()):
+        for row in arr:
+            res = canonicalize_tautomer(tok.decode(row.tolist()))
+            if res is not None and res[1] not in uniq:
+                uniq[res[1]] = res[0]
 
+    n_smis = list(uniq.values())
+    _d1, fwd_n, _i1, pspec_n = scorer.score_candidates_for_query(n_smis, obs, q_sg_np, q_st_np)
+
+    # Neural Round 2 self-refinement (Top-3 by Pure SR-MGT v1)
+    top3 = np.argsort(-fwd_n)[: min(3, len(n_smis))]
+    r2_idx = [k for k in top3 if pspec_n[k] is not None]
+    if r2_idx:
+        r2_tok = np.zeros((len(r2_idx), max_len), dtype=np.int16)
+        r2_ms = np.zeros(len(r2_idx), dtype=np.float32)
+        r2_sden = np.zeros((len(r2_idx), 1000), dtype=np.float32)
+        for ri, ki in enumerate(r2_idx):
+            ids = tok.encode(n_smis[ki], max_len=max_len)
+            r2_tok[ri, : len(ids)] = ids
+            r2_ms[ri] = float(Descriptors.ExactMolWt(Chem.MolFromSmiles(n_smis[ki])))
+            r2_sden[ri] = pspec_n[ki]
+        with torch.no_grad(), torch.amp.autocast("cuda", dtype=amp_dtype, enabled=(device.type == "cuda")):
+            r2_s = editor.sample_edits(
+                torch.from_numpy(r2_tok).long().to(device),
+                torch.from_numpy(np.repeat(obs[None], len(r2_idx), axis=0)).to(device),
+                torch.from_numpy(r2_sden).to(device),
+                torch.from_numpy(r2_ms).to(device),
+                greedy=False, temperature=0.75, top_p=0.90, n_samples=10,
+            )
+        for row in r2_s.cpu().numpy():
+            res = canonicalize_tautomer(tok.decode(row.tolist()))
+            if res is not None and res[1] not in uniq:
+                uniq[res[1]] = res[0]
+
+    # ==================== Stage 2b: Formula-Diverse Pareto Universal Atomic Graph Search ====================
     expanded: Set[str] = set()
     form_cache: Dict[str, str] = {}
     for _gen in range(args.ga_gens):
-        cands = list(uniq.values())
-        iks = list(uniq.keys())
+        cands, iks = list(uniq.values()), list(uniq.keys())
         _dual, fwd_arr, inv_arr, _ = scorer.score_candidates_for_query(cands, obs, q_sg_np, q_st_np)
         for ik, sm in zip(iks, cands):
             if ik not in form_cache:

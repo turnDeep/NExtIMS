@@ -1,27 +1,31 @@
-# NExtIMS v2.0 — PubChem-Free, Zero-Rule, Ratio-Free De Novo EI-MS Structure Elucidation & Bidirectional Mass Spectrometry
+# NExtIMS v2.1 — PubChem-Free, Zero-Rule, Ratio-Free De Novo EI-MS Structure Elucidation (`ChemDiff-Editor`)
 
-**NExtIMS v2.0** は、電子衝撃イオン化マススペクトル（EI-MS）から未知化合物の化学構造を推定する **順方向（構造 → スペクトル）・逆方向（スペクトル → 構造）・完全ライブラリ不使用 De Novo 構造推定** の統合フレームワークです（NIST17 全 256,036 固有分子・テストリーク 0% 検証済み）。
+**NExtIMS v2.1** は、電子衝撃イオン化マススペクトル（EI-MS）から未知化合物の 2D 化学構造を推定する **順方向（構造 → スペクトル）・逆方向（スペクトル → 構造）・完全ライブラリ不使用 De Novo 構造推定** の統合フレームワークです（NIST17 全 256,036 固有分子・テストリーク 0% 検証済み）。
 
 ---
 
 ## 🏆 最終確定アーキテクチャ（PubChem 不使用・特定ルール不使用・固定比率不使用）
 
-従来の「順方向スコア `0.65` ＋ 逆方向スコア `0.35`」のような固定比率の足し算、化合物特化の経験則ルール、外部データベース（PubChem）への依存を **すべて撤廃** し、3 段階の **完全役割分離アーキテクチャ** に到達しました。
+従来の「順方向スコア `0.65` ＋ 逆方向スコア `0.35`」のような固定比率の足し算、化合物特化の経験則ルール、外部データベース（PubChem）への依存を **すべて撤廃** し、化学論から冗長特徴量をゼロまで削ぎ落とした **3 段階・完全役割分離アーキテクチャ（NExtIMS v2.1）** に到達しました。
 
 ```mermaid
 flowchart LR
-    S["実測 EI-MS スペクトル<br/>S_obs (1000 m/z)"] --> S1["Stage 1: 初期シード検索<br/>Peak2Graph-LI v3<br/>(NIST17 Train のみ, 0.08ms)"]
-    S1 --> S2A["Stage 2a: 差分スペクトル編集<br/>RAG-Mol-Editor (SFT + GRPO)<br/>G_seed + ΔS + ΔM → 初期候補群"]
+    S["実測 EI-MS スペクトル<br/>S_obs (1000 m/z)"] --> S1["Stage 1: 初期シード検索<br/>Peak2Graph-LI v3<br/>(NIST17 Train のみ, Top-4, 0.08ms)"]
+    S1 --> S2A["Stage 2a: 化学論スペクトル差分編集<br/>ChemDiff-Editor (21.7M)<br/>疎イオン集合 + ペア質量差 Attention Bias (m_i - m_j)<br/>2-Round 自己精密化 (GRPO 不要!)"]
     S2A --> S2B["Stage 2b: 汎用原子グラフ探索 (Gen 2)<br/>分子式多様性 Pareto ビーム (Fwd Top-2 + Inv Top-2)<br/>+ 5種の汎用原子/結合操作 + RDKit 互変異性体正規化"]
     S2B --> S3["Stage 3: 最終物理ランキング<br/>Pure SR-MGT v1 単体のみ<br/>(100% 順方向物理予測・足し算比率 0！)"]
-    S3 --> OUT["最終推定構造 Top-K<br/>(0% PubChem / 0% 特定ルール / 0% 固定比率)"]
+    S3 --> OUT["最終推定 2D 構造 Top-K<br/>PNG / SVG / SDF 自動描画<br/>(0% PubChem / 0% 特定ルール / 0% 固定比率)"]
 ```
 
-### 3 段階の設計と学習済み条件（過学習前の最適バランス）
+### 3 段階の設計（すべて過学習前の最適バランス・GRPO 不要）
 1. **Stage 1（検索）：`Peak2Graph-LI v3`**（逆方向・40 epoch・Substructure Bit-Masking `p=0.22`）
-   - 検索プールは NIST17 Train（236,036 分子）のみ。未知テスト分子や外部化合物は一切含まず、骨格の近い初期シード 4 分子を 0.08 ms で取得します。
-2. **Stage 2（生成・探索）：`RAG-Mol-Editor (SFT 20 ep + GRPO 400 step)` ＋ 分子式多様性 Pareto 汎用原子グラフ探索**
-   - 差分スペクトル $\Delta S = S_{\mathrm{obs}} - S_{\mathrm{seed}}$ と質量差 $\Delta M$ から候補構造をニューラル編集生成します。
+   - 検索プールは NIST17 Train（236,036 分子）のみ。未知テスト分子や外部化合物は一切含まず、骨格の近い初期シード Top-4 分子を 0.08 ms で取得します。
+2. **Stage 2（生成・探索）：`ChemDiff-Editor`（21.7M・24 epoch）＋ 分子式多様性 Pareto 汎用原子グラフ探索**
+   - **化学論ベース・冗長特徴量ゼロ設計**：
+     - 従来の密 1000-dim パッチ圧縮や推論時リーク源となる正解分子量 $M_{\mathrm{obs}}$ 入力を **完全廃止**。
+     - 未知・シード間のピーク差分を **3 つの直交チャンネル（`Unique-Query` / `Unique-Seed` / `Shared`）の疎イオン集合（128 トークン）** として符号化。
+     - Encoder の全 Attention Head に **符号付きペア質量差バイアス `Emb(m_i - m_j)`** を注入し、任意イオン間のニュートラルロス（$-15$ $\text{CH}_3$, $-18$ $\text{H}_2\text{O}$, $-42$ $\text{CH}_2\text{CO}$ ケテン脱離 等）や置換シフトを $M_{\mathrm{obs}}$ なしで直接読み取ります。
+     - **2-Round ニューラル自己精密化**：Round 1 で生成した最良候補を新たなシードとして再投入し、多段階の構造編集（例：側鎖伸長＋アセチル化）を純ニューラルのみで完結させます。
    - **分子式多様性 Pareto ビーム**：同一分子式からは最大 1 親までとし、「`SR-MGT v1` 上位 2 ＋ `Peak2Graph-LI v3` 上位 2」を比率なしで均等展開することで、同重体 1 家族への局所最適トラップを防ぎます。
    - **完全汎用な 5 基本操作のみ**：全有機化合物に共通する「1 原子追加・末端 1 原子削除・元素置換・結合次数変更・1 ホップ結合移動/末端移動」のみを実行し、全候補を **RDKit 一般互変異性体正規化（`TautomerEnumerator.Canonicalize`）** に通して不安定エノール等の非物理構造を自動排除します。
 3. **Stage 3（最終採点）：`Pure SR-MGT v1` 単体のみ（足し算比率ゼロ）**
@@ -33,16 +37,20 @@ flowchart LR
 
 ### 1. PubChem 不使用 De Novo 構造推定の進化（未知テスト 400 化合物）
 
-| 世代・手法（すべて 0% PubChem・特定ルール 0） | Valid | **Exact@1** | **Formula@1** | **MACCS-Tan** | 検証ログ |
-| :--- | :---: | :---: | :---: | :---: | :--- |
-| 旧 De Novo V3（白紙生成） | — | 15.00% | — | — | [`denovo_v3_pubchem_verification.json`](results/inverse_ms/denovo_v3_pubchem_verification.json) |
-| `Spec2Mol-GRPO`（白紙 De Novo + 350 step GRPO） | 100.0% | 38.25% | 71.25% | 0.7066 | [`denovo_grpo_verification.json`](results/inverse_ms/denovo_grpo_verification.json) |
-| `RAG-Mol-Editor`（純ニューラル SFT 20 ep） | 100.0% | 46.75% | 75.25% | 0.7499 | [`rag_mol_editor_verification.json`](results/inverse_ms/rag_mol_editor_verification.json) |
-| `RAG-Mol-Editor + GRPO`（純ニューラル 400 step） | 100.0% | 46.00% | 75.00% | 0.7603 | [`rag_mol_editor_grpo_verification.json`](results/inverse_ms/rag_mol_editor_grpo_verification.json) |
-| `+ 汎用原子グラフ探索 Gen 2`（固定比率 `0.65:0.35`, SFT+GRPO） | 100.0% | 52.00% | 76.50% | 0.7714 | [`universal_graph_search_verification.json`](results/inverse_ms/universal_graph_search_verification.json) |
-| `+ 汎用原子グラフ探索 Gen 2`（固定比率 `0.65:0.35`, SFT のみ） | 100.0% | 52.75% | 77.50% | 0.7760 | [`universal_graph_search_sft_only_verification.json`](results/inverse_ms/universal_graph_search_sft_only_verification.json) |
-| **最終確定：分子式多様性 Pareto ＋ `Pure SR-MGT v1`（比率 0）** | **100.0%** | **55.50%** | **77.00%** | **0.7808** | [`final_ratio_free_formula_diverse_verification.json`](results/inverse_ms/final_ratio_free_formula_diverse_verification.json) |
-| 参考：同 Pareto ビーム ＋ `Pure SR-MGT v1+v2`（比率 0） | 100.0% | **57.50%** | 76.75% | **0.7865** | [`pure_forward_zero_ratio_verification.json`](results/inverse_ms/pure_forward_zero_ratio_verification.json) |
+| 世代・手法（すべて 0% PubChem・特定ルール 0） | Valid | **Exact@1** | **Formula@1** | **Pool Recall** | **MACCS-Tan** | 検証ログ |
+| :--- | :---: | :---: | :---: | :---: | :---: | :--- |
+| 旧 De Novo V3（白紙生成） | — | 15.00% | — | — | — | [`denovo_v3_pubchem_verification.json`](results/inverse_ms/denovo_v3_pubchem_verification.json) |
+| `Spec2Mol-GRPO`（白紙 De Novo + 350 step GRPO） | 100.0% | 38.25% | 71.25% | — | 0.7066 | [`denovo_grpo_verification.json`](results/inverse_ms/denovo_grpo_verification.json) |
+| `RAG-Mol-Editor v1`（純ニューラル SFT 20 ep） | 100.0% | 46.75% | 75.25% | — | 0.7499 | [`rag_mol_editor_verification.json`](results/inverse_ms/rag_mol_editor_verification.json) |
+| `RAG-Mol-Editor v1 + GRPO`（純ニューラル 400 step） | 100.0% | 46.00% | 75.00% | — | 0.7603 | [`rag_mol_editor_grpo_verification.json`](results/inverse_ms/rag_mol_editor_grpo_verification.json) |
+| `RAG-Mol-Editor v1` ＋ 汎用グラフ探索（固定比率 `0.65:0.35`, SFT のみ） | 100.0% | 52.75% | 77.50% | — | 0.7760 | [`universal_graph_search_sft_only_verification.json`](results/inverse_ms/universal_graph_search_sft_only_verification.json) |
+| NExtIMS v2.0：`RAG-Mol-Editor v1` ＋ Pareto ＋ `Pure SR-MGT v1`（比率 0） | 100.0% | 55.50% | 77.00% | — | 0.7808 | [`final_ratio_free_formula_diverse_verification.json`](results/inverse_ms/final_ratio_free_formula_diverse_verification.json) |
+| **`ChemDiff-Editor`（純ニューラル生成のみ・探索なし）** | **100.0%** | **52.25%** (+5.50 pt) | **80.50%** | 58.75% | 0.7797 | [`chemdiff_editor_verification.json`](results/inverse_ms/chemdiff_editor_verification.json) |
+| **🏆 NExtIMS v2.1 最終確定：`ChemDiff-Editor` ＋ Pareto ＋ `Pure SR-MGT v1`（比率 0）** | **100.0%** | **61.50%** (+6.00 pt) | **83.25%** | **71.75%** | **0.8146** | [`chemdiff_editor_verification.json`](results/inverse_ms/chemdiff_editor_verification.json) |
+
+> **実測 Shimadzu GC-MS 2 検体（未知の $\Delta^9$-THCO・HHCH、0% PubChem）での `ChemDiff-Editor` 検証結果**：
+> - **HHCH**：純ニューラル生成のみで正解構造を直接生成（`neural_in_pool = true`）し、最終 **Rank #1 完全一致（`SR-MGT = 0.8234`, `MACCS = 1.000`, `ECFP4 = 1.000`）** 🥇
+> - **$\Delta^9$-THCO**：純ニューラル生成のみで正解構造を直接生成（`neural_in_pool = true`）し、最終 Top-5 すべてがフェノール性アセテート `OC(C)=O` カンナビノイド（`MACCS 0.90–1.00`）を達成。
 
 ### 2. 固定比率撤廃アブレーション（Clean 400 / RealSim GC-MS 400 / 実測 Shimadzu GC-MS 2 検体）
 
@@ -87,39 +95,48 @@ flowchart LR
 
 ---
 
-## 🚀 クイックスタート（NExtIMS v2.0 最終アーキテクチャ）
+## 🚀 クイックスタート（NExtIMS v2.1 最終アーキテクチャ）
 
-### 1. 未知スペクトルからの完全 PubChem 不使用 De Novo 構造推定（推論 CLI）
+### 1. ワンコマンド一括学習（キャッシュ構築 → 3 段階学習・中断再開自動スキップ対応）
 
 ```bash
-python inverse_ms/elucidate_denovo_final.py \
-    --spectrum path/to/your_gcms_peaks.txt \
-    --data-root /path/to/nextims_data \
-    --p2g-ckpt /path/to/peak2graph_li_v3_best.pt \
-    --srmgt-ckpt /path/to/srmgt_forward_best.pt \
-    --sft-ckpt /path/to/rag_mol_editor_best.pt \
-    --grpo-ckpt /path/to/rag_mol_editor_grpo_best.pt \
-    --top-k 10 \
-    --out-json results/denovo_prediction.json
+python inverse_ms/run_v2_pipeline.py --nist-dir data --work-dir paper_runs/v2_final
 ```
 
-### 2. 各ステージの学習スクリプト（再現実行）
+### 2. 未知スペクトルからの完全 PubChem 不使用 2D 構造推定（＋ PNG / SVG / SDF 自動描画）
 
 ```bash
-# Stage 1: 逆方向モデル Peak2Graph-LI v3 (40 ep)
+# ワンコマンド推論 ＋ 高品位 2D 構造描画（X11/libXrender 不要のヘッドレス対応）
+python inverse_ms/run_v2_pipeline.py \
+    --work-dir paper_runs/v2_final \
+    --predict path/to/your_gcms_peaks.txt \
+    --top-k 10 \
+    --out-json paper_runs/v2_final/prediction_result.json
+
+# 個別 CLI 実行（elucidate_denovo_final.py + render_predicted_2d.py）
+python inverse_ms/elucidate_denovo_final.py \
+    --spectrum path/to/your_gcms_peaks.txt \
+    --data-root paper_runs/v2_final \
+    --p2g-ckpt paper_runs/v2_final/exp_peak2graph_inverse_v3/peak2graph_li_v3_best.pt \
+    --srmgt-ckpt paper_runs/v2_final/exp_srmgt_forward/srmgt_forward_best.pt \
+    --editor-ckpt paper_runs/v2_final/exp_chemdiff_editor/chemdiff_editor_best.pt \
+    --top-k 10 \
+    --out-json results/denovo_prediction.json
+
+python inverse_ms/render_predicted_2d.py --json results/denovo_prediction.json --top-k 10
+```
+
+### 3. 各ステージの個別学習スクリプト（再現実行）
+
+```bash
+# Stage 1: 逆方向シード検索モデル Peak2Graph-LI v3 (40 ep)
 python inverse_ms/train_inverse_peak2graph_v3.py --data-root /path/to/nextims_data
 
-# Stage 2a: RAG-Mol-Editor SFT (20 ep, Train-Only 類似ペア学習)
-python inverse_ms/train_rag_mol_editor.py --data-root /path/to/nextims_data
-
-# Stage 2b: RAG-Mol-Editor Dual-Oracle GRPO (400 step)
-python inverse_ms/train_rag_mol_editor_grpo.py --data-root /path/to/nextims_data
-
-# Stage 3: 順方向物理モデル SR-MGT v1
+# Stage 3: 順方向物理モデル SR-MGT v1 (32 ep)
 python inverse_ms/train_srmgt_forward.py --data-root /path/to/nextims_data
 
-# 最終アーキテクチャ全ベンチマーク再現（Clean 400 / RealSim 400 / 実測 GC-MS）
-python inverse_ms/eval_pure_forward_zero_ratio.py --data-root /path/to/nextims_data
+# Stage 2: 化学論スペクトル差分エディタ ChemDiff-Editor (24 ep, 21.7M, GRPO 不要)
+python inverse_ms/train_chemdiff_editor.py --data-root /path/to/nextims_data --epochs 24 --lr 6e-4 --bf16
 ```
 
 ---
@@ -128,15 +145,19 @@ python inverse_ms/eval_pure_forward_zero_ratio.py --data-root /path/to/nextims_d
 
 ```text
 NExtIMS/
-├── README.md                                       # 本ドキュメント (v2.0 最終アーキテクチャ)
-├── inverse_ms/                                     # v2.0 コア実装（順方向・逆方向・De Novo）
-│   ├── elucidate_denovo_final.py                   # ★ 最終確定 De Novo 推論 CLI (PubChem/ルール/比率 0)
-│   ├── eval_pure_forward_zero_ratio.py             # ★ 最終確定アーキテクチャ総合検証スクリプト
+├── README.md                                       # 本ドキュメント (v2.1 最終アーキテクチャ)
+├── inverse_ms/                                     # v2.1 コア実装（順方向・逆方向・De Novo・2D 描画）
+│   ├── run_v2_pipeline.py                          # ★ ワンコマンド一括学習＆推論＆2D 描画ランチャー
+│   ├── elucidate_denovo_final.py                   # ★ 最終確定 De Novo 推論 CLI (ChemDiff-Editor, PubChem/ルール/比率 0)
+│   ├── render_predicted_2d.py                      # ★ X11 不要・ChemDraw 調 2D 構造描画 (PNG / SVG / SDF)
+│   ├── train_chemdiff_editor.py                    # ★ Stage 2: ChemDiff-Editor (21.7M, ペア質量差 Attention Bias)
 │   ├── train_inverse_peak2graph_v3.py              # Stage 1: Peak2Graph-LI v3 学習
-│   ├── train_rag_mol_editor.py                     # Stage 2a: RAG-Mol-Editor SFT 学習
-│   ├── train_rag_mol_editor_grpo.py                # Stage 2b: RAG-Mol-Editor GRPO 学習
-│   ├── eval_universal_graph_search.py              # Stage 2c: 汎用原子グラフ探索 (5 基本操作)
 │   ├── train_srmgt_forward.py                      # Stage 3: SR-MGT v1 順方向物理モデル学習
+│   ├── eval_universal_graph_search.py              # Stage 2b: 汎用原子グラフ探索 (5 基本操作)
+│   ├── eval_pure_forward_zero_ratio.py             # 固定比率ゼロ総合検証スクリプト
+│   ├── train_rag_mol_editor.py                     # (v2.0 比較用) RAG-Mol-Editor v1 SFT
+│   ├── train_rag_mol_editor_grpo.py                # (v2.0 比較用) RAG-Mol-Editor v1 GRPO
+│   ├── train_rag_mol_editor_v2.py                  # (アブレーション) 65.5M 大型化モデル検証
 │   ├── train_srmgt_v2.py                           # SR-MGT v2 学習
 │   ├── train_unims_bidirectional.py                # 単一双方向統合モデル UniMS 学習
 │   ├── train_denovo_grpo.py                        # 白紙 De Novo (Spec2Mol-GRPO) 学習
@@ -144,7 +165,7 @@ NExtIMS/
 │   ├── eval_best_calibrated_cosine.py              # 2-Param 校正済みコサイン検証
 │   ├── compare_ratio_free_a_vs_b.py                # 動的適応 (A) vs 単一ノイズ拡張 EBM (B) 検証
 │   └── identify_with_pubchem.py                    # (任意) PubChem Live API ブラインド同定
-├── results/inverse_ms/                             # 全検証の再現 JSON レポート群
+├── results/inverse_ms/                             # 全検証の再現 JSON レポート群 (chemdiff_editor_verification.json 等)
 ├── src/ & scripts/                                 # v1.0 レガシー GNN (GATv2 + ACT) パイプライン
 └── docs/                                           # 技術仕様書
 ```
