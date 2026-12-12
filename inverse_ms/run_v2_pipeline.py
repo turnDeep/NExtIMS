@@ -1,5 +1,5 @@
 """
-One-Command End-to-End Launcher for NExtIMS v2.1 Final Architecture (ChemDiff-Editor Edition)
+One-Command End-to-End Launcher for NExtIMS v2.2 Final Architecture (ChemDiff-Editor + Plausibility-Guided GraphGA)
 (PubChem-Free, Zero-Rule, Zero-Fixed-Ratio De Novo EI-MS Structure Elucidation — 61.50% Exact@1!).
 
 3 Clean Stages (NO GRPO needed, 0 feature redundancy, 0 fixed fusion ratios):
@@ -45,7 +45,7 @@ def _detect_gpu_flags():
 
 
 def main():
-    parser = argparse.ArgumentParser(description="NExtIMS v2.1 End-to-End Pipeline Launcher (ChemDiff-Editor)")
+    parser = argparse.ArgumentParser(description="NExtIMS v2.2 End-to-End Pipeline Launcher (ChemDiff-Editor + Plausibility Critic)")
     parser.add_argument("--nist-dir", type=str, default="data", help="Raw NIST17 data directory (flat or sharded)")
     parser.add_argument("--work-dir", type=str, default="paper_runs/v2_final", help="Working directory for caches & checkpoints")
     parser.add_argument("--workers", type=int, default=max(4, min(10, (os.cpu_count() or 8) - 2)))

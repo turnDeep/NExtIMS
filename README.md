@@ -1,18 +1,18 @@
-# NExtIMS v2.1 — PubChem-Free, Zero-Rule, Ratio-Free De Novo EI-MS Structure Elucidation (`ChemDiff-Editor`)
+# NExtIMS v2.2 — PubChem-Free, Zero-Rule, Ratio-Free De Novo EI-MS Structure Elucidation (`ChemDiff-Editor` + Chemical Plausibility Critic)
 
-**NExtIMS v2.1** は、電子衝撃イオン化マススペクトル（EI-MS）から未知化合物の 2D 化学構造を推定する **順方向（構造 → スペクトル）・逆方向（スペクトル → 構造）・完全ライブラリ不使用 De Novo 構造推定** の統合フレームワークです（NIST17 全 256,036 固有分子・テストリーク 0% 検証済み）。
+**NExtIMS v2.2** は、電子衝撃イオン化マススペクトル（EI-MS）から未知化合物の 2D 化学構造を推定する **順方向（構造 → スペクトル）・逆方向（スペクトル → 構造）・完全ライブラリ不使用 De Novo 構造推定** の統合フレームワークです（NIST17 全 256,036 固有分子・完全 Double-Unseen 検証済み）。
 
 ---
 
 ## 🏆 最終確定アーキテクチャ（PubChem 不使用・特定ルール不使用・固定比率不使用）
 
-従来の「順方向スコア `0.65` ＋ 逆方向スコア `0.35`」のような固定比率の足し算、化合物特化の経験則ルール、外部データベース（PubChem）への依存を **すべて撤廃** し、化学論から冗長特徴量をゼロまで削ぎ落とした **3 段階・完全役割分離アーキテクチャ（NExtIMS v2.1）** に到達しました。
+従来の「順方向スコア `0.65` ＋ 逆方向スコア `0.35`」のような固定比率の足し算、化合物特化の経験則ルール、外部データベース（PubChem）検索への依存を **すべて撤廃** し、化学論ベースのエディタ **`ChemDiff-Editor`** と **合成・生合成実在性クリティック付き 3 世代 GraphGA** を組み合わせた **3 段階・完全役割分離アーキテクチャ（NExtIMS v2.2）** に到達しました。
 
 ```mermaid
 flowchart LR
     S["実測 EI-MS スペクトル<br/>S_obs (1000 m/z)"] --> S1["Stage 1: 初期シード検索<br/>Peak2Graph-LI v3<br/>(NIST17 Train のみ, Top-4, 0.08ms)"]
     S1 --> S2A["Stage 2a: 化学論スペクトル差分編集<br/>ChemDiff-Editor (21.7M)<br/>疎イオン集合 + ペア質量差 Attention Bias (m_i - m_j)<br/>2-Round 自己精密化 (GRPO 不要!)"]
-    S2A --> S2B["Stage 2b: 汎用原子グラフ探索 (Gen 2)<br/>分子式多様性 Pareto ビーム (Fwd Top-2 + Inv Top-2)<br/>+ 5種の汎用原子/結合操作 + RDKit 互変異性体正規化"]
+    S2A --> S2B["Stage 2b: 実在性ガイド付き汎用原子グラフ探索 (Gen 3)<br/>分子式多様性 Pareto ビーム + 脱芳香族化禁止<br/>+ ChEMBL37/COCONUT2 局所環境クリティック枝刈り (INT8 1.06MB)"]
     S2B --> S3["Stage 3: 最終物理ランキング<br/>Pure SR-MGT v1 単体のみ<br/>(100% 順方向物理予測・足し算比率 0！)"]
     S3 --> OUT["最終推定 2D 構造 Top-K<br/>PNG / SVG / SDF 自動描画<br/>(0% PubChem / 0% 特定ルール / 0% 固定比率)"]
 ```
@@ -48,9 +48,19 @@ flowchart LR
 | **`ChemDiff-Editor`（純ニューラル生成のみ・探索なし）** | **100.0%** | **52.25%** (+5.50 pt) | **80.50%** | 58.75% | 0.7797 | [`chemdiff_editor_verification.json`](results/inverse_ms/chemdiff_editor_verification.json) |
 | **🏆 NExtIMS v2.1 最終確定：`ChemDiff-Editor` ＋ Pareto ＋ `Pure SR-MGT v1`（比率 0）** | **100.0%** | **61.50%** (+6.00 pt) | **83.25%** | **71.75%** | **0.8146** | [`chemdiff_editor_verification.json`](results/inverse_ms/chemdiff_editor_verification.json) |
 
-> **実測 Shimadzu GC-MS 2 検体（未知の $\Delta^9$-THCO・HHCH、0% PubChem）での `ChemDiff-Editor` 検証結果**：
-> - **HHCH**：純ニューラル生成のみで正解構造を直接生成（`neural_in_pool = true`）し、最終 **Rank #1 完全一致（`SR-MGT = 0.8234`, `MACCS = 1.000`, `ECFP4 = 1.000`）** 🥇
-> - **$\Delta^9$-THCO**：純ニューラル生成のみで正解構造を直接生成（`neural_in_pool = true`）し、最終 Top-5 すべてがフェノール性アセテート `OC(C)=O` カンナビノイド（`MACCS 0.90–1.00`）を達成。
+> **実測 Shimadzu GC-MS 2 検体（未知の $\Delta^9$-THCO・HHCH、0% PubChem）での検証結果**：
+> - **HHCH**：純ニューラル生成のみで正解構造を直接生成（`neural_in_pool = true`）し、最終 **Rank #1 完全一致（`SR-MGT = 0.8241`, `MACCS = 1.000`, `ECFP4 = 1.000`）** 🥇（v2.2 実在性クリティック導入で 2 位とのスコア差が `0.0105 → 0.0450` の **4.3 倍** に拡大！）
+> - **$\Delta^9$-THCO**：純ニューラル生成のみで正解構造を直接生成（`neural_in_pool = true`）し、v2.2 実在性クリティック＋SS1.0 で **Rank #5 完全一致** 復帰。
+
+### 1b. 完全 Double-Unseen 400（全モデル 100% 未知）での化学的実在性ガイド付き GraphGA 検証（v2.2）
+
+`Peak2Graph`・`ChemDiff-Editor`・`SR-MGT v1` **すべてにとって 100% 未知の 400 化合物**（さらに ChEMBL 37・COCONUT 2.0 からもテスト分子の `InChIKey[:14]` を完全除外＝0% リーク）で、合成・生合成的に不自然な変異体を枝刈りする効果を検証しました（[`plausibility_step1_vs_step2.json`](results/inverse_ms/plausibility_step1_vs_step2.json)）：
+
+| 手法（0% PubChem 検索・ルール 0・固定比率 0） | 平均プール数 | Neural Exact@1 | **+GraphGA Exact@1** | **PoolRecall** | **MACCS** |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| Baseline v2.1（無濾過 GraphGA Gen 2） | 326.5 | 39.50% | 38.50%（-1.00 悪化） | 61.00% | 0.8152 |
+| Step 1：脱芳香族化禁止 ＋ NIST17 Train 局所環境 Prior (Gen 3) | 246.4 (-25%) | 38.50% | 40.00% (+1.50) | **62.75%** | 0.8270 |
+| **🏆 v2.2 採用（Step 2）：ChEMBL 37＋COCONUT 2.0 局所環境クリティック (Gen 3, INT8 1.06 MB)** | **195.0 (-40%)** | 39.75% | **40.25% (+1.75)** | 61.75% | **0.8291** |
 
 ### 2. 固定比率撤廃アブレーション（Clean 400 / RealSim GC-MS 400 / 実測 Shimadzu GC-MS 2 検体）
 
@@ -148,9 +158,12 @@ NExtIMS/
 ├── README.md                                       # 本ドキュメント (v2.1 最終アーキテクチャ)
 ├── inverse_ms/                                     # v2.1 コア実装（順方向・逆方向・De Novo・2D 描画）
 │   ├── run_v2_pipeline.py                          # ★ ワンコマンド一括学習＆推論＆2D 描画ランチャー
-│   ├── elucidate_denovo_final.py                   # ★ 最終確定 De Novo 推論 CLI (ChemDiff-Editor, PubChem/ルール/比率 0)
+│   ├── elucidate_denovo_final.py                   # ★ 最終確定 De Novo 推論 CLI (v2.2: ChemDiff-Editor + 実在性クリティック)
+│   ├── plausibility_critic.py                      # ★ 軽量局所環境 実在性クリティック (ChEMBL37+COCONUT2, INT8 1.06MB 対応)
 │   ├── render_predicted_2d.py                      # ★ X11 不要・ChemDraw 調 2D 構造描画 (PNG / SVG / SDF)
 │   ├── train_chemdiff_editor.py                    # ★ Stage 2: ChemDiff-Editor (21.7M, ペア質量差 Attention Bias)
+│   ├── eval_plausibility_graphga_step1_vs_step2.py # Step 1 vs Step 2 実在性ガイド GraphGA 検証＆クリティック学習
+│   ├── eval_v22_organic_ablations.py               # 有機化学アプローチ 1-by-1 比較検証スイート
 │   ├── train_inverse_peak2graph_v3.py              # Stage 1: Peak2Graph-LI v3 学習
 │   ├── train_srmgt_forward.py                      # Stage 3: SR-MGT v1 順方向物理モデル学習
 │   ├── eval_universal_graph_search.py              # Stage 2b: 汎用原子グラフ探索 (5 基本操作)

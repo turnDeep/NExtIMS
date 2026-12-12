@@ -1,12 +1,13 @@
 """
-NExtIMS v2.1 Final Architecture — PubChem-Free, Zero-Rule, Zero-Fixed-Ratio
-De Novo EI-MS Structure Elucidation CLI (ChemDiff-Editor Edition: 61.50% Exact@1!).
+NExtIMS v2.2 Final Architecture — PubChem-Free, Zero-Rule, Zero-Fixed-Ratio
+De Novo EI-MS Structure Elucidation CLI (ChemDiff-Editor + Chemical-Plausibility-Guided GraphGA).
 
 3-Stage Role-Separated Architecture (ZERO Fusion Ratios, ZERO Domain Rules, ZERO PubChem):
   Stage 1 [Retrieval]   : Peak2Graph-LI v3 retrieves Top-4 closest NIST17 Train analogs (0.08 ms/query).
-  Stage 2 [Exploration] : ChemDiff-Editor (21.7M, Sparse Ion-Set + Pairwise Mass-Diff Attention Bias,
-                          0 redundant features, 0 ground-truth MW) + Formula-Diverse Pareto Universal
-                          Atomic Graph Search (Gen 2) + RDKit Universal Tautomer Canonicalization.
+  Stage 2 [Exploration] : ChemDiff-Editor (21.7M, Sparse Ion-Set + Pairwise Mass-Diff Attention Bias)
+                          + Plausibility-Guided GraphGA (Gen 3, No-Dearomatization + ChEMBL37/COCONUT2
+                            Local-Environment Plausibility Critic Pruning, offline INT8 < 1.1 MB)
+                          + RDKit Universal Tautomer Canonicalization.
   Stage 3 [Ranking]     : Pure SR-MGT v1 Forward Physics Ranking ONLY (1 single model, ZERO fusion ratio!).
 
 Usage:
@@ -46,7 +47,7 @@ from rdkit.Chem import Descriptors, rdMolDescriptors
 RDLogger.DisableLog("rdApp.*")
 
 from compare_ratio_free_a_vs_b import canonicalize_tautomer, dense_to_hybrid_peaks_single
-from eval_universal_graph_search import universal_atomic_neighbors
+from plausibility_critic import load_plausibility_critic, safe_universal_neighbors
 from train_chemdiff_editor import ChemDiffEditor
 from train_rag_mol_editor import (
     DualOracleScorer,
@@ -93,14 +94,16 @@ def parse_spectrum_file(path: Path) -> np.ndarray:
 
 
 def main():
-    parser = argparse.ArgumentParser(description="NExtIMS v2.1 Final Ratio-Free, PubChem-Free De Novo Elucidation (ChemDiff-Editor)")
+    parser = argparse.ArgumentParser(description="NExtIMS v2.2 Final Ratio-Free, PubChem-Free De Novo Elucidation (ChemDiff-Editor + Plausibility Critic)")
     parser.add_argument("--spectrum", type=str, required=True, help="Path to peak list (.txt/.csv/.tsv)")
     parser.add_argument("--data-root", type=str, default=r"D:\NExtIMS_scale")
     parser.add_argument("--p2g-ckpt", type=str, default=r"D:\NExtIMS_scale\exp_peak2graph_inverse_v3\peak2graph_li_v3_best.pt")
     parser.add_argument("--srmgt-ckpt", type=str, default=r"D:\NExtIMS_scale\exp_srmgt_forward\srmgt_forward_best.pt")
     parser.add_argument("--editor-ckpt", type=str, default=r"D:\NExtIMS_scale\exp_chemdiff_editor\chemdiff_editor_best.pt")
-    parser.add_argument("--ga-gens", type=int, default=2)
-    parser.add_argument("--max-per-gen", type=int, default=160)
+    parser.add_argument("--critic-ckpt", type=str, default="", help="Optional path to chem_plausibility_critic_int8.pt (auto-detected if bundled)")
+    parser.add_argument("--critic-thresh", type=float, default=0.45, help="Min plausibility probability to keep GraphGA mutants")
+    parser.add_argument("--ga-gens", type=int, default=3)
+    parser.add_argument("--max-per-gen", type=int, default=80)
     parser.add_argument("--top-k", type=int, default=10)
     parser.add_argument("--out-json", type=str, default="")
     parser.add_argument("--mmap", action="store_true")
@@ -112,7 +115,7 @@ def main():
 
     obs = parse_spectrum_file(Path(args.spectrum))
     n_peaks = int((obs > 0).sum())
-    print(f"[NExtIMS v2.1 Final De Novo (ChemDiff-Editor)] Spectrum: {args.spectrum} ({n_peaks} peaks, device={device})")
+    print(f"[NExtIMS v2.2 Final De Novo (ChemDiff-Editor + Plausibility Critic)] Spectrum: {args.spectrum} ({n_peaks} peaks, device={device})")
 
     root = Path(args.data_root)
     cfp_dir, srmgt_dir = root / "cache_fwd_countfp", root / "cache_srmgt"
@@ -166,6 +169,24 @@ def main():
     editor = ChemDiffEditor(len(tok), d_model=384, n_heads=8, ion_layers=3, enc_layers=3, dec_layers=6, max_len=max_len, dropout=0.12).to(device)
     editor.load_state_dict(ckpt_ed["state_dict"])
     editor.eval()
+
+    # Auto-detect bundled offline INT8 Plausibility Critic (ChEMBL 37 + COCONUT 2.0)
+    critic = None
+    critic_candidates = []
+    if args.critic_ckpt:
+        critic_candidates.append(Path(args.critic_ckpt))
+    critic_candidates += [
+        Path(_THIS_DIR) / "weights" / "chem_plausibility_critic_int8.pt",
+        root / "chem_plausibility_critic_int8.pt",
+        root / "chem_plausibility_critic.pt",
+    ]
+    for cp in critic_candidates:
+        if cp.exists():
+            critic = load_plausibility_critic(cp, device)
+            print(f"  [Critic] Loaded Chemical Plausibility Critic: {cp} (thresh={args.critic_thresh:.2f})")
+            break
+    if critic is None:
+        print("  [Critic] No plausibility critic checkpoint found; running No-Dearomatization GraphGA only.")
 
     # ==================== Stage 1: Inverse Seed Retrieval ====================
     q_pmz, q_pft, q_pmk = dense_to_hybrid_peaks_single(obs)
@@ -267,33 +288,54 @@ def main():
         seen_iks = set(uniq.keys())
         new_pool: Dict[str, Tuple[str, float]] = {}
         for _pik, psmi in parents:
-            for csmi, _cik, cmw in universal_atomic_neighbors(psmi, est_mw, seen_iks, max_mw_diff=18.0):
+            for csmi, _cik, cmw in safe_universal_neighbors(psmi, est_mw, seen_iks, max_mw_diff=18.0):
                 cres = canonicalize_tautomer(csmi)
                 if cres is None:
                     continue
                 tc_smi, tc_ik = cres
                 if tc_ik not in seen_iks and tc_ik not in new_pool:
                     new_pool[tc_ik] = (tc_smi, abs(cmw - est_mw))
-        for tc_ik, (tc_smi, _dm) in sorted(new_pool.items(), key=lambda kv: kv[1][1])[: args.max_per_gen]:
-            uniq[tc_ik] = tc_smi
+        if not new_pool:
+            continue
+        if critic is not None:
+            items = list(new_pool.items())
+            probs = critic.score_batch([v[0] for _, v in items], device)
+            kept = [
+                (tc_ik, tc_smi, float(pr), dm)
+                for (tc_ik, (tc_smi, dm)), pr in zip(items, probs)
+                if pr >= args.critic_thresh
+            ]
+            kept.sort(key=lambda t: (-t[2], t[3]))
+            for tc_ik, tc_smi, _pr, _dm in kept[: args.max_per_gen]:
+                uniq[tc_ik] = tc_smi
+        else:
+            for tc_ik, (tc_smi, _dm) in sorted(new_pool.items(), key=lambda kv: kv[1][1])[: args.max_per_gen]:
+                uniq[tc_ik] = tc_smi
 
     # ==================== Stage 3: Pure SR-MGT v1 Forward Physics Ranking (ZERO Ratio!) ====================
     all_smis = list(uniq.values())
     _dual, fwd_final, _inv, _ = scorer.score_candidates_for_query(all_smis, obs, q_sg_np, q_st_np)
     order = np.argsort(-fwd_final)
+    top_indices = order[: args.top_k]
+    top_smis = [all_smis[i] for i in top_indices]
+    top_plaus = critic.score_batch(top_smis, device) if critic is not None else np.full(len(top_smis), -1.0, dtype=np.float32)
 
     print(f"  [Stage 2+3] Evaluated {len(all_smis)} tautomer-canonicalized candidates via Pure SR-MGT v1 ({time.time()-t0:.1f}s)")
     print(f"\n=== Top-{args.top_k} Predicted Structures (PubChem-Free, Zero-Rule, Zero-Ratio) ===")
     results = []
-    for rk, idx in enumerate(order[: args.top_k], 1):
+    for rk, (idx, pl_sc) in enumerate(zip(top_indices, top_plaus), 1):
         sm = all_smis[idx]
         mol = Chem.MolFromSmiles(sm)
         form = rdMolDescriptors.CalcMolFormula(mol)
         mw = float(Descriptors.ExactMolWt(mol))
         ik = Chem.MolToInchiKey(mol)
         sc = float(fwd_final[idx])
-        print(f"  #{rk:2d} | SR-MGT={sc:.4f} | {form:12s} | MW={mw:7.2f} | {sm}")
-        results.append({"rank": rk, "srmgt_score": sc, "formula": form, "exact_mw": round(mw, 4), "inchikey": ik, "smiles": sm})
+        pl_str = f" | Plaus={pl_sc:.2f}" if pl_sc >= 0 else ""
+        print(f"  #{rk:2d} | SR-MGT={sc:.4f}{pl_str} | {form:12s} | MW={mw:7.2f} | {sm}")
+        entry = {"rank": rk, "srmgt_score": sc, "formula": form, "exact_mw": round(mw, 4), "inchikey": ik, "smiles": sm}
+        if pl_sc >= 0:
+            entry["plausibility"] = round(float(pl_sc), 4)
+        results.append(entry)
 
     if args.out_json:
         with open(args.out_json, "w", encoding="utf-8") as f:
