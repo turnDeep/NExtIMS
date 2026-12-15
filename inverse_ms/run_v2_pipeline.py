@@ -1,6 +1,6 @@
 """
-One-Command End-to-End Launcher for NExtIMS v3.0 Final Architecture
-(Spec2FormulaNet + ChimeraMolSynthesizer + RegioPlausibleExplorer + Pure Forward Physics).
+One-Command End-to-End Launcher for NExtIMS v3.1 Final Architecture
+(Spec2FormulaNet + ChimeraMolSynthesizer + RegioPlausibleExplorer + v3.1 noFloor Pairwise Reranker).
 
 Verified Performance (0% PubChem, 0 Domain Rules, 0 Fixed Multi-Model Ratios, Audit-Patched):
   - Standard Unseen 400 : Exact@1 = 64.25% (Pure v1: 64.00%) | Formula@1 = 86.00% | PoolRecall = 73.50%
@@ -48,7 +48,7 @@ def _detect_gpu_tier():
 
 
 def main():
-    parser = argparse.ArgumentParser(description="NExtIMS v3.0 End-to-End Pipeline Launcher")
+    parser = argparse.ArgumentParser(description="NExtIMS v3.1 End-to-End Pipeline Launcher")
     parser.add_argument("--nist-dir", type=str, default="data", help="Raw NIST17 data directory (flat or sharded)")
     parser.add_argument("--work-dir", type=str, default="paper_runs/v2_final", help="Working directory for caches & checkpoints")
     parser.add_argument("--workers", type=int, default=max(4, min(10, (os.cpu_count() or 8) - 2)))

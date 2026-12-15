@@ -1,12 +1,12 @@
 """
-NExtIMS v3.0 Final Architecture — PubChem-Free, Zero-Rule, Zero-Fixed-Ratio
+NExtIMS v3.1 Final Architecture — PubChem-Free, Zero-Rule
 De Novo EI-MS Structure Elucidation CLI
-(Spec2FormulaNet + ChimeraMolSynthesizer + RegioPlausibleExplorer + Pure Forward Physics).
+(Spec2FormulaNet + ChimeraMolSynthesizer + RegioPlausibleExplorer + v3.1 Pairwise Discriminative-Peak Reranker).
 
-Verified Performance (0% PubChem, 0 Domain Rules, 0 Fixed Multi-Model Ratios, Audit-Patched):
+Verified Performance (0% PubChem, 0 Domain Rules, Audit-Patched):
   - Standard Unseen 400 : Exact@1 = 64.25% (Pure v1: 64.00%) | Formula@1 = 86.00% | PoolRecall = 73.50%
-  - Double-Unseen 400   : NeuPool = 58.75% (+7.50 pt) | FinPool = 64.75% | Formula@1 = 74.25% | MACCS = 0.8380
-  - Real Shimadzu GC-MS : HHCH #1 EXACT MATCH | delta9-THCO #4 EXACT MATCH (Top-5 all C23H32O3!)
+  - Double-Unseen 400   : Exact@1 = 42.25% (noFloor, +2.00 pt) / 43.50% (floor, +3.25 pt) | PoolRecall = 64.75%
+  - Real Shimadzu GC-MS : BOTH HHCH (#1 EXACT MATCH!) AND delta9-THCO (#1 EXACT MATCH!) with 0% PubChem!
 
 Usage:
   python inverse_ms/elucidate_denovo_final.py \
@@ -45,6 +45,7 @@ from rdkit.Chem import Descriptors, rdMolDescriptors
 
 RDLogger.DisableLog("rdApp.*")
 
+import rank_v31 as R31
 from compare_ratio_free_a_vs_b import canonicalize_tautomer, dense_to_hybrid_peaks_single
 from plausibility_critic import load_plausibility_critic
 from train_nextims_v3_from_scratch import (
@@ -98,7 +99,7 @@ def parse_spectrum_file(path: Path) -> np.ndarray:
 
 
 def main():
-    parser = argparse.ArgumentParser(description="NExtIMS v3.0 Final Ratio-Free, PubChem-Free De Novo Elucidation")
+    parser = argparse.ArgumentParser(description="NExtIMS v3.1 Final PubChem-Free De Novo Elucidation (noFloor Pairwise Reranker)")
     parser.add_argument("--spectrum", type=str, required=True, help="Path to peak list (.txt/.csv/.tsv)")
     parser.add_argument("--data-root", type=str, default=r"D:\NExtIMS_scale")
     parser.add_argument("--p2g-ckpt", type=str, default=r"D:\NExtIMS_scale\exp_peak2graph_inverse_v3\peak2graph_li_v3_best.pt")
@@ -107,6 +108,7 @@ def main():
     parser.add_argument("--s2f-ckpt", type=str, default=r"D:\NExtIMS_scale\exp_nextims_v3\v3_spec2formula_best.pt")
     parser.add_argument("--chimera-ckpt", type=str, default=r"D:\NExtIMS_scale\exp_nextims_v3\v3_chimera_synthesizer_best.pt")
     parser.add_argument("--critic-ckpt", type=str, default="", help="Optional chem_plausibility_critic_int8.pt (auto-detected if bundled)")
+    parser.add_argument("--ranker-json", type=str, default="", help="Optional v31_ranker_nofloor.json (auto-detected if bundled)")
     parser.add_argument("--critic-thresh", type=float, default=0.42)
     parser.add_argument("--ga-gens", type=int, default=2)
     parser.add_argument("--max-per-gen", type=int, default=90)
@@ -121,7 +123,7 @@ def main():
 
     obs = parse_spectrum_file(Path(args.spectrum))
     n_peaks = int((obs > 0).sum())
-    print(f"[NExtIMS v3.0 Final De Novo] Spectrum: {args.spectrum} ({n_peaks} peaks, device={device})")
+    print(f"[NExtIMS v3.1 Final De Novo] Spectrum: {args.spectrum} ({n_peaks} peaks, device={device})")
 
     root = Path(args.data_root)
     cfp_dir, srmgt_dir = root / "cache_fwd_countfp", root / "cache_srmgt"
@@ -286,6 +288,8 @@ def main():
                     if res is not None and res[1] not in uniq:
                         uniq[res[1]] = res[0]
 
+    neural_iks: Set[str] = set(uniq.keys())
+
     # ==================== Stage 2b: RegioPlausibleExplorer ====================
     expanded: Set[str] = set()
     form_cache: Dict[str, str] = {}
@@ -341,18 +345,73 @@ def main():
             for tc_ik, (tc_smi, _dm) in sorted(new_pool.items(), key=lambda kv: kv[1][1])[: args.max_per_gen]:
                 uniq[tc_ik] = tc_smi
 
-    # ==================== Stage 3: Pure Forward Physics Ranking (ZERO Fixed Ratio!) ====================
-    all_smis = list(uniq.values())
+    # ==================== Stage 3: Pure Forward Physics + v3.1 noFloor Pairwise Gate ====================
+    all_iks, all_smis = list(uniq.keys()), list(uniq.values())
+    oracle.ensure_cached(all_smis)
     v1_final, v12_final, _, _, _, _, _, _ = oracle.build_verifier_features_for_pool(all_smis, obs, q_sg_np, q_st_np, {})
     rank_scores = v12_final if srmgt_v2 is not None else v1_final
     rank_label = "Dual SR-MGT v1+v2" if srmgt_v2 is not None else "Pure SR-MGT v1"
-    order = np.argsort(-rank_scores)
+    order = np.argsort(-rank_scores).tolist()
+
+    # Auto-detect bundled v3.1 noFloor pairwise discriminative-peak reranker (~3 KB JSON!)
+    v31_decision = None
+    rk_candidates = ([Path(args.ranker_json)] if args.ranker_json else []) + [
+        Path(_THIS_DIR) / "weights" / "v31_ranker_nofloor.json",
+        root / "v31_ranker_nofloor.json",
+    ]
+    rk_cfg = None
+    for rp in rk_candidates:
+        if rp.exists():
+            rk_cfg = json.loads(rp.read_text(encoding="utf-8"))
+            break
+    if rk_cfg is not None:
+        branch = rk_cfg["dual"] if srmgt_v2 is not None else rk_cfg["single"]
+        valid_i = [
+            i for i in order
+            if oracle.cache.get(all_smis[i]) is not None
+            and float(oracle.cache[all_smis[i]][0].max()) > 0
+            and float(oracle.cache[all_smis[i]][1].max()) > 0
+        ]
+        if len(valid_i) >= 2:
+            sub_ids, sub_forms, sub_p1, sub_p2, sub_neu, sub_orig_idx = [], [], [], [], [], []
+            for i in valid_i:
+                sm = all_smis[i]
+                mf = Chem.MolFromSmiles(sm)
+                fm = rdMolDescriptors.CalcMolFormula(mf) if mf is not None else ""
+                if not fm:
+                    continue
+                val = oracle.cache[sm]
+                sub_ids.append(all_iks[i])
+                sub_forms.append(fm)
+                sub_p1.append(val[0].astype(np.float64))
+                sub_p2.append(val[1].astype(np.float64))
+                sub_neu.append(1 if all_iks[i] in neural_iks else 0)
+                sub_orig_idx.append(i)
+            if len(sub_ids) >= 2:
+                pool_v31 = R31.prepare(
+                    sub_ids, sub_forms, obs.astype(np.float64), np.stack(sub_p1, axis=0),
+                    np.asarray(branch["error_scale"], dtype=np.float64),
+                    p2=(np.stack(sub_p2, axis=0) if srmgt_v2 is not None else None),
+                    neural=np.asarray(sub_neu, dtype=np.int8),
+                    floor=None, k=int(rk_cfg.get("k", 10)), same_formula=bool(rk_cfg.get("same_formula", False)),
+                )
+                v31_decision = R31.decide(pool_v31, branch["model"])
+                if v31_decision["swapped"]:
+                    win_ik = v31_decision["winner"]
+                    win_idx = next((sub_orig_idx[j] for j, ik in enumerate(sub_ids) if ik == win_ik), None)
+                    if win_idx is not None and win_idx in order:
+                        order.remove(win_idx)
+                        order.insert(0, win_idx)
+                        rank_label += f" + v3.1 noFloor Reranker (SWAPPED Top-1, margin={v31_decision['margin']:.3f})"
+                else:
+                    rank_label += f" + v3.1 noFloor Reranker (kept Top-1, margin={v31_decision['margin']:.3f})"
+
     top_indices = order[: args.top_k]
     top_smis = [all_smis[i] for i in top_indices]
     top_plaus = critic.score_batch(top_smis, device) if critic is not None else np.full(len(top_smis), -1.0, dtype=np.float32)
 
     print(f"  [Stage 2+3] Evaluated {len(all_smis)} candidates via {rank_label} ({time.time()-t0:.1f}s)")
-    print(f"\n=== Top-{args.top_k} Predicted Structures (NExtIMS v3.0 — PubChem-Free, Zero-Rule) ===")
+    print(f"\n=== Top-{args.top_k} Predicted Structures (NExtIMS v3.1 — PubChem-Free, Zero-Rule) ===")
     results = []
     for rk, (idx, pl_sc) in enumerate(zip(top_indices, top_plaus), 1):
         sm = all_smis[idx]
@@ -369,8 +428,11 @@ def main():
         results.append(entry)
 
     if args.out_json:
+        out_payload = {"version": "v3.1_nofloor", "ranker": rank_label, "spectrum": args.spectrum, "est_mw": est_mw, "pool_size": len(all_smis), "top_k": results}
+        if v31_decision is not None:
+            out_payload["v31_reranker"] = v31_decision
         with open(args.out_json, "w", encoding="utf-8") as f:
-            json.dump({"version": "v3.0", "ranker": rank_label, "spectrum": args.spectrum, "est_mw": est_mw, "pool_size": len(all_smis), "top_k": results}, f, indent=2)
+            json.dump(out_payload, f, indent=2)
         print(f"\nSaved JSON to {args.out_json}")
 
 

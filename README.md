@@ -1,10 +1,10 @@
-# NExtIMS v3.0 — PubChem-Free, Zero-Rule De Novo EI-MS Structure Elucidation (`Spec2Formula` + `ChimeraMolSynthesizer` + Plausibility-Guided Explorer)
+# NExtIMS v3.1 — PubChem-Free, Zero-Rule De Novo EI-MS Structure Elucidation (`Spec2Formula` + `ChimeraMolSynthesizer` + Pairwise Discriminative-Peak Reranker)
 
-**NExtIMS v3.0** は、電子衝撃イオン化マススペクトル（EI-MS）から未知化合物の 2D 化学構造を推定する **順方向（構造 → スペクトル）・逆方向（スペクトル → 構造）・完全ライブラリ不使用 De Novo 構造推定** の統合フレームワークです（NIST17 全 256,036 固有分子・Standard Unseen 400 / Double-Unseen 400 / 実測 Shimadzu GC-MS 検証済み）。
+**NExtIMS v3.1** は、電子衝撃イオン化マススペクトル（EI-MS）から未知化合物の 2D 化学構造を推定する **順方向（構造 → スペクトル）・逆方向（スペクトル → 構造）・完全ライブラリ不使用 De Novo 構造推定** の統合フレームワークです（NIST17 全 256,036 固有分子・Standard Unseen 400 / Double-Unseen 400 / 実測 Shimadzu GC-MS 2 検体 **両方 Rank #1 完全一致** 検証済み）。
 
 ---
 
-## 🏆 最終確定アーキテクチャ（NExtIMS v3.0：PubChem 検索 0%・特定ルール 0・監査バグ全修正済み）
+## 🏆 最終確定アーキテクチャ（NExtIMS v3.1：PubChem 検索 0%・特定ルール 0・監査バグ全修正済み）
 
 ```mermaid
 flowchart LR
@@ -13,8 +13,8 @@ flowchart LR
     S1A --> S2A["Stage 2a: 4 シード同時キメラ合成<br/>ChimeraMolSynthesizer (21.8M)<br/>目標分子式 + 4 シード同時 Cross-Attention<br/>+ 並列ビームサーチ & Round-2 自己精密化"]
     S1B --> S2A
     S2A --> S2B["Stage 2b: 実在性ガイド付き位置異性化探索<br/>RegioPlausibleExplorer (Gen 2)<br/>脱芳香族化禁止 + 置換基/二重結合移動<br/>+ ChEMBL37/COCONUT2 クリティック (INT8 1.06MB)"]
-    S2B --> S3["Stage 3: 最終物理ランキング<br/>Pure SR-MGT v1 (または Dual v1+v2 等重み合意)<br/>※ パディング依存＆キャッシュバグ修正済み"]
-    S3 --> OUT["最終推定 2D 構造 Top-K<br/>PNG / SVG / SDF 自動描画<br/>(0% PubChem 検索 / 0% 特定ルール)"]
+    S2B --> S3["Stage 3: 順方向物理 ＋ v3.1 識別ピーク・ペアワイズ再採点<br/>SR-MGT v1(+v2) → w_m = V_m/(V_m+U_m) + Cauchy 残差<br/>+ 5 係数 Bradley-Terry & 保守的ゲート (noFloor, 純 NumPy 3KB)"]
+    S3 --> OUT["最終推定 2D 構造 Top-K<br/>PNG / SVG / SDF 自動描画<br/>(実測 Δ9-THCO & HHCH 両方 #1 完全一致!)"]
 ```
 
 ### 3 段階の設計（すべて過学習前の最適バランス・GRPO 不要）
@@ -51,19 +51,21 @@ flowchart LR
 | **v3.0 + `RegioPlausibleExplorer` (`Pure SR-MGT v1`)** | **100.0%** | **64.00%** (+2.50 pt) | **84.75%** | **73.50%** | **0.8215** | [`nextims_v3_verification.json`](results/inverse_ms/nextims_v3_verification.json) |
 | **🏆 NExtIMS v3.0 最終確定 (`Dual SR-MGT v1+v2`, 監査バグ修正済)** | **100.0%** | **64.25%** (+2.75 pt) | **86.00%** | **73.50%** | **0.8213** | [`nextims_v3_verification.json`](results/inverse_ms/nextims_v3_verification.json) |
 
-> **実測 Shimadzu GC-MS 2 検体（未知の $\Delta^9$-THCO・HHCH、0% PubChem、v3.0 + `Pure SR-MGT v1`）**：
-> - **HHCH**：**Rank #1 完全一致（`SR-MGT = 0.8168`, `MACCS = 1.000`, `ECFP4 = 1.000`）** 🥇（2 位とのスコア差 **`+0.0472`** で圧勝！）
-> - **$\Delta^9$-THCO**：誤同重体 `C22H28O4`（アルデヒド体）が Top-5 から完全消滅し、Top-5 すべてが正解分子式 `C23H32O3` のフェノール性アセテート `OC(C)=O` カンナビノイドに到達、**Rank #4 完全一致（`MACCS = 1.000`, `ECFP4 = 1.000`）**！
+> **実測 Shimadzu GC-MS 2 検体（未知の $\Delta^9$-THCO・HHCH、0% PubChem、NExtIMS v3.1 `noFloor`）**：
+> - **$\Delta^9$-THCO（`C23H32O3`, MW 356）**：**🏆 Rank #1 完全一致（`margin = +0.8778 >= tau 0.4351`、`MACCS = 1.000`, `ECFP4 = 1.000`）** 🥇 — 従来の 3 コサインでは数学的に 1 位にできなかった壁を、識別ピーク重み $w_m = V_m / (V_m + U_m)$＋Cauchy ロバスト残差＋Bradley-Terry ゲートで突破！
+> - **HHCH（`C22H34O2`, MW 330）**：**🏆 Rank #1 完全一致（`MACCS = 1.000`, `ECFP4 = 1.000`）** 🥇
 
-### 1b. 完全 Double-Unseen 400（全モデル 100% 未知）での比較検証（v2.1 → v2.2 → v3.0）
+### 1b. 完全 Double-Unseen 400（全モデル 100% 未知・厳密 4 分割ゼロリーク）での比較検証（v2.1 → v3.1）
 
-`Peak2Graph`・`ChemDiff`/`Chimera`・`Spec2Formula`・`SR-MGT v1/v2` **すべてにとって 100% 未知の 400 化合物**（さらに ChEMBL 37・COCONUT 2.0 からもテスト分子の `InChIKey[:14]` を完全除外＝0% リーク）での比較結果です（[`nextims_v3_verification.json`](results/inverse_ms/nextims_v3_verification.json) / [`plausibility_step1_vs_step2.json`](results/inverse_ms/plausibility_step1_vs_step2.json)）：
+`Peak2Graph`・`Spec2Formula`・`Chimera`・`SR-MGT v1/v2` **すべてにとって 100% 未知の 400 化合物**（`v3.1` 採点器の誤差スケール校正 `1,000`・Bradley-Terry 学習 `200`・ゲート調整 `150` はすべてテストと完全独立）での比較結果です（[`v31_pairwise_ranker_verification.json`](results/inverse_ms/v31_pairwise_ranker_verification.json) / [`nextims_v3_verification.json`](results/inverse_ms/nextims_v3_verification.json)）：
 
-| 手法（0% PubChem 検索・ルール 0・バグ修正済み） | **NeuPool** | **FinPool** | **Exact@1** | **Formula@1** | **MACCS** |
+| 手法（0% PubChem 検索・ルール 0・バグ修正済み） | **PoolRecall** | **Exact@1** | **増分 (vs v3.0)** | **実測 $\Delta^9$-THCO** | **実測 HHCH** |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| Baseline v2.1（無濾過 GraphGA Gen 2） | 51.75% | 61.00% | 38.50% | 71.75% | 0.8152 |
-| v2.2（`ChemDiff` + ChEMBL37/COCONUT2 クリティック Gen 3） | 51.25% | 61.75% | 40.25% | 70.75% | 0.8291 |
-| **🏆 NExtIMS v3.0（`Spec2Formula` + `Chimera` + `RegioPlausible` + `Dual v1+v2`）** | **58.75% (+7.50!)** | **64.75% (+3.00!)** | **40.25%** | **74.25% (+3.50!)** | **0.8380** |
+| Baseline v2.1（無濾過 GraphGA Gen 2） | 61.00% | 38.50% | -1.75 pt | Top-5 外 | #1 EXACT |
+| v2.2（`ChemDiff` + ChEMBL37/COCONUT2 クリティック） | 61.75% | 40.25% | ±0.00 pt | #5 (SS1.0) | #1 EXACT |
+| v3.0（`Spec2Formula` + `Chimera` + `RegioPlausible` + `Dual v1+v2`） | **64.75%** | 40.25% | 基準 | #4 (v1) | #1 EXACT |
+| **🏆 NExtIMS v3.1 採用（`noFloor`・装置下限非依存・汎用版）** | **64.75%** | **42.25%** | **+2.00 pt**（16勝8敗） | **🏆 #1 EXACT!** | **🏆 #1 EXACT!** |
+| 参考：NExtIMS v3.1（`floor=0.005`・NIST 向け） | **64.75%** | **43.50%** | **+3.25 pt**（17勝4敗） | 未ゲート時 #1 | **🏆 #1 EXACT!** |
 
 ### 2. 固定比率撤廃アブレーション（Clean 400 / RealSim GC-MS 400 / 実測 Shimadzu GC-MS 2 検体）
 
@@ -162,8 +164,11 @@ NExtIMS/
 ├── README.md                                       # 本ドキュメント (v2.1 最終アーキテクチャ)
 ├── inverse_ms/                                     # v2.1 コア実装（順方向・逆方向・De Novo・2D 描画）
 │   ├── run_v2_pipeline.py                          # ★ ワンコマンド一括学習＆推論＆2D 描画ランチャー
-│   ├── elucidate_denovo_final.py                   # ★ 最終確定 De Novo 推論 CLI (v3.0: Spec2Formula + Chimera + Plausibility)
-│   ├── train_nextims_v3_from_scratch.py            # ★ NExtIMS v3.0 学習・評価 (Spec2FormulaNet + ChimeraMolSynthesizer)
+│   ├── elucidate_denovo_final.py                   # ★ 最終確定 De Novo 推論 CLI (v3.1: Spec2Formula + Chimera + noFloor 再採点)
+│   ├── rank_v31.py                                 # ★ 純 NumPy 識別ピーク・ペアワイズ再採点器 (w_m = V_m/(V_m+U_m) + Bradley-Terry)
+│   ├── weights/v31_ranker_nofloor.json             # ★ v3.1 noFloor 学習済み 5 係数＆50 ビン誤差スケール (3 KB, dual/single 両対応)
+│   ├── eval_v31_pairwise_ranker.py                 # v3.1 厳密 4 分割ゼロリーク検証スクリプト
+│   ├── train_nextims_v3_from_scratch.py            # ★ NExtIMS v3.0/v3.1 学習 (Spec2FormulaNet + ChimeraMolSynthesizer)
 │   ├── plausibility_critic.py                      # ★ 軽量局所環境 実在性クリティック (ChEMBL37+COCONUT2, INT8 1.06MB 対応)
 │   ├── render_predicted_2d.py                      # ★ X11 不要・ChemDraw 調 2D 構造描画 (PNG / SVG / SDF)
 │   ├── train_chemdiff_editor.py                    # ★ Stage 2: ChemDiff-Editor (21.7M, ペア質量差 Attention Bias)

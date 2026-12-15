@@ -1,0 +1,422 @@
+{
+  "cal_n": 1000,
+  "fit_n": 200,
+  "gate_n": 150,
+  "test_n": 400,
+  "variants": {
+    "dual_sameForm_k10": {
+      "model": {
+        "mode": "dual=True,k=10,same_formula=True,origin=True",
+        "coef": [
+          7.21014730795942,
+          1.6181892572358956,
+          3.766052108493309,
+          5.011835727630439,
+          1.0973764241138033
+        ],
+        "queries": 97,
+        "ridge": 0.1,
+        "threshold": 0.9152731165272447,
+        "validation_net": 5,
+        "validation_n": 150
+      },
+      "gate_val_eval": {
+        "n": 150,
+        "in_pool": 92,
+        "in_active": 86,
+        "base_hits": 60,
+        "hits": 65,
+        "swaps": 21,
+        "gains": 6,
+        "losses": 1
+      },
+      "blind_test_gated": {
+        "n": 400,
+        "in_pool": 255,
+        "in_active": 233,
+        "base_hits": 161,
+        "hits": 171,
+        "swaps": 42,
+        "gains": 13,
+        "losses": 3
+      },
+      "blind_test_ungated": {
+        "n": 400,
+        "in_pool": 255,
+        "in_active": 233,
+        "base_hits": 161,
+        "hits": 162,
+        "swaps": 136,
+        "gains": 24,
+        "losses": 23
+      },
+      "real_gcms": [
+        {
+          "target": "delta9-THCO (C23H32O3, MW 356)",
+          "baseline_exact": false,
+          "winner_exact": false,
+          "ungated_exact": true,
+          "swapped": false,
+          "margin": 0.8169422474516712,
+          "winner_smiles": "CCCC1=CC2c3c(OC(C)=O)cc(CCC)cc3OC(C)(C)C2CC1",
+          "baseline_smiles": "CCCC1=CC2c3c(OC(C)=O)cc(CCC)cc3OC(C)(C)C2CC1"
+        },
+        {
+          "target": "HHCH (C22H34O2, MW 330)",
+          "baseline_exact": true,
+          "winner_exact": true,
+          "ungated_exact": true,
+          "swapped": false,
+          "margin": 0.0,
+          "winner_smiles": "CCCCCCc1cc(O)c2c(c1)OC(C)(C)C1CCC(C)CC21",
+          "baseline_smiles": "CCCCCCc1cc(O)c2c(c1)OC(C)(C)C1CCC(C)CC21"
+        }
+      ]
+    },
+    "dual_anyForm_k10": {
+      "model": {
+        "mode": "dual=True,k=10,same_formula=False,origin=True",
+        "coef": [
+          6.551845107793169,
+          -0.09857350647714863,
+          4.243739113080926,
+          5.9631042905029235,
+          1.0243742354968801
+        ],
+        "queries": 111,
+        "ridge": 0.1,
+        "threshold": 0.9718738741669162,
+        "validation_net": 6,
+        "validation_n": 150
+      },
+      "gate_val_eval": {
+        "n": 150,
+        "in_pool": 92,
+        "in_active": 89,
+        "base_hits": 60,
+        "hits": 66,
+        "swaps": 23,
+        "gains": 6,
+        "losses": 0
+      },
+      "blind_test_gated": {
+        "n": 400,
+        "in_pool": 255,
+        "in_active": 246,
+        "base_hits": 161,
+        "hits": 174,
+        "swaps": 61,
+        "gains": 17,
+        "losses": 4
+      },
+      "blind_test_ungated": {
+        "n": 400,
+        "in_pool": 255,
+        "in_active": 246,
+        "base_hits": 161,
+        "hits": 159,
+        "swaps": 194,
+        "gains": 30,
+        "losses": 32
+      },
+      "real_gcms": [
+        {
+          "target": "delta9-THCO (C23H32O3, MW 356)",
+          "baseline_exact": false,
+          "winner_exact": false,
+          "ungated_exact": true,
+          "swapped": false,
+          "margin": 0.775631540621363,
+          "winner_smiles": "CCCC1=CC2c3c(OC(C)=O)cc(CCC)cc3OC(C)(C)C2CC1",
+          "baseline_smiles": "CCCC1=CC2c3c(OC(C)=O)cc(CCC)cc3OC(C)(C)C2CC1"
+        },
+        {
+          "target": "HHCH (C22H34O2, MW 330)",
+          "baseline_exact": true,
+          "winner_exact": true,
+          "ungated_exact": true,
+          "swapped": false,
+          "margin": 0.0,
+          "winner_smiles": "CCCCCCc1cc(O)c2c(c1)OC(C)(C)C1CCC(C)CC21",
+          "baseline_smiles": "CCCCCCc1cc(O)c2c(c1)OC(C)(C)C1CCC(C)CC21"
+        }
+      ]
+    },
+    "dual_anyForm_k15": {
+      "model": {
+        "mode": "dual=True,k=15,same_formula=False,origin=True",
+        "coef": [
+          6.055788838738699,
+          0.5776091917648066,
+          4.02925730053282,
+          5.9191982431592285,
+          0.9957538258919467
+        ],
+        "queries": 113,
+        "ridge": 0.1,
+        "threshold": 0.9209890797620304,
+        "validation_net": 6,
+        "validation_n": 150
+      },
+      "gate_val_eval": {
+        "n": 150,
+        "in_pool": 92,
+        "in_active": 90,
+        "base_hits": 60,
+        "hits": 66,
+        "swaps": 27,
+        "gains": 6,
+        "losses": 0
+      },
+      "blind_test_gated": {
+        "n": 400,
+        "in_pool": 255,
+        "in_active": 250,
+        "base_hits": 161,
+        "hits": 173,
+        "swaps": 65,
+        "gains": 16,
+        "losses": 4
+      },
+      "blind_test_ungated": {
+        "n": 400,
+        "in_pool": 255,
+        "in_active": 250,
+        "base_hits": 161,
+        "hits": 165,
+        "swaps": 192,
+        "gains": 31,
+        "losses": 27
+      },
+      "real_gcms": [
+        {
+          "target": "delta9-THCO (C23H32O3, MW 356)",
+          "baseline_exact": false,
+          "winner_exact": false,
+          "ungated_exact": true,
+          "swapped": false,
+          "margin": 0.7675783277516475,
+          "winner_smiles": "CCCC1=CC2c3c(OC(C)=O)cc(CCC)cc3OC(C)(C)C2CC1",
+          "baseline_smiles": "CCCC1=CC2c3c(OC(C)=O)cc(CCC)cc3OC(C)(C)C2CC1"
+        },
+        {
+          "target": "HHCH (C22H34O2, MW 330)",
+          "baseline_exact": true,
+          "winner_exact": true,
+          "ungated_exact": true,
+          "swapped": false,
+          "margin": 0.0,
+          "winner_smiles": "CCCCCCc1cc(O)c2c(c1)OC(C)(C)C1CCC(C)CC21",
+          "baseline_smiles": "CCCCCCc1cc(O)c2c(c1)OC(C)(C)C1CCC(C)CC21"
+        }
+      ]
+    },
+    "single_sameForm_k10": {
+      "model": {
+        "mode": "dual=False,k=10,same_formula=True,origin=True",
+        "coef": [
+          7.586646876935536,
+          0.0,
+          4.337112839290948,
+          4.949763345561954,
+          1.1458696326540503
+        ],
+        "queries": 95,
+        "ridge": 0.1,
+        "threshold": 0.9570433224685262,
+        "validation_net": 10,
+        "validation_n": 150
+      },
+      "gate_val_eval": {
+        "n": 150,
+        "in_pool": 92,
+        "in_active": 83,
+        "base_hits": 47,
+        "hits": 57,
+        "swaps": 23,
+        "gains": 10,
+        "losses": 0
+      },
+      "blind_test_gated": {
+        "n": 400,
+        "in_pool": 255,
+        "in_active": 223,
+        "base_hits": 146,
+        "hits": 155,
+        "swaps": 48,
+        "gains": 12,
+        "losses": 3
+      },
+      "blind_test_ungated": {
+        "n": 400,
+        "in_pool": 255,
+        "in_active": 223,
+        "base_hits": 146,
+        "hits": 146,
+        "swaps": 142,
+        "gains": 26,
+        "losses": 26
+      },
+      "real_gcms": [
+        {
+          "target": "delta9-THCO (C23H32O3, MW 356)",
+          "baseline_exact": false,
+          "winner_exact": false,
+          "ungated_exact": true,
+          "swapped": false,
+          "margin": 0.444033114089593,
+          "winner_smiles": "CCCc1cc(OC(C)=O)c2c(c1)OC(C)(C)C1CCC(C(C)C)=CC21",
+          "baseline_smiles": "CCCc1cc(OC(C)=O)c2c(c1)OC(C)(C)C1CCC(C(C)C)=CC21"
+        },
+        {
+          "target": "HHCH (C22H34O2, MW 330)",
+          "baseline_exact": true,
+          "winner_exact": true,
+          "ungated_exact": true,
+          "swapped": false,
+          "margin": 0.0,
+          "winner_smiles": "CCCCCCc1cc(O)c2c(c1)OC(C)(C)C1CCC(C)CC21",
+          "baseline_smiles": "CCCCCCc1cc(O)c2c(c1)OC(C)(C)C1CCC(C)CC21"
+        }
+      ]
+    },
+    "single_anyForm_k10": {
+      "model": {
+        "mode": "dual=False,k=10,same_formula=False,origin=True",
+        "coef": [
+          6.802942237986183,
+          0.0,
+          4.780049977068183,
+          5.069163643046526,
+          1.0786812779043409
+        ],
+        "queries": 108,
+        "ridge": 0.1,
+        "threshold": 0.8811340505181802,
+        "validation_net": 12,
+        "validation_n": 150
+      },
+      "gate_val_eval": {
+        "n": 150,
+        "in_pool": 92,
+        "in_active": 89,
+        "base_hits": 47,
+        "hits": 59,
+        "swaps": 32,
+        "gains": 12,
+        "losses": 0
+      },
+      "blind_test_gated": {
+        "n": 400,
+        "in_pool": 255,
+        "in_active": 240,
+        "base_hits": 146,
+        "hits": 155,
+        "swaps": 74,
+        "gains": 13,
+        "losses": 4
+      },
+      "blind_test_ungated": {
+        "n": 400,
+        "in_pool": 255,
+        "in_active": 240,
+        "base_hits": 146,
+        "hits": 144,
+        "swaps": 196,
+        "gains": 28,
+        "losses": 30
+      },
+      "real_gcms": [
+        {
+          "target": "delta9-THCO (C23H32O3, MW 356)",
+          "baseline_exact": false,
+          "winner_exact": false,
+          "ungated_exact": true,
+          "swapped": false,
+          "margin": 0.3682855816082675,
+          "winner_smiles": "CCCc1cc(OC(C)=O)c2c(c1)OC(C)(C)C1CCC(C(C)C)=CC21",
+          "baseline_smiles": "CCCc1cc(OC(C)=O)c2c(c1)OC(C)(C)C1CCC(C(C)C)=CC21"
+        },
+        {
+          "target": "HHCH (C22H34O2, MW 330)",
+          "baseline_exact": true,
+          "winner_exact": true,
+          "ungated_exact": true,
+          "swapped": false,
+          "margin": 0.0,
+          "winner_smiles": "CCCCCCc1cc(O)c2c(c1)OC(C)(C)C1CCC(C)CC21",
+          "baseline_smiles": "CCCCCCc1cc(O)c2c(c1)OC(C)(C)C1CCC(C)CC21"
+        }
+      ]
+    },
+    "dual_anyForm_k10_noFloor": {
+      "model": {
+        "mode": "dual=True,k=10,same_formula=False,origin=True",
+        "coef": [
+          7.675735963799367,
+          -0.5280088960630861,
+          4.525292192017044,
+          0.0,
+          1.0781930551446266
+        ],
+        "queries": 111,
+        "ridge": 0.1,
+        "threshold": 0.43506603879372374,
+        "validation_net": 6,
+        "validation_n": 150
+      },
+      "gate_val_eval": {
+        "n": 150,
+        "in_pool": 92,
+        "in_active": 89,
+        "base_hits": 60,
+        "hits": 66,
+        "swaps": 41,
+        "gains": 9,
+        "losses": 3
+      },
+      "blind_test_gated": {
+        "n": 400,
+        "in_pool": 255,
+        "in_active": 246,
+        "base_hits": 161,
+        "hits": 169,
+        "swaps": 106,
+        "gains": 16,
+        "losses": 8
+      },
+      "blind_test_ungated": {
+        "n": 400,
+        "in_pool": 255,
+        "in_active": 246,
+        "base_hits": 161,
+        "hits": 158,
+        "swaps": 183,
+        "gains": 25,
+        "losses": 28
+      },
+      "real_gcms": [
+        {
+          "target": "delta9-THCO (C23H32O3, MW 356)",
+          "baseline_exact": false,
+          "winner_exact": true,
+          "ungated_exact": true,
+          "swapped": true,
+          "margin": 0.8778174465029402,
+          "winner_smiles": "CCCCCc1cc(OC(C)=O)c2c(c1)OC(C)(C)C1CCC(C)=CC21",
+          "baseline_smiles": "CCCC1=CC2c3c(OC(C)=O)cc(CCC)cc3OC(C)(C)C2CC1"
+        },
+        {
+          "target": "HHCH (C22H34O2, MW 330)",
+          "baseline_exact": true,
+          "winner_exact": true,
+          "ungated_exact": true,
+          "swapped": false,
+          "margin": 0.0,
+          "winner_smiles": "CCCCCCc1cc(O)c2c(c1)OC(C)(C)C1CCC(C)CC21",
+          "baseline_smiles": "CCCCCCc1cc(O)c2c(c1)OC(C)(C)C1CCC(C)CC21"
+        }
+      ]
+    }
+  }
+}
