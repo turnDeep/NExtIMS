@@ -286,7 +286,8 @@ class SRMGTForwardV2(nn.Module):
 
         adj_bin = (adj_code > 0).to(ha.dtype)
         deg = adj_bin.sum(dim=-1, keepdim=True).clamp(min=1.0)
-        bond_hist = F.one_hot(adj_code.clamp(0, 8), num_classes=9).to(ha.dtype).sum(dim=2)
+        bond_hist = F.one_hot(adj_code.clamp(0, 8), num_classes=9).to(ha.dtype)
+        bond_hist = (bond_hist * atom_mask[:, None, :, None].to(ha.dtype)).sum(dim=2)
         bond_ctx = self.bond_hist_proj(bond_hist)
         for l_idx in range(2):
             nbr = (torch.bmm(adj_bin, self.mpnn_msg[l_idx](ha)) + bond_ctx) / deg

@@ -32,10 +32,6 @@ if os.path.isdir(PYLIBS) and PYLIBS not in sys.path:
 
 import numpy as np
 import pandas as pd
-_THIS_DIR_MIO = str(Path(__file__).resolve().parent)
-if _THIS_DIR_MIO not in sys.path:
-    sys.path.insert(0, _THIS_DIR_MIO)
-from meta_io import load_meta
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
@@ -361,7 +357,9 @@ class SRMGTVerifier(nn.Module):
         ha = self.atom_in(torch.cat([self.z_emb(atom_feat[..., 0].long().clamp(0, 15)), self.hyb_emb(atom_feat[..., 4].long().clamp(0, 7)), self.ring_emb(atom_feat[..., 7].long().clamp(0, 15)), self.atom_cont_proj(cont)], dim=-1)) * atom_mask.unsqueeze(-1).to(hm.dtype)
         adj_bin = (adj_code > 0).to(ha.dtype)
         deg = adj_bin.sum(dim=-1, keepdim=True).clamp(min=1.0)
-        bond_ctx = self.bond_hist_proj(F.one_hot(adj_code.clamp(0, 8), num_classes=9).to(ha.dtype).sum(dim=2))
+        bond_hist = F.one_hot(adj_code.clamp(0, 8), num_classes=9).to(ha.dtype)
+        bond_hist = (bond_hist * atom_mask[:, None, :, None].to(ha.dtype)).sum(dim=2)
+        bond_ctx = self.bond_hist_proj(bond_hist)
         for l_idx in range(2):
             ha = (ha + self.mpnn_upd[l_idx](torch.cat([ha, (torch.bmm(adj_bin, self.mpnn_msg[l_idx](ha)) + bond_ctx) / deg], dim=-1))) * atom_mask.unsqueeze(-1).to(ha.dtype)
         for layer in self.gt_layers:
@@ -550,7 +548,10 @@ class DualOracleScorer:
 
     @torch.no_grad()
     def ensure_cached(self, smiles_list: List[str]):
-        missing = list({s for s in smiles_list if s not in self.cache})
+        requested = dict.fromkeys(smiles_list)
+        missing = [s for s in requested if s not in self.cache]
+        if len(self.cache) + len(missing) > 40000:
+            self.cache = {s: self.cache[s] for s in requested if s in self.cache}
         if not missing:
             return
         feats = list(self.pool.map(_featurize_mol_dual, missing))
@@ -595,8 +596,6 @@ class DualOracleScorer:
                 mg_np, mt_np = mg.float().cpu().numpy(), mt.float().cpu().numpy()
             for bi, (s, _) in enumerate(chunk):
                 self.cache[s] = (preds[bi], mg_np[bi], mt_np[bi], float(m0[bi]))
-        if len(self.cache) > 40000:
-            self.cache.clear()
 
     @torch.no_grad()
     def score_candidates_for_query(self, cand_smis: List[str], obs_dense: np.ndarray, q_sg: np.ndarray, q_st: np.ndarray):
@@ -797,7 +796,7 @@ def main():
     out_dir.mkdir(parents=True, exist_ok=True)
 
     print(f"=== [1/4] Loading Dataset & Computing Train-Only Neighbor Pairs via Peak2Graph-LI v3 ({device}, {amp_dtype}) ===")
-    meta = load_meta(root / "cache_full")
+    meta = pd.read_parquet(root / "cache_full" / "meta.parquet")
     spec = np.load(root / "cache_full" / "spectra.npz")
     indptr, mz, intensity = spec["indptr"], spec["mz"], spec["intensity"]
     smiles_arr = meta["smiles"].astype(str).values

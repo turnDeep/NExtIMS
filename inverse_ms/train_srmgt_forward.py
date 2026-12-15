@@ -37,10 +37,6 @@ for p in (PYLIBS, V022_SCRIPTS):
 
 import numpy as np
 import pandas as pd
-_THIS_DIR_MIO = str(Path(__file__).resolve().parent)
-if _THIS_DIR_MIO not in sys.path:
-    sys.path.insert(0, _THIS_DIR_MIO)
-from meta_io import load_meta
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
@@ -259,7 +255,8 @@ class SRMGTForward(nn.Module):
         adj_bin = (adj_code > 0).to(ha.dtype)  # (B, N, N)
         deg = adj_bin.sum(dim=-1, keepdim=True).clamp(min=1.0)
         # Lightweight per-atom bond-type histogram (B, N, 9) instead of 4D (B, N, N, D) tensor
-        bond_hist = F.one_hot(adj_code.clamp(0, 8), num_classes=9).to(ha.dtype).sum(dim=2)
+        bond_hist = F.one_hot(adj_code.clamp(0, 8), num_classes=9).to(ha.dtype)
+        bond_hist = (bond_hist * atom_mask[:, None, :, None].to(ha.dtype)).sum(dim=2)
         bond_ctx = self.bond_hist_proj(bond_hist)
         for l_idx in range(2):
             nbr = (torch.bmm(adj_bin, self.mpnn_msg[l_idx](ha)) + bond_ctx) / deg
@@ -517,7 +514,7 @@ def main():
 
     store = SRMGTDataStore(cache_srmgt, cfp_dir)
     splits = np.load(cfp_dir / "v022_splits.npy")
-    meta = load_meta(spec_dir)
+    meta = pd.read_parquet(spec_dir / "meta.parquet")
     spec = np.load(spec_dir / "spectra.npz")
     indptr, mz, intensity = spec["indptr"], spec["mz"], spec["intensity"]
 
