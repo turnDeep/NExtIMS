@@ -1,0 +1,39 @@
+{
+  "model": "SR-MGT v5 (DFT-BDE Cleavage Injection + Fixed Gate Warm-Start + Query Retrieval + Base-Peak)",
+  "epochs": 12,
+  "elapsed_sec": 7259.4,
+  "val_ep0_baseline": {
+    "mean_cosine": 0.745573,
+    "single_query_isomer_n": 1929,
+    "single_query_isomer_top1": 0.878175,
+    "hard_diff_ratio_med": 1.3209
+  },
+  "test_5k": {
+    "mean_cosine": 0.870496,
+    "single_query_isomer_n": 3605,
+    "single_query_isomer_top1": 0.938974,
+    "hard_diff_ratio_med": 0.9703
+  },
+  "real_d9_vs_d8": {
+    "delta9_297_314_ratio": 0.3643,
+    "delta8_297_314_ratio": 0.1011,
+    "delta9_peaks_rel100": {
+      "43": 88.1,
+      "231": 16.8,
+      "271": 35.7,
+      "297": 36.4,
+      "313": 34.3,
+      "314": 100.0,
+      "356": 42.7
+    },
+    "delta8_peaks_rel100": {
+      "43": 100.0,
+      "231": 40.8,
+      "271": 33.3,
+      "297": 7.1,
+      "313": 16.8,
+      "314": 70.1,
+      "356": 46.8
+    }
+  }
+}

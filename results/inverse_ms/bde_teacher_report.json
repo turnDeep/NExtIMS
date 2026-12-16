@@ -1,0 +1,81 @@
+{
+  "best_val_avg_mae_kcal": 0.84,
+  "elapsed_sec": 394.8,
+  "delta9_vs_delta8_bde": {
+    "delta9_THCO": {
+      "weakest_3_CH_bde_kcal": [
+        {
+          "atom_idx": 25,
+          "bde_kcal": 84.38,
+          "in_ring": true,
+          "deg": 3,
+          "nbrs": [
+            "C",
+            "C",
+            "C"
+          ]
+        },
+        {
+          "atom_idx": 23,
+          "bde_kcal": 87.92,
+          "in_ring": false,
+          "deg": 1,
+          "nbrs": [
+            "C"
+          ]
+        },
+        {
+          "atom_idx": 4,
+          "bde_kcal": 88.84,
+          "in_ring": false,
+          "deg": 2,
+          "nbrs": [
+            "C",
+            "C"
+          ]
+        }
+      ],
+      "ester_bonds_kcal": {
+        "Ar-OAc (M-59 cut)": 92.39,
+        "ArO-Ac (M-42 ketene side)": 79.82
+      }
+    },
+    "delta8_THCO": {
+      "weakest_3_CH_bde_kcal": [
+        {
+          "atom_idx": 23,
+          "bde_kcal": 87.97,
+          "in_ring": false,
+          "deg": 1,
+          "nbrs": [
+            "C"
+          ]
+        },
+        {
+          "atom_idx": 24,
+          "bde_kcal": 88.72,
+          "in_ring": true,
+          "deg": 2,
+          "nbrs": [
+            "C",
+            "C"
+          ]
+        },
+        {
+          "atom_idx": 4,
+          "bde_kcal": 88.95,
+          "in_ring": false,
+          "deg": 2,
+          "nbrs": [
+            "C",
+            "C"
+          ]
+        }
+      ],
+      "ester_bonds_kcal": {
+        "Ar-OAc (M-59 cut)": 92.52,
+        "ArO-Ac (M-42 ketene side)": 79.78
+      }
+    }
+  }
+}
