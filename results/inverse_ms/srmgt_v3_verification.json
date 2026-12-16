@@ -1,0 +1,36 @@
+{
+  "n_params": 57488615,
+  "epochs": 16,
+  "test_5k_diagnostics": {
+    "n_eval": 5000,
+    "mean_cosine": 0.8721203207969666,
+    "isomer_pairs": 5600,
+    "isomer_pair_id_acc": 0.99125,
+    "hard_isomer_pairs": 787,
+    "hard_real_cos_med": 0.8377326726913452,
+    "hard_pred_cos_med": 0.8654561042785645,
+    "hard_diff_ratio_med": 0.9708594894257409
+  },
+  "real_gcms_diagnostics": [
+    {
+      "target": "delta9-THCO (C23H32O3, MW 356)",
+      "raw_cosine": 0.6361,
+      "obs_297_314_ratio": 8.857,
+      "pred_297_314_ratio": 0.317,
+      "pred_peaks_rel100": {
+        "43": 71.3,
+        "231": 18.3,
+        "271": 43.7,
+        "297": 31.7,
+        "313": 34.0,
+        "314": 100.0,
+        "356": 42.7
+      }
+    },
+    {
+      "target": "HHCH (C22H34O2, MW 330)",
+      "raw_cosine": 0.875
+    }
+  ],
+  "elapsed_sec": 9245.8
+}

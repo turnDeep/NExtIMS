@@ -1,0 +1,353 @@
+{
+  "v3_ckpt": "D:\\NExtIMS_scale\\exp_srmgt_v3\\srmgt_v3_best.pt",
+  "elapsed_sec": 16.6,
+  "pure_forward": {
+    "Pure SR-MGT v1": {
+      "n": 400,
+      "in_pool": 255,
+      "hits": 146,
+      "exact_top1": 0.365,
+      "in_pool_top1": 0.572549,
+      "top3": 0.5225,
+      "top5": 0.575,
+      "real_gcms": [
+        {
+          "name": "delta9-THCO (C23H32O3, MW 356)",
+          "truth_ik": "DEWSJDIJFWQLOA",
+          "rank": 4,
+          "top1_score": 0.73762,
+          "truth_score": 0.70298
+        },
+        {
+          "name": "HHCH (C22H34O2, MW 330)",
+          "truth_ik": "OKXUDFJPZMVBEH",
+          "rank": 1,
+          "top1_score": 0.81676,
+          "truth_score": 0.81676
+        }
+      ]
+    },
+    "Pure SR-MGT v2": {
+      "n": 400,
+      "in_pool": 255,
+      "hits": 149,
+      "exact_top1": 0.3725,
+      "in_pool_top1": 0.584314,
+      "top3": 0.51,
+      "top5": 0.56,
+      "real_gcms": [
+        {
+          "name": "delta9-THCO (C23H32O3, MW 356)",
+          "truth_ik": "DEWSJDIJFWQLOA",
+          "rank": 18,
+          "top1_score": 0.70786,
+          "truth_score": 0.62927
+        },
+        {
+          "name": "HHCH (C22H34O2, MW 330)",
+          "truth_ik": "OKXUDFJPZMVBEH",
+          "rank": 1,
+          "top1_score": 0.75797,
+          "truth_score": 0.75797
+        }
+      ]
+    },
+    "Pure SR-MGT v3 (Single!)": {
+      "n": 400,
+      "in_pool": 255,
+      "hits": 158,
+      "exact_top1": 0.395,
+      "in_pool_top1": 0.619608,
+      "top3": 0.535,
+      "top5": 0.58,
+      "real_gcms": [
+        {
+          "name": "delta9-THCO (C23H32O3, MW 356)",
+          "truth_ik": "DEWSJDIJFWQLOA",
+          "rank": 2,
+          "top1_score": 0.72494,
+          "truth_score": 0.71775
+        },
+        {
+          "name": "HHCH (C22H34O2, MW 330)",
+          "truth_ik": "OKXUDFJPZMVBEH",
+          "rank": 1,
+          "top1_score": 0.84927,
+          "truth_score": 0.84927
+        }
+      ]
+    },
+    "Pure Dual v1+v2": {
+      "n": 400,
+      "in_pool": 255,
+      "hits": 161,
+      "exact_top1": 0.4025,
+      "in_pool_top1": 0.631373,
+      "top3": 0.5325,
+      "top5": 0.5675,
+      "real_gcms": [
+        {
+          "name": "delta9-THCO (C23H32O3, MW 356)",
+          "truth_ik": "DEWSJDIJFWQLOA",
+          "rank": 6,
+          "top1_score": 0.68761,
+          "truth_score": 0.66613
+        },
+        {
+          "name": "HHCH (C22H34O2, MW 330)",
+          "truth_ik": "OKXUDFJPZMVBEH",
+          "rank": 1,
+          "top1_score": 0.78737,
+          "truth_score": 0.78737
+        }
+      ]
+    },
+    "Pure Dual v1+v3": {
+      "n": 400,
+      "in_pool": 255,
+      "hits": 161,
+      "exact_top1": 0.4025,
+      "in_pool_top1": 0.631373,
+      "top3": 0.53,
+      "top5": 0.585,
+      "real_gcms": [
+        {
+          "name": "delta9-THCO (C23H32O3, MW 356)",
+          "truth_ik": "DEWSJDIJFWQLOA",
+          "rank": 4,
+          "top1_score": 0.7248,
+          "truth_score": 0.71036
+        },
+        {
+          "name": "HHCH (C22H34O2, MW 330)",
+          "truth_ik": "OKXUDFJPZMVBEH",
+          "rank": 1,
+          "top1_score": 0.83302,
+          "truth_score": 0.83302
+        }
+      ]
+    },
+    "Pure Dual v2+v3": {
+      "n": 400,
+      "in_pool": 255,
+      "hits": 161,
+      "exact_top1": 0.4025,
+      "in_pool_top1": 0.631373,
+      "top3": 0.535,
+      "top5": 0.575,
+      "real_gcms": [
+        {
+          "name": "delta9-THCO (C23H32O3, MW 356)",
+          "truth_ik": "DEWSJDIJFWQLOA",
+          "rank": 2,
+          "top1_score": 0.68774,
+          "truth_score": 0.67351
+        },
+        {
+          "name": "HHCH (C22H34O2, MW 330)",
+          "truth_ik": "OKXUDFJPZMVBEH",
+          "rank": 1,
+          "top1_score": 0.80362,
+          "truth_score": 0.80362
+        }
+      ]
+    },
+    "Pure Triple v1+v2+v3": {
+      "n": 400,
+      "in_pool": 255,
+      "hits": 168,
+      "exact_top1": 0.42,
+      "in_pool_top1": 0.658824,
+      "top3": 0.54,
+      "top5": 0.585,
+      "real_gcms": [
+        {
+          "name": "delta9-THCO (C23H32O3, MW 356)",
+          "truth_ik": "DEWSJDIJFWQLOA",
+          "rank": 3,
+          "top1_score": 0.70005,
+          "truth_score": 0.68333
+        },
+        {
+          "name": "HHCH (C22H34O2, MW 330)",
+          "truth_ik": "OKXUDFJPZMVBEH",
+          "rank": 1,
+          "top1_score": 0.808,
+          "truth_score": 0.808
+        }
+      ]
+    }
+  },
+  "rank_v31_nofloor": {
+    "v31 Dual v1+v2 (baseline)": {
+      "mode": "v31 Dual v1+v2 (baseline)",
+      "floor": null,
+      "tau": 0.367,
+      "baseline_hits": 161,
+      "baseline_exact_top1": 0.4025,
+      "reranked_hits": 170,
+      "reranked_exact_top1": 0.425,
+      "delta_hits": 9,
+      "delta_pt": 2.25,
+      "gains": 15,
+      "losses": 6,
+      "switches": 74,
+      "real_gcms": [
+        {
+          "name": "delta9-THCO (C23H32O3, MW 356)",
+          "truth_ik": "DEWSJDIJFWQLOA",
+          "baseline_exact": false,
+          "selected_exact": true,
+          "switched": true,
+          "margin": 0.936,
+          "tau": 0.367
+        },
+        {
+          "name": "HHCH (C22H34O2, MW 330)",
+          "truth_ik": "OKXUDFJPZMVBEH",
+          "baseline_exact": true,
+          "selected_exact": true,
+          "switched": false,
+          "margin": 0.0,
+          "tau": 0.367
+        }
+      ]
+    },
+    "v31 Single SR-MGT v3": {
+      "mode": "v31 Single SR-MGT v3",
+      "floor": null,
+      "tau": 0.7617,
+      "baseline_hits": 158,
+      "baseline_exact_top1": 0.395,
+      "reranked_hits": 161,
+      "reranked_exact_top1": 0.4025,
+      "delta_hits": 3,
+      "delta_pt": 0.75,
+      "gains": 9,
+      "losses": 6,
+      "switches": 47,
+      "real_gcms": [
+        {
+          "name": "delta9-THCO (C23H32O3, MW 356)",
+          "truth_ik": "DEWSJDIJFWQLOA",
+          "baseline_exact": false,
+          "selected_exact": true,
+          "switched": true,
+          "margin": 1.1149,
+          "tau": 0.7617
+        },
+        {
+          "name": "HHCH (C22H34O2, MW 330)",
+          "truth_ik": "OKXUDFJPZMVBEH",
+          "baseline_exact": true,
+          "selected_exact": true,
+          "switched": false,
+          "margin": 0.0,
+          "tau": 0.7617
+        }
+      ]
+    },
+    "v31 Dual v1+v3": {
+      "mode": "v31 Dual v1+v3",
+      "floor": null,
+      "tau": 0.8685,
+      "baseline_hits": 161,
+      "baseline_exact_top1": 0.4025,
+      "reranked_hits": 166,
+      "reranked_exact_top1": 0.415,
+      "delta_hits": 5,
+      "delta_pt": 1.25,
+      "gains": 9,
+      "losses": 4,
+      "switches": 41,
+      "real_gcms": [
+        {
+          "name": "delta9-THCO (C23H32O3, MW 356)",
+          "truth_ik": "DEWSJDIJFWQLOA",
+          "baseline_exact": false,
+          "selected_exact": true,
+          "switched": true,
+          "margin": 1.2468,
+          "tau": 0.8685
+        },
+        {
+          "name": "HHCH (C22H34O2, MW 330)",
+          "truth_ik": "OKXUDFJPZMVBEH",
+          "baseline_exact": true,
+          "selected_exact": true,
+          "switched": false,
+          "margin": 0.0,
+          "tau": 0.8685
+        }
+      ]
+    },
+    "v31 Dual v2+v3": {
+      "mode": "v31 Dual v2+v3",
+      "floor": null,
+      "tau": 0.0533,
+      "baseline_hits": 161,
+      "baseline_exact_top1": 0.4025,
+      "reranked_hits": 169,
+      "reranked_exact_top1": 0.4225,
+      "delta_hits": 8,
+      "delta_pt": 2.0,
+      "gains": 21,
+      "losses": 13,
+      "switches": 109,
+      "real_gcms": [
+        {
+          "name": "delta9-THCO (C23H32O3, MW 356)",
+          "truth_ik": "DEWSJDIJFWQLOA",
+          "baseline_exact": false,
+          "selected_exact": false,
+          "switched": true,
+          "margin": 1.0112,
+          "tau": 0.0533
+        },
+        {
+          "name": "HHCH (C22H34O2, MW 330)",
+          "truth_ik": "OKXUDFJPZMVBEH",
+          "baseline_exact": true,
+          "selected_exact": true,
+          "switched": false,
+          "margin": 0.0,
+          "tau": 0.0533
+        }
+      ]
+    },
+    "v31 Triple v1+v2+v3": {
+      "mode": "v31 Triple v1+v2+v3",
+      "floor": null,
+      "tau": 0.1015,
+      "baseline_hits": 168,
+      "baseline_exact_top1": 0.42,
+      "reranked_hits": 175,
+      "reranked_exact_top1": 0.4375,
+      "delta_hits": 7,
+      "delta_pt": 1.75,
+      "gains": 21,
+      "losses": 14,
+      "switches": 107,
+      "real_gcms": [
+        {
+          "name": "delta9-THCO (C23H32O3, MW 356)",
+          "truth_ik": "DEWSJDIJFWQLOA",
+          "baseline_exact": false,
+          "selected_exact": true,
+          "switched": true,
+          "margin": 0.8152,
+          "tau": 0.1015
+        },
+        {
+          "name": "HHCH (C22H34O2, MW 330)",
+          "truth_ik": "OKXUDFJPZMVBEH",
+          "baseline_exact": true,
+          "selected_exact": true,
+          "switched": false,
+          "margin": 0.0,
+          "tau": 0.1015
+        }
+      ]
+    }
+  }
+}
