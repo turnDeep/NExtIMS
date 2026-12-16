@@ -1,0 +1,21 @@
+{
+  "model": "SR-MGT v4 (v4.0-C Query-Retrieval + Conserved-Routing + Soft Base-Peak)",
+  "epochs": 8,
+  "w_query": 0.025,
+  "w_base": 0.003,
+  "tau_query": 0.04,
+  "elapsed_sec": 4814.1,
+  "val_ep0_baseline": {
+    "mean_cosine": 0.568483,
+    "single_query_isomer_n": 1929,
+    "single_query_isomer_top1": 0.758424,
+    "hard_diff_ratio_med": 1.9925
+  },
+  "test_5k": {
+    "mean_cosine": 0.870171,
+    "single_query_isomer_n": 3605,
+    "single_query_isomer_top1": 0.936755,
+    "hard_diff_ratio_med": 0.9919
+  },
+  "real_gcms": []
+}
