@@ -34,83 +34,25 @@ import torch
 import torch.nn.functional as F
 
 import rank_v31
-from train_inverse_peak2graph_v3 import Peak2GraphLIv3
+from train_inverse_peak2graph_v3 import Peak2GraphLIv3, extract_hybrid_peak_tensors
 from train_rag_mol_editor import _featurize_mol_dual
 
 
 def dense_spectra_to_hybrid_peaks(specs: np.ndarray, max_peaks: int = 80, top_int: int = 48):
-    """Convert dense (N, 1000) spectra to Peak2Graph-LI v3 hybrid peak tensors."""
-    n = specs.shape[0]
-    peak_mz = np.zeros((n, max_peaks), dtype=np.int16)
-    peak_feat = np.zeros((n, max_peaks, 10), dtype=np.float32)
-    peak_mask = np.zeros((n, max_peaks), dtype=np.bool_)
-    row_buf = np.zeros(1005, dtype=np.float32)
-
-    for i in range(n):
-        row = specs[i].astype(np.float32)
-        nz = np.where(row > 1e-6)[0]
-        if len(nz) == 0:
-            continue
-        m_arr = (nz + 1).astype(np.int32)
-        in_arr = row[nz]
-        max_i = float(in_arr.max())
-        if max_i <= 0:
-            continue
-        in_norm = in_arr / max_i
-        sum_i = float(in_norm.sum()) + 1e-6
-        max_mz = int(m_arr.max())
-        row_buf[m_arr] = in_norm
-
-        if len(m_arr) <= max_peaks:
-            sel = np.arange(len(m_arr))
-        else:
-            idx_int = np.argpartition(in_norm, -top_int)[-top_int:]
-            chosen = np.zeros(len(m_arr), dtype=np.bool_)
-            chosen[idx_int] = True
-            rem_slots = max_peaks - int(chosen.sum())
-            rem_idx = np.where((~chosen) & (in_norm >= 0.001))[0]
-            if len(rem_idx) > rem_slots:
-                chosen[rem_idx[np.argpartition(m_arr[rem_idx], -rem_slots)[-rem_slots:]]] = True
-            else:
-                chosen[rem_idx] = True
-                still = max_peaks - int(chosen.sum())
-                if still > 0:
-                    rem2 = np.where(~chosen)[0]
-                    if len(rem2) > still:
-                        chosen[rem2[np.argpartition(in_norm[rem2], -still)[-still:]]] = True
-                    else:
-                        chosen[rem2] = True
-            sel = np.where(chosen)[0]
-
-        m_sel = m_arr[sel]
-        i_sel = in_norm[sel]
-        order = np.argsort(m_sel)
-        m_sel, i_sel = m_sel[order], i_sel[order]
-        k = len(m_sel)
-        peak_mz[i, :k] = m_sel
-        peak_mask[i, :k] = True
-
-        # Exact 10 peak features matching train_inverse_peak2graph_v3.py
-        ranks = np.argsort(np.argsort(-i_sel)).astype(np.float32) / max(k - 1, 1)
-        iso_p1 = row_buf[np.minimum(m_sel + 1, 1004)] / np.maximum(i_sel, 1e-4)
-        iso_p2 = row_buf[np.minimum(m_sel + 2, 1004)] / np.maximum(i_sel, 1e-4)
-        iso_m1 = row_buf[np.maximum(m_sel - 1, 0)] / np.maximum(i_sel, 1e-4)
-        pf = np.stack([
-            i_sel,
-            np.sqrt(i_sel),
-            np.log1p(i_sel * 100.0) / math.log(101.0),
-            i_sel / sum_i,
-            m_sel.astype(np.float32) / 1000.0,
-            (max_mz - m_sel).astype(np.float32) / 1000.0,
-            ranks,
-            np.clip(iso_p1, 0.0, 2.0),
-            np.clip(iso_p2, 0.0, 2.0),
-            np.clip(iso_m1, 0.0, 2.0),
-        ], axis=-1)
-        peak_feat[i, :k] = pf
-        row_buf[m_arr] = 0.0
-
-    return peak_mz, peak_feat, peak_mask
+    """Exact CSR -> Hybrid Top-80 peak extractor shared with Peak2Graph-LI v3 training."""
+    specs = np.asarray(specs, dtype=np.float32)
+    valid = specs > 0
+    counts = valid.sum(axis=1, dtype=np.int64)
+    # Guard against any degenerate all-zero spectrum
+    if np.any(counts == 0):
+        specs = specs.copy()
+        specs[counts == 0, 0] = 1e-6
+        valid = specs > 0
+        counts = valid.sum(axis=1, dtype=np.int64)
+    indptr = np.r_[0, np.cumsum(counts)]
+    mz = (np.nonzero(valid)[1] + 1).astype(np.int32)
+    intensities = specs[valid].astype(np.float32)
+    return extract_hybrid_peak_tensors(indptr, mz, intensities, max_peaks=max_peaks, top_int=top_int)
 
 
 @torch.no_grad()
@@ -272,6 +214,7 @@ def build_v33_pairwise_features(
     scale: np.ndarray,
     mode: str,
     k_top: int = 12,
+    allow_all_formulas: bool = False,
 ) -> dict:
     """
     Build rich pairwise + unary candidate features for top-k eligible candidates.
@@ -321,7 +264,10 @@ def build_v33_pairwise_features(
     # Keep same formula as baseline leader OR allow all if formula differs? Follow v3.1/v3.2: same formula filter keeps high precision,
     # while still allowing leader itself.
     lead_form = r["formulas"][lead]
-    active = [lead] + [int(i) for i in order[1:] if (int(i) in elig_set and r["formulas"][int(i)] == lead_form)]
+    if allow_all_formulas:
+        active = [lead] + [int(i) for i in order[1:] if int(i) in elig_set]
+    else:
+        active = [lead] + [int(i) for i in order[1:] if (int(i) in elig_set and r["formulas"][int(i)] == lead_form)]
     active = np.asarray(active, dtype=np.int64)
     m = len(active)
 
@@ -333,16 +279,17 @@ def build_v33_pairwise_features(
     # Peak uncertainty from calibrated scale + ensemble spread
     sig = np.vstack([scale[_bin_idx(p_main[idx])] for idx in active]) + 0.5 * _log100(p_spread[active])
 
-    # Unary features (m, 7)
+    # Non-collinear unary features (8 dims; when allow_all_formulas=True, include soft same_formula_as_leader!)
+    same_f = np.array([1.0 if r["formulas"][int(i)] == lead_form else 0.0 for i in active], dtype=np.float64)
     u_feat = np.column_stack([
         s_base[active],
-        p2g_debias[active],
-        p2g_raw[active],
         p2g_dg[active],
         p2g_dm[active],
+        p2g_raw[active],
         p2g_sg[active],
         neural[active],
         -s_spread[active],
+        same_f,
     ])  # (m, 8)
 
     # Direct pairwise discriminative-peak features P[a, b, :] (m, m, 3)
@@ -565,53 +512,73 @@ def main():
     parser.add_argument("--cache-in", type=str, default=r"D:\NExtIMS_scale\exp_srmgt_v3\v33_pools_cache_with_srmgt_v3.pkl")
     parser.add_argument("--p2g-ckpt", type=str, default=r"D:\NExtIMS_scale\exp_peak2graph_inverse_v3\peak2graph_li_v3_best.pt")
     parser.add_argument("--out-json", type=str, default=r"D:\NExtIMS_scale\exp_srmgt_v3\v33_bias_corrected_eval.json")
+    parser.add_argument("--save-p2g-cache", type=str, default=r"D:\NExtIMS_scale\exp_srmgt_v3\v33_aligned_p2g_cache.pkl")
+    parser.add_argument("--reuse-p2g-cache", action="store_true", help="Load precomputed aligned Peak2Graph features")
+    parser.add_argument("--all-formulas", action="store_true", help="Disable forced same_formula exclusion (recovers +16 truths)")
     args = parser.parse_args()
 
     t0 = time.time()
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    amp_dtype = torch.float16 if device.type == "cuda" else torch.float32
-    print(f"=== [NExtIMS v3.3 Scorer: SR-MGT v3 + Bias-Corrected Peak2Graph-LI v3] ({device}) ===", flush=True)
+    print(f"=== [NExtIMS v3.3 Scorer: SR-MGT v3 + Aligned Bias-Corrected Peak2Graph-LI v3 (all_formulas={args.all_formulas})] ===", flush=True)
 
     with open(args.cache_in, "rb") as f:
         cache = pickle.load(f)
 
-    p2g = Peak2GraphLIv3().to(device)
-    p2g.load_state_dict(torch.load(args.p2g_ckpt, map_location=device, weights_only=True))
-    p2g.eval()
+    if args.reuse_p2g_cache and Path(args.save_p2g_cache).exists():
+        with open(args.save_p2g_cache, "rb") as f:
+            p2g_only = pickle.load(f)
+        for sk in ("fit_records", "gate_records", "test_records", "real_records"):
+            for r, pr in zip(cache[sk], p2g_only[sk]):
+                r.update(pr)
+        print(f"  Reused aligned Peak2Graph-LI v3 features from {args.save_p2g_cache}", flush=True)
+    else:
+        device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        amp_dtype = torch.float16 if device.type == "cuda" else torch.float32
+        p2g = Peak2GraphLIv3().to(device)
+        p2g.load_state_dict(torch.load(args.p2g_ckpt, map_location=device, weights_only=True))
+        p2g.eval()
 
-    # Encode all unique candidate molecules & observed spectra ONCE!
-    all_smiles = set()
-    all_obs = []
-    for sk in ("fit_records", "gate_records", "test_records", "real_records"):
-        for r in cache[sk]:
-            all_smiles.update(r["smiles"])
-            all_obs.append(r["obs"])
-    t_enc = time.time()
-    mol_embs = encode_all_molecules_p2g(p2g, sorted(all_smiles), device, amp_dtype)
-    obs_g, obs_t = encode_spectra_p2g(p2g, np.vstack(all_obs), device, amp_dtype)
-    print(f"  [Peak2Graph-LI v3] Encoded {len(mol_embs):,} unique molecules + {len(all_obs):,} obs spectra ONCE in {time.time()-t_enc:.1f}s", flush=True)
+        # Encode all unique candidate molecules & observed spectra ONCE!
+        all_smiles = set()
+        all_obs = []
+        for sk in ("fit_records", "gate_records", "test_records", "real_records"):
+            for r in cache[sk]:
+                all_smiles.update(r["smiles"])
+                all_obs.append(r["obs"])
+        t_enc = time.time()
+        mol_embs = encode_all_molecules_p2g(p2g, sorted(all_smiles), device, amp_dtype)
+        obs_g, obs_t = encode_spectra_p2g(p2g, np.vstack(all_obs), device, amp_dtype)
+        print(f"  [Peak2Graph-LI v3] Encoded {len(mol_embs):,} unique molecules + {len(all_obs):,} obs spectra ONCE in {time.time()-t_enc:.1f}s", flush=True)
+
+        for mkey in ("dual_v12", "v3_single", "triple"):
+            attach_p2g_bias_corrected_features(cache, p2g, mol_embs, obs_g, obs_t, device, amp_dtype, pred_mode=mkey)
+
+        if args.save_p2g_cache:
+            p2g_only = {
+                sk: [{k: v for k, v in r.items() if k.startswith("p2g_")} for r in cache[sk]]
+                for sk in ("fit_records", "gate_records", "test_records", "real_records")
+            }
+            with open(args.save_p2g_cache, "wb") as f:
+                pickle.dump(p2g_only, f, protocol=pickle.HIGHEST_PROTOCOL)
+            print(f"  Saved aligned Peak2Graph-LI v3 features to {args.save_p2g_cache}", flush=True)
 
     modes = [
-        ("dual_v12", "v3.3 Dual v1+v2 (v3.2 repro)", cache["scale_dual"]),
-        ("v3_single", "v3.3 Single SR-MGT v3", cache["scale_v3"]),
-        ("triple", "v3.3 Triple v1+v2+v3", cache["scale_v3"]),
+        ("dual_v12", "v3.3 Dual v1+v2 (aligned)", cache["scale_dual"]),
+        ("v3_single", "v3.3 Single SR-MGT v3 (aligned)", cache["scale_v3"]),
+        ("triple", "v3.3 Triple v1+v2+v3 (aligned)", cache["scale_v3"]),
     ]
 
     results = {}
     for mkey, mlabel, sc_vec in modes:
-        print(f"\n--- Computing Bias-Corrected Peak2Graph Features for [{mlabel}] ---", flush=True)
-        attach_p2g_bias_corrected_features(cache, p2g, mol_embs, obs_g, obs_t, device, amp_dtype, pred_mode=mkey)
-
-        fit_p = [build_v33_pairwise_features(r, sc_vec, mkey) for r in cache["fit_records"]]
-        gate_p = [build_v33_pairwise_features(r, sc_vec, mkey) for r in cache["gate_records"]]
-        test_p = [build_v33_pairwise_features(r, sc_vec, mkey) for r in cache["test_records"]]
-        real_p = [build_v33_pairwise_features(r, sc_vec, mkey) for r in cache["real_records"]]
+        fit_p = [build_v33_pairwise_features(r, sc_vec, mkey, allow_all_formulas=args.all_formulas) for r in cache["fit_records"]]
+        gate_p = [build_v33_pairwise_features(r, sc_vec, mkey, allow_all_formulas=args.all_formulas) for r in cache["gate_records"]]
+        test_p = [build_v33_pairwise_features(r, sc_vec, mkey, allow_all_formulas=args.all_formulas) for r in cache["test_records"]]
+        real_p = [build_v33_pairwise_features(r, sc_vec, mkey, allow_all_formulas=args.all_formulas) for r in cache["real_records"]]
 
         res = tune_and_eval_v33(mlabel, fit_p, gate_p, test_p, real_p, ridge=0.25)
         results[mkey] = res
         r_str = " | ".join(f"{x['name']}:{'#1' if x['selected_exact'] else 'MISS'}(m={x['margin']})" for x in res["real_gcms"])
         print(
-            f"  [{mlabel:28s}] Base={res['baseline_hits']}/400 ({res['baseline_exact_top1']*100:.2f}%) -> "
+            f"  [{mlabel:32s}] Base={res['baseline_hits']}/400 ({res['baseline_exact_top1']*100:.2f}%) -> "
             f"v3.3={res['reranked_hits']}/400 ({res['reranked_exact_top1']*100:.2f}%, {res['delta_pt']:+.2f}pt, +{res['gains']}/-{res['losses']}) "
             f"| InPool@1={res['in_pool_top1']*100:.2f}% | Real: {r_str}",
             flush=True,
@@ -619,9 +586,10 @@ def main():
 
     out_report = {
         "elapsed_sec": round(time.time() - t0, 1),
+        "all_formulas": bool(args.all_formulas),
         "feature_names": [
-            "fwd_base", "p2g_debias", "p2g_raw", "p2g_debias_g", "p2g_debias_m",
-            "p2g_self_gap", "neural_origin", "neg_fwd_spread",
+            "fwd_base", "p2g_debias_g", "p2g_debias_m", "p2g_raw",
+            "p2g_self_gap", "neural_origin", "neg_fwd_spread", "same_form_leader",
             "pair_obs_resid", "pair_unobs_overpred", "pair_ratio_agree",
         ],
         "results": results,
