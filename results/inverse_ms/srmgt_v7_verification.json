@@ -1,0 +1,33 @@
+{
+  "model": "SR-MGT v7 (From-Scratch Layer-1 Quantum-Graph Transformer, 0% v3 warm-start)",
+  "epochs": 20,
+  "elapsed_sec": 12908.1,
+  "test_5k": {
+    "mean_cosine": 0.866199,
+    "single_query_isomer_n": 3605,
+    "single_query_isomer_top1": 0.934813,
+    "hard_diff_ratio_med": 0.9511
+  },
+  "real_d9_vs_d8": {
+    "delta9_297_314_ratio": 0.1013,
+    "delta8_297_314_ratio": 0.0662,
+    "delta9_peaks_rel100": {
+      "43": 71.0,
+      "231": 33.5,
+      "271": 20.4,
+      "297": 10.1,
+      "313": 36.9,
+      "314": 100.0,
+      "356": 86.1
+    },
+    "delta8_peaks_rel100": {
+      "43": 72.0,
+      "231": 86.5,
+      "271": 15.4,
+      "297": 6.6,
+      "313": 21.4,
+      "314": 100.0,
+      "356": 86.2
+    }
+  }
+}
