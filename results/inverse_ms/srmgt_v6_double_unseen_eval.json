@@ -1,0 +1,292 @@
+{
+  "elapsed_sec": 429.6,
+  "real_gcms_v6_forward": [
+    {
+      "name": "delta9-THCO (C23H32O3, MW 356)",
+      "v6_raw_cosine": 0.6228,
+      "obs_297_314_ratio": 8.856,
+      "v6_297_314_ratio": 0.304,
+      "v6_peaks_rel100": {
+        "43": 63.3,
+        "231": 18.2,
+        "271": 37.1,
+        "297": 30.4,
+        "313": 26.4,
+        "314": 100.0,
+        "356": 38.6
+      }
+    },
+    {
+      "name": "HHCH (C22H34O2, MW 330)",
+      "v6_raw_cosine": 0.8771
+    }
+  ],
+  "pure_forward": {
+    "Pure SR-MGT v3 (Single)": {
+      "hits": 158,
+      "exact_top1": 0.395,
+      "in_pool": 255,
+      "in_pool_top1": 0.619608,
+      "top3": 0.535,
+      "real_gcms": [
+        {
+          "name": "delta9-THCO (C23H32O3, MW 356)",
+          "rank": 2
+        },
+        {
+          "name": "HHCH (C22H34O2, MW 330)",
+          "rank": 1
+        }
+      ]
+    },
+    "Pure SR-MGT v6 (Single!)": {
+      "hits": 161,
+      "exact_top1": 0.4025,
+      "in_pool": 255,
+      "in_pool_top1": 0.631373,
+      "top3": 0.5425,
+      "real_gcms": [
+        {
+          "name": "delta9-THCO (C23H32O3, MW 356)",
+          "rank": 2
+        },
+        {
+          "name": "HHCH (C22H34O2, MW 330)",
+          "rank": 1
+        }
+      ]
+    },
+    "Pure Triple v1+v2+v3": {
+      "hits": 168,
+      "exact_top1": 0.42,
+      "in_pool": 255,
+      "in_pool_top1": 0.658824,
+      "top3": 0.54,
+      "real_gcms": [
+        {
+          "name": "delta9-THCO (C23H32O3, MW 356)",
+          "rank": 3
+        },
+        {
+          "name": "HHCH (C22H34O2, MW 330)",
+          "rank": 1
+        }
+      ]
+    },
+    "Pure Triple v1+v2+v6": {
+      "hits": 167,
+      "exact_top1": 0.4175,
+      "in_pool": 255,
+      "in_pool_top1": 0.654902,
+      "top3": 0.545,
+      "real_gcms": [
+        {
+          "name": "delta9-THCO (C23H32O3, MW 356)",
+          "rank": 3
+        },
+        {
+          "name": "HHCH (C22H34O2, MW 330)",
+          "rank": 1
+        }
+      ]
+    }
+  },
+  "aligned_p2g_pairwise_bt": {
+    "v6.3 v6_single (same-F)": {
+      "mode": "v6.3 v6_single (same-F)",
+      "tau": 0.1139,
+      "gate_net": 9,
+      "in_pool": 255,
+      "baseline_hits": 161,
+      "baseline_exact_top1": 0.4025,
+      "reranked_hits": 177,
+      "reranked_exact_top1": 0.4425,
+      "in_pool_top1": 0.694118,
+      "delta_hits": 16,
+      "delta_pt": 4.0,
+      "gains": 24,
+      "losses": 8,
+      "switches": 84,
+      "coef": [
+        3.0406,
+        3.7452,
+        4.2192,
+        3.774,
+        3.3019,
+        0.4949,
+        0.0,
+        0.0,
+        0.9402,
+        0.9111,
+        0.6229
+      ],
+      "real_gcms": [
+        {
+          "name": "delta9-THCO (C23H32O3, MW 356)",
+          "baseline_exact": false,
+          "selected_exact": true,
+          "switched": true,
+          "margin": 0.2482,
+          "tau": 0.1139,
+          "p_inpool": 0.3297
+        },
+        {
+          "name": "HHCH (C22H34O2, MW 330)",
+          "baseline_exact": true,
+          "selected_exact": true,
+          "switched": false,
+          "margin": 0.0,
+          "tau": 0.1139,
+          "p_inpool": 0.5027
+        }
+      ]
+    },
+    "v6.3 v6_single (ALL-F)": {
+      "mode": "v6.3 v6_single (ALL-F)",
+      "tau": 0.0998,
+      "gate_net": 12,
+      "in_pool": 255,
+      "baseline_hits": 161,
+      "baseline_exact_top1": 0.4025,
+      "reranked_hits": 183,
+      "reranked_exact_top1": 0.4575,
+      "in_pool_top1": 0.717647,
+      "delta_hits": 22,
+      "delta_pt": 5.5,
+      "gains": 30,
+      "losses": 8,
+      "switches": 106,
+      "coef": [
+        2.2453,
+        3.1618,
+        3.3228,
+        3.3862,
+        2.8481,
+        0.4673,
+        0.0,
+        0.4282,
+        0.8705,
+        0.8595,
+        0.5036
+      ],
+      "real_gcms": [
+        {
+          "name": "delta9-THCO (C23H32O3, MW 356)",
+          "baseline_exact": false,
+          "selected_exact": true,
+          "switched": true,
+          "margin": 0.2121,
+          "tau": 0.0998,
+          "p_inpool": 0.3099
+        },
+        {
+          "name": "HHCH (C22H34O2, MW 330)",
+          "baseline_exact": true,
+          "selected_exact": true,
+          "switched": false,
+          "margin": 0.0,
+          "tau": 0.0998,
+          "p_inpool": 0.548
+        }
+      ]
+    },
+    "v6.3 triple_v126 (same-F)": {
+      "mode": "v6.3 triple_v126 (same-F)",
+      "tau": 0.108,
+      "gate_net": 5,
+      "in_pool": 255,
+      "baseline_hits": 167,
+      "baseline_exact_top1": 0.4175,
+      "reranked_hits": 186,
+      "reranked_exact_top1": 0.465,
+      "in_pool_top1": 0.729412,
+      "delta_hits": 19,
+      "delta_pt": 4.75,
+      "gains": 29,
+      "losses": 10,
+      "switches": 105,
+      "coef": [
+        2.7842,
+        3.5741,
+        3.8247,
+        3.5522,
+        3.5534,
+        0.5103,
+        -1.6172,
+        0.0,
+        0.8252,
+        1.0586,
+        0.5869
+      ],
+      "real_gcms": [
+        {
+          "name": "delta9-THCO (C23H32O3, MW 356)",
+          "baseline_exact": false,
+          "selected_exact": true,
+          "switched": true,
+          "margin": 0.2147,
+          "tau": 0.108,
+          "p_inpool": 0.3423
+        },
+        {
+          "name": "HHCH (C22H34O2, MW 330)",
+          "baseline_exact": true,
+          "selected_exact": true,
+          "switched": false,
+          "margin": 0.0,
+          "tau": 0.108,
+          "p_inpool": 0.4897
+        }
+      ]
+    },
+    "v6.3 triple_v126 (ALL-F)": {
+      "mode": "v6.3 triple_v126 (ALL-F)",
+      "tau": 0.1017,
+      "gate_net": 6,
+      "in_pool": 255,
+      "baseline_hits": 167,
+      "baseline_exact_top1": 0.4175,
+      "reranked_hits": 190,
+      "reranked_exact_top1": 0.475,
+      "in_pool_top1": 0.745098,
+      "delta_hits": 23,
+      "delta_pt": 5.75,
+      "gains": 33,
+      "losses": 10,
+      "switches": 126,
+      "coef": [
+        2.2516,
+        3.0223,
+        3.2608,
+        3.3436,
+        3.0531,
+        0.4802,
+        1.132,
+        0.3955,
+        0.7277,
+        0.9608,
+        0.4939
+      ],
+      "real_gcms": [
+        {
+          "name": "delta9-THCO (C23H32O3, MW 356)",
+          "baseline_exact": false,
+          "selected_exact": true,
+          "switched": true,
+          "margin": 0.1871,
+          "tau": 0.1017,
+          "p_inpool": 0.3248
+        },
+        {
+          "name": "HHCH (C22H34O2, MW 330)",
+          "baseline_exact": true,
+          "selected_exact": true,
+          "switched": false,
+          "margin": 0.0,
+          "tau": 0.1017,
+          "p_inpool": 0.5226
+        }
+      ]
+    }
+  }
+}

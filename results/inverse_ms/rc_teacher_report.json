@@ -1,0 +1,9 @@
+{
+  "n_train": 8966,
+  "n_val": 996,
+  "val_ie_mae_ev": 0.1031,
+  "val_dq_hole_mae": 0.00873,
+  "val_wbo0_mae": 0.01231,
+  "val_dwbo_mae": 0.0108,
+  "elapsed_sec": 381.5
+}

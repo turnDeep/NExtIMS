@@ -1,0 +1,39 @@
+{
+  "model": "SR-MGT v6 (M+. Radical-Cation Spin/IE/dWBO + DFT-BDE Physics)",
+  "epochs": 12,
+  "elapsed_sec": 5017.6,
+  "val_ep0_baseline": {
+    "mean_cosine": 0.867285,
+    "single_query_isomer_n": 1929,
+    "single_query_isomer_top1": 0.902022,
+    "hard_diff_ratio_med": 0.9867
+  },
+  "test_5k": {
+    "mean_cosine": 0.871038,
+    "single_query_isomer_n": 3605,
+    "single_query_isomer_top1": 0.938141,
+    "hard_diff_ratio_med": 1.007
+  },
+  "real_d9_vs_d8": {
+    "delta9_297_314_ratio": 0.304,
+    "delta8_297_314_ratio": 0.0405,
+    "delta9_peaks_rel100": {
+      "43": 63.3,
+      "231": 18.2,
+      "271": 37.0,
+      "297": 30.4,
+      "313": 26.4,
+      "314": 100.0,
+      "356": 38.6
+    },
+    "delta8_peaks_rel100": {
+      "43": 94.0,
+      "231": 51.6,
+      "271": 34.7,
+      "297": 4.0,
+      "313": 15.5,
+      "314": 100.0,
+      "356": 46.3
+    }
+  }
+}
