@@ -42,6 +42,12 @@ from train_srmgt_v3 import (
 
 
 def eval_real_target(model, name: str, smiles: str, txt_path: Path, device, amp_dtype) -> dict:
+    if "THCO" in name:
+        from rdkit import Chem
+        from rdkit.Chem import rdMolDescriptors
+        mol = Chem.MolFromSmiles(smiles)
+        if mol is None or rdMolDescriptors.CalcMolFormula(mol) != "C23H32O3" or Chem.MolToInchiKey(mol)[:14] != "DEWSJDIJFWQLOA":
+            raise ValueError("Unexpected delta-9 THCO structure")
     obs = np.zeros(1000, dtype=np.float32)
     for line in txt_path.read_text(encoding="utf-8", errors="ignore").splitlines():
         parts = line.replace(",", " ").replace("\t", " ").split()
@@ -336,6 +342,19 @@ def evaluate_v4_diagnostics(
     }
 
 
+def map_v3_to_v4(sd3: dict, dim: int = 1000) -> dict:
+    """Layout-aware v3 -> v4 warm-start mapping (fixes pathway_gate [3,1000]->[1000,3] & head_nl 0-idx->1-idx)."""
+    sd = dict(sd3)
+    for suffix in ("weight", "bias"):
+        key = "pathway_gate." + suffix
+        base = sd3[key]
+        sd[key] = base.reshape(3, dim, *base.shape[1:]).transpose(0, 1).reshape_as(base).contiguous()
+        key = "head_nl." + suffix
+        base = sd3[key]
+        sd[key] = torch.cat([base[1:], torch.zeros_like(base[:1])], dim=0)
+    return sd
+
+
 def main():
     parser = argparse.ArgumentParser(description="Train SR-MGT v4 (v4.0-C + v4.2)")
     parser.add_argument("--data-root", type=str, default=r"D:\NExtIMS_scale")
@@ -394,12 +413,15 @@ def main():
 
     if args.warm_start_v3 and Path(args.warm_start_v3).exists() and not resume_ckpt.exists() and not best_ckpt.exists():
         sd3 = torch.load(args.warm_start_v3, map_location=device, weights_only=True)
-        missing, unexpected = model.load_state_dict(sd3, strict=False)
-        print(f"  Warm-started 100% from SR-MGT v3 ({len(sd3)-len(unexpected)}/{len(sd3)} matched, missing={len(missing)})", flush=True)
+        missing, unexpected = model.load_state_dict(map_v3_to_v4(sd3, model.spec_dim), strict=True)
+        print(f"  Mapped gate/NL rows from SR-MGT v3 ({len(sd3)-len(unexpected)}/{len(sd3)} matched, missing={len(missing)})", flush=True)
 
-    # Evaluate epoch-0 baseline before training!
+    if resume_ckpt.exists():
+        model.load_state_dict(torch.load(resume_ckpt, map_location=device, weights_only=False)["state_dict"])
+    elif best_ckpt.exists():
+        model.load_state_dict(torch.load(best_ckpt, map_location=device, weights_only=True))
     va0 = evaluate_v4_diagnostics(model, store, va_idx, indptr, mz, intensity, device, amp_dtype, max_eval=2500)
-    print(f"  [Ep 0 Warm-Start Baseline] ValCos={va0['mean_cosine']:.5f} | 1Q-IsoTop1={va0['single_query_isomer_top1']*100:.2f}% (n={va0['single_query_isomer_n']}) | DiffRatio={va0['hard_diff_ratio_med']:.3f}", flush=True)
+    print(f"  [Initial state] ValCos={va0['mean_cosine']:.5f} | 1Q-IsoTop1={va0['single_query_isomer_top1']*100:.2f}% (n={va0['single_query_isomer_n']}) | DiffRatio={va0['hard_diff_ratio_med']:.3f}", flush=True)
 
     mz_sqrt = torch.sqrt(torch.arange(1, 1001, device=device, dtype=torch.float32) / 100.0)
     bs = max(16, (args.batch_size // 8) * 8)
@@ -551,7 +573,7 @@ def main():
     if thco_txt.exists():
         r_thco = eval_real_target(
             model, "delta9-THCO (C23H32O3, MW 356)",
-            "CCCCCCc1cc(OC(C)=O)c2c(c1)OC(C)(C)C1=CCC(C)CC21",
+            "CCCCCc1cc(OC(C)=O)c2c(c1)OC(C)(C)C1CCC(C)=CC21",
             thco_txt, device, amp_dtype,
         )
         real_reports.append(r_thco)

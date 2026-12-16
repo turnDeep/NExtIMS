@@ -1,0 +1,89 @@
+{
+  "train": {
+    "all_aryl_esters": {
+      "n": 6506,
+      "both_reported": 5732,
+      "only_first": 55,
+      "only_second": 639,
+      "first_higher_both_reported": 280
+    },
+    "acetates": {
+      "n": 988,
+      "both_reported": 707,
+      "only_first": 27,
+      "only_second": 220,
+      "first_higher_both_reported": 50
+    },
+    "acetates_with_ring_alkene_context": {
+      "n": 5,
+      "both_reported": 5,
+      "only_first": 0,
+      "only_second": 0,
+      "first_higher_both_reported": 1
+    },
+    "acetates_d3": {
+      "n": 52,
+      "both_reported": 46,
+      "only_first": 1,
+      "only_second": 4,
+      "first_higher_both_reported": 6
+    },
+    "acetates_d4": {
+      "n": 53,
+      "both_reported": 37,
+      "only_first": 2,
+      "only_second": 13,
+      "first_higher_both_reported": 1
+    }
+  },
+  "validation": {
+    "all_aryl_esters": {
+      "n": 830,
+      "both_reported": 744,
+      "only_first": 8,
+      "only_second": 67,
+      "first_higher_both_reported": 30
+    },
+    "acetates": {
+      "n": 132,
+      "both_reported": 92,
+      "only_first": 5,
+      "only_second": 30,
+      "first_higher_both_reported": 7
+    },
+    "acetates_with_ring_alkene_context": {
+      "n": 0,
+      "both_reported": 0,
+      "only_first": 0,
+      "only_second": 0,
+      "first_higher_both_reported": 0
+    },
+    "acetates_d3": {
+      "n": 5,
+      "both_reported": 5,
+      "only_first": 0,
+      "only_second": 0,
+      "first_higher_both_reported": 0
+    },
+    "acetates_d4": {
+      "n": 10,
+      "both_reported": 7,
+      "only_first": 0,
+      "only_second": 3,
+      "first_higher_both_reported": 0
+    }
+  },
+  "pair_probe": {
+    "status": "exploratory only",
+    "n_train": 5732,
+    "n_val": 744,
+    "mean_baseline": {
+      "mae": 0.11295825242996216,
+      "sign_accuracy": 0.9596773982048035
+    },
+    "model": {
+      "mae": 0.1000591591000557,
+      "sign_accuracy": 0.9596773982048035
+    }
+  }
+}
