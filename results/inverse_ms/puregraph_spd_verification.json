@@ -1,0 +1,34 @@
+{
+  "model": "PureGraph-SPD-Quantum (Zero-FP 6-Layer Graphormer-SPD + Layer-1 Quantum + Exact 2-Bond Cut-Edges)",
+  "params_M": 11.93,
+  "epochs": 16,
+  "elapsed_sec": 13180.2,
+  "test_5k": {
+    "mean_cosine": 0.864437,
+    "single_query_isomer_top1": 0.966644,
+    "single_query_isomer_n": 1439,
+    "hard_diff_ratio_med": 0.9521
+  },
+  "real_d9_vs_d8": {
+    "delta9_297_314_ratio": 0.1717,
+    "delta8_297_314_ratio": 0.0576,
+    "delta9_peaks_rel100": {
+      "43": 77.1,
+      "231": 81.6,
+      "271": 37.6,
+      "297": 8.6,
+      "313": 58.1,
+      "314": 49.9,
+      "356": 39.8
+    },
+    "delta8_peaks_rel100": {
+      "43": 78.2,
+      "231": 100.0,
+      "271": 30.6,
+      "297": 5.1,
+      "313": 40.4,
+      "314": 89.0,
+      "356": 48.1
+    }
+  }
+}
