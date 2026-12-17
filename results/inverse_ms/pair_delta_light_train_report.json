@@ -1,0 +1,10 @@
+{
+  "params": 24739,
+  "n_hard_train_pairs": 100640,
+  "n_hard_val_pairs": 2000,
+  "best_val_loss": 1.0873,
+  "best_hard_val_acc": 0.95125,
+  "base_v3_hard_val_acc": 0.94475,
+  "delta_pt": 0.65,
+  "elapsed_sec": 1253.9
+}

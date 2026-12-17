@@ -33,6 +33,7 @@ import eval_v33_bias_corrected_scorer as v33
 from train_bde_teacher import BDETeacherGNN
 from train_rc_teacher import RadicalCationTeacherGNN
 from train_pair_delta_net import PairDeltaNet, compute_molecule_event_grid, extract_exact_cut_batch
+from train_pair_delta_hard import PairDeltaLight
 from train_rag_mol_editor import _featurize_mol_dual
 
 
@@ -100,9 +101,10 @@ def compute_pool_pairdelta_matrix(
     active: np.ndarray,
     p_main: np.ndarray,
     ev_map: Dict[str, tuple],
-    net: PairDeltaNet,
+    net,
     device: torch.device,
     amp_dtype,
+    is_light: bool = False,
 ) -> np.ndarray:
     """Compute exact antisymmetric (m, m) PairDeltaNet evidence matrix for active candidates!"""
     m = len(active)
@@ -139,7 +141,10 @@ def compute_pool_pairdelta_matrix(
         ok_c[:, 0] |= (~ok_c.any(dim=-1))
 
         with torch.amp.autocast("cuda", dtype=amp_dtype, enabled=(device.type == "cuda")):
-            state = net(z_all[ia], z_all[ib], fa, fb, fp_all[ia], fp_all[ib], ie_all[ia], ie_all[ib])
+            if is_light:
+                state = net(z_all[ia], z_all[ib], fa, fb)
+            else:
+                state = net(z_all[ia], z_all[ib], fa, fb, fp_all[ia], fp_all[ib], ie_all[ia], ie_all[ib])
         ev = pd_mod.PairDelta.evidence(obs_t.expand(len(ch), -1), tuple(x.float() for x in state), ok_c).cpu().numpy()
         for (a, b), val in zip(ch, ev):
             v_c = float(np.clip(val, -5.0, 5.0))
@@ -155,13 +160,15 @@ def main():
     parser.add_argument("--pd-ckpt", type=str, default=r"D:\NExtIMS_scale\exp_pair_delta\pair_delta_best.pt")
     parser.add_argument("--bde-ckpt", type=str, default=r"D:\NExtIMS_scale\exp_bde_teacher\bde_teacher_best.pt")
     parser.add_argument("--rc-ckpt", type=str, default=r"D:\NExtIMS_scale\exp_xtb_teacher\rc_teacher_best.pt")
+    parser.add_argument("--light", action="store_true", help="Use ultra-lightweight 45k PairDeltaLight (v8.1)")
     parser.add_argument("--out-json", type=str, default=r"D:\NExtIMS_scale\exp_pair_delta\pair_delta_double_unseen_eval.json")
     args = parser.parse_args()
 
     t0 = time.time()
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     amp_dtype = torch.float16 if device.type == "cuda" else torch.float32
-    print(f"=== [Eval NExtIMS v8 PairDeltaNet on Double-Unseen 400 + Real GC-MS] ({device}) ===", flush=True)
+    tag = "v8.1 PairDeltaLight" if args.light else "v8 PairDeltaNet"
+    print(f"=== [Eval NExtIMS {tag} on Double-Unseen 400 + Real GC-MS] ({device}) ===", flush=True)
 
     with open(args.pools_cache, "rb") as f:
         cache = pickle.load(f)
@@ -197,14 +204,14 @@ def main():
     del bde_t, rc_t
     torch.cuda.empty_cache()
 
-    net = PairDeltaNet().to(device)
+    net = (PairDeltaLight() if args.light else PairDeltaNet()).to(device)
     net.load_state_dict(torch.load(args.pd_ckpt, map_location=device, weights_only=True))
     net.eval()
 
     results = {}
     for mkey, sc in [("dual_v12", cache["scale_dual"]), ("triple", cache["scale_v3"])]:
         for all_f in (False, True):
-            label = f"v8 PairDelta + {mkey} ({'ALL-F' if all_f else 'same-F'})"
+            label = f"{tag} + {mkey} ({'ALL-F' if all_f else 'same-F'})"
             split_pools = {}
             for sk in ("fit_records", "gate_records", "test_records", "real_records"):
                 plist = []
@@ -214,7 +221,7 @@ def main():
                         pm = v33._unit(0.5 * v33._unit(r["p1"]) + 0.5 * v33._unit(r["p2"]))
                     else:
                         pm = v33._unit((v33._unit(r["p1"]) + v33._unit(r["p2"]) + v33._unit(r["p3"])) / 3.0)
-                    pd_mat = compute_pool_pairdelta_matrix(r, p["active"], pm, ev_map, net, device, amp_dtype)
+                    pd_mat = compute_pool_pairdelta_matrix(r, p["active"], pm, ev_map, net, device, amp_dtype, is_light=args.light)
                     # Append PairDeltaNet antisymmetric evidence as 4th pairwise feature!
                     p["pair_feat"] = np.concatenate([p["pair_feat"], pd_mat[..., None]], axis=-1)
                     plist.append(p)
