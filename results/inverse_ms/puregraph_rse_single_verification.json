@@ -1,0 +1,24 @@
+{
+  "model": "PureGraph-RSE-Single (Zero-FP 11.9M Single Model + Cleavage-Endpoint RSE & Cation Stability)",
+  "params_M": 11.93,
+  "epochs_additional": 14,
+  "elapsed_sec": 11963.8,
+  "val_ep0_baseline": {
+    "mean_cosine": 0.86709,
+    "single_query_isomer_top1": 0.981172,
+    "single_query_isomer_n": 478,
+    "hard_diff_ratio_med": 0.965
+  },
+  "test_5k_rse_on": {
+    "mean_cosine": 0.869438,
+    "single_query_isomer_top1": 0.965949,
+    "single_query_isomer_n": 1439,
+    "hard_diff_ratio_med": 0.9593
+  },
+  "test_5k_rse_off_ablation": {
+    "mean_cosine": 0.869423,
+    "single_query_isomer_top1": 0.966644,
+    "single_query_isomer_n": 1439,
+    "hard_diff_ratio_med": 0.9588
+  }
+}
