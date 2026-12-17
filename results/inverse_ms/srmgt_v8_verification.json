@@ -1,0 +1,39 @@
+{
+  "model": "SR-MGT v8 (Exact 2-Bond Cut-Edge Quantum Transformer)",
+  "epochs": 8,
+  "elapsed_sec": 5270.1,
+  "val_ep0_baseline": {
+    "mean_cosine": 0.874678,
+    "single_query_isomer_top1": 0.983264,
+    "single_query_isomer_n": 478,
+    "hard_diff_ratio_med": 0.9736
+  },
+  "test_5k": {
+    "mean_cosine": 0.868239,
+    "single_query_isomer_top1": 0.969423,
+    "single_query_isomer_n": 1439,
+    "hard_diff_ratio_med": 0.9713
+  },
+  "real_d9_vs_d8": {
+    "delta9_297_314_ratio": 0.2773,
+    "delta8_297_314_ratio": 0.0364,
+    "delta9_peaks_rel100": {
+      "43": 65.5,
+      "231": 17.1,
+      "271": 27.6,
+      "297": 27.7,
+      "313": 25.3,
+      "314": 100.0,
+      "356": 30.8
+    },
+    "delta8_peaks_rel100": {
+      "43": 100.0,
+      "231": 49.5,
+      "271": 24.8,
+      "297": 3.5,
+      "313": 17.3,
+      "314": 95.5,
+      "356": 40.1
+    }
+  }
+}
