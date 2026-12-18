@@ -1,0 +1,130 @@
+{
+  "elapsed_sec": 41.6,
+  "d9_thco_full1000_cos": {
+    "puregraph_single": 0.661,
+    "puregraph_plus_routeAv2": 0.8915,
+    "srmgt_v3": 0.6362,
+    "srmgt_v3_plus_routeAv2": 0.9102
+  },
+  "d9_vs_d8_297_314": {
+    "d9": 5.551,
+    "d8": 0.264,
+    "contrast": 21.04
+  },
+  "d9_routeAv2_details": {
+    "ok": true,
+    "matched": 7,
+    "qet_cos": 0.7957,
+    "best_dG": {
+      "43": 4.4523,
+      "297": 2.0659,
+      "298": 3.3088,
+      "299": 4.0065,
+      "313": 3.3849,
+      "314": 2.4961,
+      "271": 3.9129
+    },
+    "best_type": {
+      "43": "EE",
+      "297": "EE",
+      "298": "OE_ring",
+      "299": "EE",
+      "313": "EE",
+      "314": "OE",
+      "271": "2nd(314->EE)"
+    },
+    "qet_probs": {
+      "43": 0.0,
+      "271": 0.0004,
+      "297": 0.6772,
+      "298": 0.1611,
+      "299": 0.0357,
+      "313": 0.0035,
+      "314": 0.122
+    }
+  },
+  "double_unseen_matched": 7,
+  "double_unseen_total": 20,
+  "double_unseen_rescued": 2,
+  "miss_log": [
+    {
+      "query_idx": 55,
+      "orig_rank": 2,
+      "rescued_to_1": true,
+      "peaks": [
+        180,
+        137,
+        109,
+        152,
+        138,
+        153
+      ]
+    },
+    {
+      "query_idx": 66,
+      "orig_rank": 3,
+      "rescued_to_1": false,
+      "peaks": [
+        261,
+        211
+      ]
+    },
+    {
+      "query_idx": 89,
+      "orig_rank": 3,
+      "rescued_to_1": true,
+      "peaks": [
+        69,
+        70,
+        81,
+        82,
+        68
+      ]
+    },
+    {
+      "query_idx": 125,
+      "orig_rank": 2,
+      "rescued_to_1": false,
+      "peaks": [
+        248,
+        288,
+        249
+      ]
+    },
+    {
+      "query_idx": 139,
+      "orig_rank": 3,
+      "rescued_to_1": false,
+      "peaks": [
+        241,
+        185,
+        242,
+        181,
+        240
+      ]
+    },
+    {
+      "query_idx": 146,
+      "orig_rank": 2,
+      "rescued_to_1": false,
+      "peaks": [
+        212,
+        296,
+        268
+      ]
+    },
+    {
+      "query_idx": 151,
+      "orig_rank": 3,
+      "rescued_to_1": false,
+      "peaks": [
+        191,
+        189,
+        217,
+        168,
+        166,
+        169
+      ]
+    }
+  ]
+}
