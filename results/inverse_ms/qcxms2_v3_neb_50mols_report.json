@@ -1,0 +1,3013 @@
+{
+  "n_molecules": 50,
+  "total_wall_sec": 158.6,
+  "overall": {
+    "mean_raw_cosine": 0.3514,
+    "median_raw_cosine": 0.2038,
+    "mean_weighted_cosine": 0.4643,
+    "median_weighted_cosine": 0.4265,
+    "base_peak_hits": 10,
+    "m_plus_mae": 30.0
+  },
+  "by_class": {
+    "0_Real_Shimadzu": {
+      "n": 2,
+      "mean_raw_cos": 0.1637,
+      "mean_w_cos": 0.3952,
+      "bp_hits": 0,
+      "m_plus_mae": 28.1
+    },
+    "1_AliphAmine": {
+      "n": 2,
+      "mean_raw_cos": 0.1375,
+      "mean_w_cos": 0.4232,
+      "bp_hits": 0,
+      "m_plus_mae": 64.9
+    },
+    "2_AromN_Het": {
+      "n": 3,
+      "mean_raw_cos": 0.3801,
+      "mean_w_cos": 0.3986,
+      "bp_hits": 1,
+      "m_plus_mae": 16.1
+    },
+    "3_Ketone": {
+      "n": 5,
+      "mean_raw_cos": 0.356,
+      "mean_w_cos": 0.5151,
+      "bp_hits": 1,
+      "m_plus_mae": 41.7
+    },
+    "4_Ester_Acid": {
+      "n": 6,
+      "mean_raw_cos": 0.3923,
+      "mean_w_cos": 0.4569,
+      "bp_hits": 2,
+      "m_plus_mae": 13.4
+    },
+    "5_Alcohol_Ether": {
+      "n": 6,
+      "mean_raw_cos": 0.4569,
+      "mean_w_cos": 0.4426,
+      "bp_hits": 2,
+      "m_plus_mae": 13.7
+    },
+    "6_OrganoSulfur": {
+      "n": 6,
+      "mean_raw_cos": 0.3291,
+      "mean_w_cos": 0.4851,
+      "bp_hits": 1,
+      "m_plus_mae": 31.7
+    },
+    "7_Halogenated": {
+      "n": 6,
+      "mean_raw_cos": 0.3436,
+      "mean_w_cos": 0.5177,
+      "bp_hits": 0,
+      "m_plus_mae": 33.6
+    },
+    "8_Hydrocarbon": {
+      "n": 5,
+      "mean_raw_cos": 0.3748,
+      "mean_w_cos": 0.4739,
+      "bp_hits": 1,
+      "m_plus_mae": 58.9
+    },
+    "9_Mixed_Other": {
+      "n": 9,
+      "mean_raw_cos": 0.3378,
+      "mean_w_cos": 0.4468,
+      "bp_hits": 2,
+      "m_plus_mae": 23.1
+    }
+  },
+  "d8_thco_vs_cayman": {
+    "top8": [
+      [
+        341,
+        100.0
+      ],
+      [
+        356,
+        68.3
+      ],
+      [
+        314,
+        45.3
+      ],
+      [
+        313,
+        41.1
+      ],
+      [
+        342,
+        23.9
+      ],
+      [
+        357,
+        17.4
+      ],
+      [
+        340,
+        14.8
+      ],
+      [
+        43,
+        10.8
+      ]
+    ],
+    "key_peaks": {
+      "43": 10.8,
+      "231": 0.0,
+      "246": 0.0,
+      "258": 0.0,
+      "271": 0.0,
+      "297": 1.1,
+      "313": 41.1,
+      "314": 45.3,
+      "356": 68.3
+    }
+  },
+  "molecules": [
+    {
+      "id": "Real_d9_THCO",
+      "cls": "0_Real_Shimadzu",
+      "smi": "CCCCCc1cc(OC(C)=O)c2c(c1)OC(C)(C)[C@@H]1CCC(C)=C[C@@H]21",
+      "mw": 356,
+      "n_atoms": 58,
+      "raw_cosine": 0.1329,
+      "weighted_cosine": 0.3731,
+      "m_plus_obs": 5.7,
+      "m_plus_pred": 47.2,
+      "obs_bp": 297,
+      "pred_bp": 300,
+      "obs_top5": [
+        [
+          297,
+          100.0
+        ],
+        [
+          43,
+          71.2
+        ],
+        [
+          313,
+          28.8
+        ],
+        [
+          298,
+          22.1
+        ],
+        [
+          41,
+          20.9
+        ]
+      ],
+      "pred_top5": [
+        [
+          300,
+          100.0
+        ],
+        [
+          341,
+          55.2
+        ],
+        [
+          356,
+          47.2
+        ],
+        [
+          313,
+          35.2
+        ],
+        [
+          301,
+          21.0
+        ]
+      ],
+      "elapsed_sec": 6.38
+    },
+    {
+      "id": "Real_HHCH",
+      "cls": "0_Real_Shimadzu",
+      "smi": "CCCCCCc1cc(O)c2c(c1)OC(C)(C)C1CCC(C)CC21",
+      "mw": 330,
+      "n_atoms": 58,
+      "raw_cosine": 0.1945,
+      "weighted_cosine": 0.4174,
+      "m_plus_obs": 62.9,
+      "m_plus_pred": 48.1,
+      "obs_bp": 260,
+      "pred_bp": 315,
+      "obs_top5": [
+        [
+          260,
+          100.0
+        ],
+        [
+          287,
+          83.6
+        ],
+        [
+          330,
+          62.9
+        ],
+        [
+          207,
+          60.1
+        ],
+        [
+          43,
+          55.3
+        ]
+      ],
+      "pred_top5": [
+        [
+          315,
+          100.0
+        ],
+        [
+          330,
+          48.1
+        ],
+        [
+          316,
+          23.1
+        ],
+        [
+          331,
+          11.7
+        ],
+        [
+          314,
+          8.2
+        ]
+      ],
+      "elapsed_sec": 5.35
+    },
+    {
+      "id": "Test62_C13H27N",
+      "cls": "1_AliphAmine",
+      "smi": "CCCCC(C)NCC1CCCCC1",
+      "mw": 197,
+      "n_atoms": 41,
+      "raw_cosine": 0.16,
+      "weighted_cosine": 0.4324,
+      "m_plus_obs": 1.3,
+      "m_plus_pred": 31.3,
+      "obs_bp": 140,
+      "pred_bp": 182,
+      "obs_top5": [
+        [
+          140,
+          100.0
+        ],
+        [
+          114,
+          54.3
+        ],
+        [
+          44,
+          35.8
+        ],
+        [
+          55,
+          28.9
+        ],
+        [
+          41,
+          22.8
+        ]
+      ],
+      "pred_top5": [
+        [
+          182,
+          100.0
+        ],
+        [
+          197,
+          31.3
+        ],
+        [
+          114,
+          16.6
+        ],
+        [
+          183,
+          13.3
+        ],
+        [
+          139,
+          9.8
+        ]
+      ],
+      "elapsed_sec": 3.78
+    },
+    {
+      "id": "Test15_C8H15N",
+      "cls": "1_AliphAmine",
+      "smi": "CCCCCCCC#N",
+      "mw": 125,
+      "n_atoms": 24,
+      "raw_cosine": 0.1149,
+      "weighted_cosine": 0.4139,
+      "m_plus_obs": 0.2,
+      "m_plus_pred": 100.0,
+      "obs_bp": 41,
+      "pred_bp": 125,
+      "obs_top5": [
+        [
+          41,
+          100.0
+        ],
+        [
+          82,
+          98.2
+        ],
+        [
+          54,
+          61.5
+        ],
+        [
+          43,
+          43.3
+        ],
+        [
+          55,
+          42.0
+        ]
+      ],
+      "pred_top5": [
+        [
+          125,
+          100.0
+        ],
+        [
+          85,
+          98.9
+        ],
+        [
+          40,
+          94.3
+        ],
+        [
+          57,
+          39.2
+        ],
+        [
+          71,
+          36.0
+        ]
+      ],
+      "elapsed_sec": 2.1
+    },
+    {
+      "id": "Test36_C16H14N4",
+      "cls": "2_AromN_Het",
+      "smi": "Cc1ccc(C=Nn2cc(-c3ccccc3)nn2)cc1",
+      "mw": 262,
+      "n_atoms": 34,
+      "raw_cosine": 0.0138,
+      "weighted_cosine": 0.0902,
+      "m_plus_obs": 1.0,
+      "m_plus_pred": 1.7,
+      "obs_bp": 104,
+      "pred_bp": 145,
+      "obs_top5": [
+        [
+          104,
+          100.0
+        ],
+        [
+          102,
+          62.0
+        ],
+        [
+          78,
+          40.0
+        ],
+        [
+          103,
+          38.0
+        ],
+        [
+          116,
+          25.0
+        ]
+      ],
+      "pred_top5": [
+        [
+          145,
+          100.0
+        ],
+        [
+          117,
+          33.8
+        ],
+        [
+          146,
+          8.9
+        ],
+        [
+          118,
+          6.3
+        ]
+      ],
+      "elapsed_sec": 1.89
+    },
+    {
+      "id": "Test110_C8H8N4",
+      "cls": "2_AromN_Het",
+      "smi": "Cc1nc2cncnc2nc1C",
+      "mw": 160,
+      "n_atoms": 20,
+      "raw_cosine": 0.7349,
+      "weighted_cosine": 0.6238,
+      "m_plus_obs": 100.0,
+      "m_plus_pred": 100.0,
+      "obs_bp": 160,
+      "pred_bp": 160,
+      "obs_top5": [
+        [
+          160,
+          100.0
+        ],
+        [
+          119,
+          64.0
+        ],
+        [
+          78,
+          49.0
+        ],
+        [
+          92,
+          22.0
+        ],
+        [
+          51,
+          21.0
+        ]
+      ],
+      "pred_top5": [
+        [
+          160,
+          100.0
+        ],
+        [
+          144,
+          11.9
+        ],
+        [
+          161,
+          8.9
+        ],
+        [
+          145,
+          8.7
+        ]
+      ],
+      "elapsed_sec": 2.27
+    },
+    {
+      "id": "Test191_C10H11N5",
+      "cls": "2_AromN_Het",
+      "smi": "Nc1nc(N)nc(Cc2ccccc2)n1",
+      "mw": 201,
+      "n_atoms": 26,
+      "raw_cosine": 0.3917,
+      "weighted_cosine": 0.4819,
+      "m_plus_obs": 52.5,
+      "m_plus_pred": 100.0,
+      "obs_bp": 200,
+      "pred_bp": 201,
+      "obs_top5": [
+        [
+          200,
+          100.0
+        ],
+        [
+          43,
+          61.0
+        ],
+        [
+          201,
+          52.5
+        ],
+        [
+          117,
+          27.8
+        ],
+        [
+          91,
+          15.3
+        ]
+      ],
+      "pred_top5": [
+        [
+          201,
+          100.0
+        ],
+        [
+          91,
+          43.4
+        ],
+        [
+          110,
+          19.4
+        ],
+        [
+          202,
+          11.1
+        ],
+        [
+          185,
+          5.0
+        ]
+      ],
+      "elapsed_sec": 1.72
+    },
+    {
+      "id": "Test12_C15H26O2",
+      "cls": "3_Ketone",
+      "smi": "CCCCCCCCCCC1C(=O)CCC1=O",
+      "mw": 238,
+      "n_atoms": 43,
+      "raw_cosine": 0.2074,
+      "weighted_cosine": 0.4207,
+      "m_plus_obs": 19.3,
+      "m_plus_pred": 41.6,
+      "obs_bp": 112,
+      "pred_bp": 141,
+      "obs_top5": [
+        [
+          112,
+          100.0
+        ],
+        [
+          111,
+          48.0
+        ],
+        [
+          41,
+          48.0
+        ],
+        [
+          43,
+          48.0
+        ],
+        [
+          55,
+          48.0
+        ]
+      ],
+      "pred_top5": [
+        [
+          141,
+          100.0
+        ],
+        [
+          238,
+          41.6
+        ],
+        [
+          112,
+          24.5
+        ],
+        [
+          140,
+          24.4
+        ],
+        [
+          98,
+          19.6
+        ]
+      ],
+      "elapsed_sec": 3.81
+    },
+    {
+      "id": "Test47_C8H14O",
+      "cls": "3_Ketone",
+      "smi": "CC1CCC(C)(C)C1=O",
+      "mw": 126,
+      "n_atoms": 23,
+      "raw_cosine": 0.1643,
+      "weighted_cosine": 0.4148,
+      "m_plus_obs": 17.7,
+      "m_plus_pred": 100.0,
+      "obs_bp": 56,
+      "pred_bp": 126,
+      "obs_top5": [
+        [
+          56,
+          100.0
+        ],
+        [
+          41,
+          27.8
+        ],
+        [
+          126,
+          17.7
+        ],
+        [
+          55,
+          17.2
+        ],
+        [
+          39,
+          14.3
+        ]
+      ],
+      "pred_top5": [
+        [
+          126,
+          100.0
+        ],
+        [
+          110,
+          27.1
+        ],
+        [
+          111,
+          18.5
+        ],
+        [
+          127,
+          8.9
+        ]
+      ],
+      "elapsed_sec": 1.47
+    },
+    {
+      "id": "Test61_C9H16O",
+      "cls": "3_Ketone",
+      "smi": "CCC(=O)C1CCCCC1",
+      "mw": 140,
+      "n_atoms": 26,
+      "raw_cosine": 0.4499,
+      "weighted_cosine": 0.6233,
+      "m_plus_obs": 8.1,
+      "m_plus_pred": 100.0,
+      "obs_bp": 83,
+      "pred_bp": 140,
+      "obs_top5": [
+        [
+          83,
+          100.0
+        ],
+        [
+          55,
+          59.1
+        ],
+        [
+          57,
+          26.1
+        ],
+        [
+          29,
+          16.7
+        ],
+        [
+          111,
+          16.7
+        ]
+      ],
+      "pred_top5": [
+        [
+          140,
+          100.0
+        ],
+        [
+          111,
+          94.6
+        ],
+        [
+          83,
+          56.3
+        ],
+        [
+          57,
+          12.2
+        ],
+        [
+          141,
+          10.0
+        ]
+      ],
+      "elapsed_sec": 2.71
+    },
+    {
+      "id": "Test133_C17H18O",
+      "cls": "3_Ketone",
+      "smi": "CC(C)(C)c1ccc(C(=O)c2ccccc2)cc1",
+      "mw": 238,
+      "n_atoms": 36,
+      "raw_cosine": 0.8364,
+      "weighted_cosine": 0.8059,
+      "m_plus_obs": 44.1,
+      "m_plus_pred": 32.0,
+      "obs_bp": 223,
+      "pred_bp": 223,
+      "obs_top5": [
+        [
+          223,
+          100.0
+        ],
+        [
+          105,
+          51.0
+        ],
+        [
+          238,
+          44.1
+        ],
+        [
+          77,
+          36.6
+        ],
+        [
+          224,
+          20.0
+        ]
+      ],
+      "pred_top5": [
+        [
+          223,
+          100.0
+        ],
+        [
+          222,
+          33.3
+        ],
+        [
+          238,
+          32.0
+        ],
+        [
+          224,
+          17.2
+        ],
+        [
+          161,
+          9.9
+        ]
+      ],
+      "elapsed_sec": 2.87
+    },
+    {
+      "id": "Test328_C12H22O",
+      "cls": "3_Ketone",
+      "smi": "CC(=O)CCC1CCC(C)CC1C",
+      "mw": 182,
+      "n_atoms": 35,
+      "raw_cosine": 0.1222,
+      "weighted_cosine": 0.3108,
+      "m_plus_obs": 33.0,
+      "m_plus_pred": 32.9,
+      "obs_bp": 69,
+      "pred_bp": 166,
+      "obs_top5": [
+        [
+          69,
+          100.0
+        ],
+        [
+          43,
+          97.0
+        ],
+        [
+          55,
+          95.0
+        ],
+        [
+          41,
+          83.0
+        ],
+        [
+          124,
+          71.0
+        ]
+      ],
+      "pred_top5": [
+        [
+          166,
+          100.0
+        ],
+        [
+          139,
+          72.6
+        ],
+        [
+          167,
+          44.3
+        ],
+        [
+          182,
+          32.9
+        ],
+        [
+          57,
+          23.8
+        ]
+      ],
+      "elapsed_sec": 2.52
+    },
+    {
+      "id": "Test9_C14H20O6",
+      "cls": "4_Ester_Acid",
+      "smi": "O=C(C=CC(=O)OCC1CCCO1)OCC1CCCO1",
+      "mw": 284,
+      "n_atoms": 40,
+      "raw_cosine": 0.3215,
+      "weighted_cosine": 0.5211,
+      "m_plus_obs": 0.0,
+      "m_plus_pred": 0.3,
+      "obs_bp": 71,
+      "pred_bp": 85,
+      "obs_top5": [
+        [
+          71,
+          100.0
+        ],
+        [
+          184,
+          15.5
+        ],
+        [
+          43,
+          11.8
+        ],
+        [
+          84,
+          6.9
+        ],
+        [
+          85,
+          5.8
+        ]
+      ],
+      "pred_top5": [
+        [
+          85,
+          100.0
+        ],
+        [
+          71,
+          28.2
+        ],
+        [
+          183,
+          6.7
+        ],
+        [
+          214,
+          6.1
+        ],
+        [
+          86,
+          5.5
+        ]
+      ],
+      "elapsed_sec": 3.58
+    },
+    {
+      "id": "Test25_C9H10O3",
+      "cls": "4_Ester_Acid",
+      "smi": "COc1cc(C(=O)O)ccc1C",
+      "mw": 166,
+      "n_atoms": 22,
+      "raw_cosine": 0.8229,
+      "weighted_cosine": 0.7088,
+      "m_plus_obs": 100.0,
+      "m_plus_pred": 100.0,
+      "obs_bp": 166,
+      "pred_bp": 166,
+      "obs_top5": [
+        [
+          166,
+          100.0
+        ],
+        [
+          121,
+          32.2
+        ],
+        [
+          151,
+          26.3
+        ],
+        [
+          91,
+          20.3
+        ],
+        [
+          77,
+          15.3
+        ]
+      ],
+      "pred_top5": [
+        [
+          166,
+          100.0
+        ],
+        [
+          149,
+          52.4
+        ],
+        [
+          167,
+          10.0
+        ],
+        [
+          136,
+          7.2
+        ],
+        [
+          150,
+          5.3
+        ]
+      ],
+      "elapsed_sec": 2.7
+    },
+    {
+      "id": "Test51_C13H20O3",
+      "cls": "4_Ester_Acid",
+      "smi": "CC(=O)OC1C2C=CC(C2)C1C(O)C(C)C",
+      "mw": 224,
+      "n_atoms": 36,
+      "raw_cosine": 0.0735,
+      "weighted_cosine": 0.2227,
+      "m_plus_obs": 0.1,
+      "m_plus_pred": 3.1,
+      "obs_bp": 66,
+      "pred_bp": 181,
+      "obs_top5": [
+        [
+          66,
+          100.0
+        ],
+        [
+          43,
+          66.0
+        ],
+        [
+          73,
+          57.7
+        ],
+        [
+          115,
+          45.3
+        ],
+        [
+          99,
+          25.1
+        ]
+      ],
+      "pred_top5": [
+        [
+          181,
+          100.0
+        ],
+        [
+          180,
+          76.6
+        ],
+        [
+          182,
+          11.8
+        ],
+        [
+          73,
+          9.4
+        ],
+        [
+          209,
+          4.5
+        ]
+      ],
+      "elapsed_sec": 2.55
+    },
+    {
+      "id": "Test70_C11H14O2",
+      "cls": "4_Ester_Acid",
+      "smi": "CC(C)(C)c1ccc(C(=O)O)cc1",
+      "mw": 178,
+      "n_atoms": 27,
+      "raw_cosine": 0.8147,
+      "weighted_cosine": 0.6998,
+      "m_plus_obs": 20.9,
+      "m_plus_pred": 55.7,
+      "obs_bp": 163,
+      "pred_bp": 163,
+      "obs_top5": [
+        [
+          163,
+          100.0
+        ],
+        [
+          91,
+          23.5
+        ],
+        [
+          135,
+          22.1
+        ],
+        [
+          178,
+          20.9
+        ],
+        [
+          41,
+          19.0
+        ]
+      ],
+      "pred_top5": [
+        [
+          163,
+          100.0
+        ],
+        [
+          178,
+          55.7
+        ],
+        [
+          162,
+          41.2
+        ],
+        [
+          161,
+          29.3
+        ],
+        [
+          164,
+          10.8
+        ]
+      ],
+      "elapsed_sec": 2.13
+    },
+    {
+      "id": "Test71_C16H20O4",
+      "cls": "4_Ester_Acid",
+      "smi": "CC#CC(CC)OC(=O)C=CC(=O)OC(C#CC)CC",
+      "mw": 276,
+      "n_atoms": 40,
+      "raw_cosine": 0.2002,
+      "weighted_cosine": 0.3446,
+      "m_plus_obs": 0.1,
+      "m_plus_pred": 40.7,
+      "obs_bp": 81,
+      "pred_bp": 247,
+      "obs_top5": [
+        [
+          81,
+          100.0
+        ],
+        [
+          79,
+          75.4
+        ],
+        [
+          195,
+          63.3
+        ],
+        [
+          99,
+          57.8
+        ],
+        [
+          97,
+          48.6
+        ]
+      ],
+      "pred_top5": [
+        [
+          247,
+          100.0
+        ],
+        [
+          80,
+          43.9
+        ],
+        [
+          276,
+          40.7
+        ],
+        [
+          179,
+          40.6
+        ],
+        [
+          81,
+          20.4
+        ]
+      ],
+      "elapsed_sec": 4.25
+    },
+    {
+      "id": "Test91_C19H36O5",
+      "cls": "4_Ester_Acid",
+      "smi": "CCCCCCC(CCCOC)OC(=O)CCC(=O)OCCCC",
+      "mw": 344,
+      "n_atoms": 60,
+      "raw_cosine": 0.121,
+      "weighted_cosine": 0.2447,
+      "m_plus_obs": 0.0,
+      "m_plus_pred": 1.5,
+      "obs_bp": 101,
+      "pred_bp": 171,
+      "obs_top5": [
+        [
+          101,
+          100.0
+        ],
+        [
+          157,
+          50.7
+        ],
+        [
+          58,
+          38.0
+        ],
+        [
+          155,
+          19.3
+        ],
+        [
+          171,
+          16.3
+        ]
+      ],
+      "pred_top5": [
+        [
+          171,
+          100.0
+        ],
+        [
+          258,
+          71.3
+        ],
+        [
+          170,
+          60.6
+        ],
+        [
+          271,
+          48.7
+        ],
+        [
+          259,
+          31.0
+        ]
+      ],
+      "elapsed_sec": 5.44
+    },
+    {
+      "id": "Test192_C10H12O2",
+      "cls": "5_Alcohol_Ether",
+      "smi": "C=CCc1cccc(OC)c1O",
+      "mw": 164,
+      "n_atoms": 24,
+      "raw_cosine": 0.832,
+      "weighted_cosine": 0.6627,
+      "m_plus_obs": 100.0,
+      "m_plus_pred": 100.0,
+      "obs_bp": 164,
+      "pred_bp": 164,
+      "obs_top5": [
+        [
+          164,
+          100.0
+        ],
+        [
+          131,
+          27.9
+        ],
+        [
+          103,
+          27.6
+        ],
+        [
+          77,
+          26.8
+        ],
+        [
+          121,
+          26.4
+        ]
+      ],
+      "pred_top5": [
+        [
+          164,
+          100.0
+        ],
+        [
+          149,
+          12.0
+        ],
+        [
+          137,
+          11.4
+        ],
+        [
+          165,
+          11.1
+        ]
+      ],
+      "elapsed_sec": 2.13
+    },
+    {
+      "id": "Test50_C12H22O",
+      "cls": "5_Alcohol_Ether",
+      "smi": "CC=CC=CCCCCCCCO",
+      "mw": 182,
+      "n_atoms": 35,
+      "raw_cosine": 0.5567,
+      "weighted_cosine": 0.5977,
+      "m_plus_obs": 30.8,
+      "m_plus_pred": 66.4,
+      "obs_bp": 68,
+      "pred_bp": 81,
+      "obs_top5": [
+        [
+          68,
+          100.0
+        ],
+        [
+          81,
+          95.1
+        ],
+        [
+          67,
+          56.6
+        ],
+        [
+          79,
+          48.8
+        ],
+        [
+          41,
+          38.8
+        ]
+      ],
+      "pred_top5": [
+        [
+          81,
+          100.0
+        ],
+        [
+          182,
+          66.4
+        ],
+        [
+          101,
+          12.5
+        ],
+        [
+          183,
+          8.8
+        ],
+        [
+          82,
+          6.8
+        ]
+      ],
+      "elapsed_sec": 3.98
+    },
+    {
+      "id": "Test213_C15H32O2",
+      "cls": "5_Alcohol_Ether",
+      "smi": "OCCCCCCCCCCCCCCCO",
+      "mw": 244,
+      "n_atoms": 49,
+      "raw_cosine": 0.1579,
+      "weighted_cosine": 0.0456,
+      "m_plus_obs": 0.0,
+      "m_plus_pred": 14.6,
+      "obs_bp": 55,
+      "pred_bp": 31,
+      "obs_top5": [
+        [
+          55,
+          100.0
+        ],
+        [
+          41,
+          72.5
+        ],
+        [
+          82,
+          58.2
+        ],
+        [
+          69,
+          49.2
+        ],
+        [
+          67,
+          40.8
+        ]
+      ],
+      "pred_top5": [
+        [
+          31,
+          100.0
+        ],
+        [
+          213,
+          44.1
+        ],
+        [
+          30,
+          21.7
+        ],
+        [
+          244,
+          14.6
+        ],
+        [
+          227,
+          13.9
+        ]
+      ],
+      "elapsed_sec": 4.04
+    },
+    {
+      "id": "Test270_C6H14O3",
+      "cls": "5_Alcohol_Ether",
+      "smi": "CC(CO)OC(C)CO",
+      "mw": 134,
+      "n_atoms": 23,
+      "raw_cosine": 0.116,
+      "weighted_cosine": 0.3365,
+      "m_plus_obs": 0.0,
+      "m_plus_pred": 14.2,
+      "obs_bp": 59,
+      "pred_bp": 74,
+      "obs_top5": [
+        [
+          59,
+          100.0
+        ],
+        [
+          31,
+          28.1
+        ],
+        [
+          45,
+          28.0
+        ],
+        [
+          103,
+          26.2
+        ],
+        [
+          41,
+          17.6
+        ]
+      ],
+      "pred_top5": [
+        [
+          74,
+          100.0
+        ],
+        [
+          103,
+          37.5
+        ],
+        [
+          119,
+          21.8
+        ],
+        [
+          134,
+          14.2
+        ],
+        [
+          117,
+          5.8
+        ]
+      ],
+      "elapsed_sec": 2.19
+    },
+    {
+      "id": "Test275_C16H16O3",
+      "cls": "5_Alcohol_Ether",
+      "smi": "COc1ccc(C=O)cc1OCc1ccc(C)cc1",
+      "mw": 256,
+      "n_atoms": 35,
+      "raw_cosine": 0.8507,
+      "weighted_cosine": 0.5426,
+      "m_plus_obs": 3.6,
+      "m_plus_pred": 0.3,
+      "obs_bp": 105,
+      "pred_bp": 105,
+      "obs_top5": [
+        [
+          105,
+          100.0
+        ],
+        [
+          106,
+          20.3
+        ],
+        [
+          79,
+          15.2
+        ],
+        [
+          77,
+          13.0
+        ],
+        [
+          103,
+          8.4
+        ]
+      ],
+      "pred_top5": [
+        [
+          105,
+          100.0
+        ],
+        [
+          226,
+          38.8
+        ],
+        [
+          136,
+          34.2
+        ],
+        [
+          151,
+          12.0
+        ],
+        [
+          106,
+          8.9
+        ]
+      ],
+      "elapsed_sec": 3.06
+    },
+    {
+      "id": "Test314_C11H14O",
+      "cls": "5_Alcohol_Ether",
+      "smi": "CC(C)=CCOc1ccccc1",
+      "mw": 162,
+      "n_atoms": 26,
+      "raw_cosine": 0.2278,
+      "weighted_cosine": 0.4705,
+      "m_plus_obs": 7.6,
+      "m_plus_pred": 22.2,
+      "obs_bp": 94,
+      "pred_bp": 69,
+      "obs_top5": [
+        [
+          94,
+          100.0
+        ],
+        [
+          41,
+          23.1
+        ],
+        [
+          69,
+          22.4
+        ],
+        [
+          39,
+          18.5
+        ],
+        [
+          147,
+          10.2
+        ]
+      ],
+      "pred_top5": [
+        [
+          69,
+          100.0
+        ],
+        [
+          93,
+          45.9
+        ],
+        [
+          162,
+          22.2
+        ],
+        [
+          70,
+          5.6
+        ],
+        [
+          94,
+          3.2
+        ]
+      ],
+      "elapsed_sec": 2.3
+    },
+    {
+      "id": "Test55_C9H9NO2S",
+      "cls": "6_OrganoSulfur",
+      "smi": "COc1cccc(N=C=S)c1OC",
+      "mw": 195,
+      "n_atoms": 22,
+      "raw_cosine": 0.4766,
+      "weighted_cosine": 0.5144,
+      "m_plus_obs": 100.0,
+      "m_plus_pred": 64.5,
+      "obs_bp": 195,
+      "pred_bp": 165,
+      "obs_top5": [
+        [
+          195,
+          100.0
+        ],
+        [
+          180,
+          40.1
+        ],
+        [
+          137,
+          21.6
+        ],
+        [
+          109,
+          21.0
+        ],
+        [
+          93,
+          18.6
+        ]
+      ],
+      "pred_top5": [
+        [
+          165,
+          100.0
+        ],
+        [
+          195,
+          64.5
+        ],
+        [
+          166,
+          8.9
+        ],
+        [
+          196,
+          6.4
+        ],
+        [
+          180,
+          5.4
+        ]
+      ],
+      "elapsed_sec": 1.49
+    },
+    {
+      "id": "Test56_C18H18N2O2S",
+      "cls": "6_OrganoSulfur",
+      "smi": "O=c1nc(SCCCCOc2ccc3ccccc3c2)cc[nH]1",
+      "mw": 326,
+      "n_atoms": 41,
+      "raw_cosine": 0.0952,
+      "weighted_cosine": 0.3909,
+      "m_plus_obs": 22.0,
+      "m_plus_pred": 15.7,
+      "obs_bp": 183,
+      "pred_bp": 198,
+      "obs_top5": [
+        [
+          183,
+          100.0
+        ],
+        [
+          144,
+          63.9
+        ],
+        [
+          129,
+          25.8
+        ],
+        [
+          115,
+          24.9
+        ],
+        [
+          326,
+          22.0
+        ]
+      ],
+      "pred_top5": [
+        [
+          198,
+          100.0
+        ],
+        [
+          128,
+          25.2
+        ],
+        [
+          199,
+          17.4
+        ],
+        [
+          326,
+          15.7
+        ],
+        [
+          183,
+          5.7
+        ]
+      ],
+      "elapsed_sec": 3.02
+    },
+    {
+      "id": "Test68_C17H22O2S",
+      "cls": "6_OrganoSulfur",
+      "smi": "O=C(OCCC12CC3CC(CC(C3)C1)C2)c1cccs1",
+      "mw": 290,
+      "n_atoms": 42,
+      "raw_cosine": 0.4357,
+      "weighted_cosine": 0.5614,
+      "m_plus_obs": 3.8,
+      "m_plus_pred": 61.4,
+      "obs_bp": 162,
+      "pred_bp": 111,
+      "obs_top5": [
+        [
+          162,
+          100.0
+        ],
+        [
+          135,
+          94.9
+        ],
+        [
+          111,
+          38.4
+        ],
+        [
+          163,
+          23.8
+        ],
+        [
+          93,
+          21.7
+        ]
+      ],
+      "pred_top5": [
+        [
+          111,
+          100.0
+        ],
+        [
+          290,
+          61.4
+        ],
+        [
+          162,
+          20.1
+        ],
+        [
+          135,
+          16.8
+        ],
+        [
+          163,
+          16.6
+        ]
+      ],
+      "elapsed_sec": 3.29
+    },
+    {
+      "id": "Test75_C14H13ClF3N3O2S",
+      "cls": "6_OrganoSulfur",
+      "smi": "Cc1cc(Cl)ccc1OCCCC(=O)Nc1nnc(C(F)(F)F)s1",
+      "mw": 379,
+      "n_atoms": 37,
+      "raw_cosine": 0.0423,
+      "weighted_cosine": 0.3151,
+      "m_plus_obs": 9.6,
+      "m_plus_pred": 9.0,
+      "obs_bp": 238,
+      "pred_bp": 184,
+      "obs_top5": [
+        [
+          238,
+          100.0
+        ],
+        [
+          69,
+          38.8
+        ],
+        [
+          196,
+          28.4
+        ],
+        [
+          142,
+          13.8
+        ],
+        [
+          41,
+          13.5
+        ]
+      ],
+      "pred_top5": [
+        [
+          184,
+          100.0
+        ],
+        [
+          186,
+          32.4
+        ],
+        [
+          210,
+          18.1
+        ],
+        [
+          185,
+          12.8
+        ],
+        [
+          155,
+          9.4
+        ]
+      ],
+      "elapsed_sec": 3.34
+    },
+    {
+      "id": "Test101_C3H6N4S",
+      "cls": "6_OrganoSulfur",
+      "smi": "Cc1nsc(NN)n1",
+      "mw": 130,
+      "n_atoms": 14,
+      "raw_cosine": 0.5241,
+      "weighted_cosine": 0.5922,
+      "m_plus_obs": 100.0,
+      "m_plus_pred": 100.0,
+      "obs_bp": 130,
+      "pred_bp": 130,
+      "obs_top5": [
+        [
+          130,
+          100.0
+        ],
+        [
+          43,
+          96.9
+        ],
+        [
+          73,
+          82.9
+        ],
+        [
+          42,
+          78.9
+        ],
+        [
+          89,
+          33.0
+        ]
+      ],
+      "pred_top5": [
+        [
+          130,
+          100.0
+        ],
+        [
+          30,
+          8.0
+        ],
+        [
+          132,
+          4.5
+        ],
+        [
+          131,
+          3.3
+        ]
+      ],
+      "elapsed_sec": 1.58
+    },
+    {
+      "id": "Test124_C14H22O2S",
+      "cls": "6_OrganoSulfur",
+      "smi": "CCCCCCCCCc1ccc(C(=O)O)s1",
+      "mw": 254,
+      "n_atoms": 39,
+      "raw_cosine": 0.4004,
+      "weighted_cosine": 0.5369,
+      "m_plus_obs": 9.6,
+      "m_plus_pred": 100.0,
+      "obs_bp": 141,
+      "pred_bp": 254,
+      "obs_top5": [
+        [
+          141,
+          100.0
+        ],
+        [
+          45,
+          45.7
+        ],
+        [
+          142,
+          39.2
+        ],
+        [
+          97,
+          32.8
+        ],
+        [
+          43,
+          30.4
+        ]
+      ],
+      "pred_top5": [
+        [
+          254,
+          100.0
+        ],
+        [
+          141,
+          51.3
+        ],
+        [
+          255,
+          15.5
+        ],
+        [
+          155,
+          14.1
+        ],
+        [
+          237,
+          13.7
+        ]
+      ],
+      "elapsed_sec": 3.91
+    },
+    {
+      "id": "Test2_C16H15ClF2N2O3",
+      "cls": "7_Halogenated",
+      "smi": "COc1ccccc1OCCNC(=O)Nc1cc(F)c(F)cc1Cl",
+      "mw": 356,
+      "n_atoms": 39,
+      "raw_cosine": 0.0498,
+      "weighted_cosine": 0.2204,
+      "m_plus_obs": 0.8,
+      "m_plus_pred": 30.2,
+      "obs_bp": 233,
+      "pred_bp": 248,
+      "obs_top5": [
+        [
+          233,
+          100.0
+        ],
+        [
+          44,
+          79.1
+        ],
+        [
+          235,
+          31.2
+        ],
+        [
+          124,
+          28.2
+        ],
+        [
+          109,
+          23.5
+        ]
+      ],
+      "pred_top5": [
+        [
+          248,
+          100.0
+        ],
+        [
+          326,
+          76.0
+        ],
+        [
+          193,
+          34.4
+        ],
+        [
+          250,
+          32.5
+        ],
+        [
+          356,
+          30.2
+        ]
+      ],
+      "elapsed_sec": 3.55
+    },
+    {
+      "id": "Test17_C7H5Cl3",
+      "cls": "7_Halogenated",
+      "smi": "ClCc1c(Cl)cccc1Cl",
+      "mw": 194,
+      "n_atoms": 15,
+      "raw_cosine": 0.7534,
+      "weighted_cosine": 0.809,
+      "m_plus_obs": 18.6,
+      "m_plus_pred": 100.0,
+      "obs_bp": 159,
+      "pred_bp": 194,
+      "obs_top5": [
+        [
+          159,
+          100.0
+        ],
+        [
+          161,
+          64.4
+        ],
+        [
+          194,
+          18.6
+        ],
+        [
+          196,
+          17.9
+        ],
+        [
+          123,
+          14.3
+        ]
+      ],
+      "pred_top5": [
+        [
+          194,
+          100.0
+        ],
+        [
+          196,
+          96.2
+        ],
+        [
+          159,
+          93.5
+        ],
+        [
+          161,
+          60.1
+        ],
+        [
+          198,
+          30.9
+        ]
+      ],
+      "elapsed_sec": 1.54
+    },
+    {
+      "id": "Test21_C7H11F3O2",
+      "cls": "7_Halogenated",
+      "smi": "CCCC(C)OC(=O)C(F)(F)F",
+      "mw": 184,
+      "n_atoms": 23,
+      "raw_cosine": 0.1732,
+      "weighted_cosine": 0.3915,
+      "m_plus_obs": 0.0,
+      "m_plus_pred": 10.4,
+      "obs_bp": 141,
+      "pred_bp": 115,
+      "obs_top5": [
+        [
+          141,
+          100.0
+        ],
+        [
+          55,
+          80.5
+        ],
+        [
+          69,
+          79.5
+        ],
+        [
+          43,
+          77.2
+        ],
+        [
+          71,
+          69.5
+        ]
+      ],
+      "pred_top5": [
+        [
+          115,
+          100.0
+        ],
+        [
+          114,
+          66.1
+        ],
+        [
+          70,
+          33.2
+        ],
+        [
+          71,
+          20.3
+        ],
+        [
+          169,
+          16.3
+        ]
+      ],
+      "elapsed_sec": 2.05
+    },
+    {
+      "id": "Test23_C18H26FNO3",
+      "cls": "7_Halogenated",
+      "smi": "CCCCCCCCCCOC(=O)C(=O)Nc1ccccc1F",
+      "mw": 323,
+      "n_atoms": 49,
+      "raw_cosine": 0.1244,
+      "weighted_cosine": 0.408,
+      "m_plus_obs": 14.4,
+      "m_plus_pred": 23.3,
+      "obs_bp": 43,
+      "pred_bp": 167,
+      "obs_top5": [
+        [
+          43,
+          100.0
+        ],
+        [
+          138,
+          90.5
+        ],
+        [
+          111,
+          83.0
+        ],
+        [
+          57,
+          75.7
+        ],
+        [
+          41,
+          61.6
+        ]
+      ],
+      "pred_top5": [
+        [
+          167,
+          100.0
+        ],
+        [
+          323,
+          23.3
+        ],
+        [
+          138,
+          19.5
+        ],
+        [
+          156,
+          13.4
+        ],
+        [
+          185,
+          9.6
+        ]
+      ],
+      "elapsed_sec": 4.79
+    },
+    {
+      "id": "Test41_C15H12Cl2O2",
+      "cls": "7_Halogenated",
+      "smi": "O=C(O)C(Cc1ccc(Cl)cc1)c1ccc(Cl)cc1",
+      "mw": 294,
+      "n_atoms": 31,
+      "raw_cosine": 0.5311,
+      "weighted_cosine": 0.5419,
+      "m_plus_obs": 12.5,
+      "m_plus_pred": 68.2,
+      "obs_bp": 125,
+      "pred_bp": 249,
+      "obs_top5": [
+        [
+          125,
+          100.0
+        ],
+        [
+          127,
+          32.7
+        ],
+        [
+          178,
+          13.5
+        ],
+        [
+          294,
+          12.5
+        ],
+        [
+          89,
+          10.5
+        ]
+      ],
+      "pred_top5": [
+        [
+          249,
+          100.0
+        ],
+        [
+          125,
+          82.6
+        ],
+        [
+          294,
+          68.2
+        ],
+        [
+          251,
+          65.4
+        ],
+        [
+          169,
+          50.8
+        ]
+      ],
+      "elapsed_sec": 2.29
+    },
+    {
+      "id": "Test54_C13H18FNO",
+      "cls": "7_Halogenated",
+      "smi": "CCCCCCNC(=O)c1ccccc1F",
+      "mw": 223,
+      "n_atoms": 34,
+      "raw_cosine": 0.4294,
+      "weighted_cosine": 0.7353,
+      "m_plus_obs": 12.1,
+      "m_plus_pred": 27.8,
+      "obs_bp": 123,
+      "pred_bp": 152,
+      "obs_top5": [
+        [
+          123,
+          100.0
+        ],
+        [
+          152,
+          29.2
+        ],
+        [
+          153,
+          26.6
+        ],
+        [
+          95,
+          22.9
+        ],
+        [
+          223,
+          12.1
+        ]
+      ],
+      "pred_top5": [
+        [
+          152,
+          100.0
+        ],
+        [
+          223,
+          27.8
+        ],
+        [
+          123,
+          15.1
+        ],
+        [
+          153,
+          9.2
+        ],
+        [
+          128,
+          7.3
+        ]
+      ],
+      "elapsed_sec": 3.08
+    },
+    {
+      "id": "Test77_C20H16",
+      "cls": "8_Hydrocarbon",
+      "smi": "CCc1c2ccccc2cc2c1ccc1ccccc12",
+      "mw": 256,
+      "n_atoms": 36,
+      "raw_cosine": 0.9528,
+      "weighted_cosine": 0.7771,
+      "m_plus_obs": 76.4,
+      "m_plus_pred": 85.8,
+      "obs_bp": 241,
+      "pred_bp": 241,
+      "obs_top5": [
+        [
+          241,
+          100.0
+        ],
+        [
+          256,
+          76.4
+        ],
+        [
+          239,
+          26.3
+        ],
+        [
+          242,
+          21.6
+        ],
+        [
+          257,
+          16.1
+        ]
+      ],
+      "pred_top5": [
+        [
+          241,
+          100.0
+        ],
+        [
+          256,
+          85.8
+        ],
+        [
+          242,
+          21.0
+        ],
+        [
+          257,
+          19.0
+        ],
+        [
+          240,
+          4.2
+        ]
+      ],
+      "elapsed_sec": 2.91
+    },
+    {
+      "id": "Test89_C9H16",
+      "cls": "8_Hydrocarbon",
+      "smi": "C=CCCC(C)(C)C=C",
+      "mw": 124,
+      "n_atoms": 25,
+      "raw_cosine": 0.1252,
+      "weighted_cosine": 0.3064,
+      "m_plus_obs": 0.0,
+      "m_plus_pred": 31.9,
+      "obs_bp": 41,
+      "pred_bp": 109,
+      "obs_top5": [
+        [
+          41,
+          100.0
+        ],
+        [
+          55,
+          68.2
+        ],
+        [
+          69,
+          58.9
+        ],
+        [
+          67,
+          27.6
+        ],
+        [
+          39,
+          26.2
+        ]
+      ],
+      "pred_top5": [
+        [
+          109,
+          100.0
+        ],
+        [
+          108,
+          64.5
+        ],
+        [
+          124,
+          31.9
+        ],
+        [
+          41,
+          11.1
+        ],
+        [
+          110,
+          8.6
+        ]
+      ],
+      "elapsed_sec": 2.19
+    },
+    {
+      "id": "Test119_C11H22",
+      "cls": "8_Hydrocarbon",
+      "smi": "CCCC=C(C)CCCCC",
+      "mw": 154,
+      "n_atoms": 33,
+      "raw_cosine": 0.0758,
+      "weighted_cosine": 0.321,
+      "m_plus_obs": 10.6,
+      "m_plus_pred": 100.0,
+      "obs_bp": 55,
+      "pred_bp": 154,
+      "obs_top5": [
+        [
+          55,
+          100.0
+        ],
+        [
+          56,
+          79.5
+        ],
+        [
+          69,
+          54.4
+        ],
+        [
+          41,
+          50.0
+        ],
+        [
+          83,
+          33.9
+        ]
+      ],
+      "pred_top5": [
+        [
+          154,
+          100.0
+        ],
+        [
+          97,
+          43.4
+        ],
+        [
+          139,
+          38.1
+        ],
+        [
+          125,
+          20.2
+        ],
+        [
+          155,
+          12.2
+        ]
+      ],
+      "elapsed_sec": 2.52
+    },
+    {
+      "id": "Test296_C12H18",
+      "cls": "8_Hydrocarbon",
+      "smi": "CC(C)(C)CCc1ccccc1",
+      "mw": 162,
+      "n_atoms": 30,
+      "raw_cosine": 0.372,
+      "weighted_cosine": 0.6473,
+      "m_plus_obs": 36.1,
+      "m_plus_pred": 100.0,
+      "obs_bp": 57,
+      "pred_bp": 162,
+      "obs_top5": [
+        [
+          57,
+          100.0
+        ],
+        [
+          91,
+          85.1
+        ],
+        [
+          106,
+          37.0
+        ],
+        [
+          162,
+          36.1
+        ],
+        [
+          43,
+          28.5
+        ]
+      ],
+      "pred_top5": [
+        [
+          162,
+          100.0
+        ],
+        [
+          147,
+          55.3
+        ],
+        [
+          146,
+          31.9
+        ],
+        [
+          105,
+          24.6
+        ],
+        [
+          91,
+          17.6
+        ]
+      ],
+      "elapsed_sec": 2.2
+    },
+    {
+      "id": "Test372_C9H16",
+      "cls": "8_Hydrocarbon",
+      "smi": "C=CCCCCCC=C",
+      "mw": 124,
+      "n_atoms": 25,
+      "raw_cosine": 0.3483,
+      "weighted_cosine": 0.3176,
+      "m_plus_obs": 0.0,
+      "m_plus_pred": 100.0,
+      "obs_bp": 41,
+      "pred_bp": 124,
+      "obs_top5": [
+        [
+          41,
+          100.0
+        ],
+        [
+          67,
+          93.1
+        ],
+        [
+          54,
+          91.7
+        ],
+        [
+          55,
+          87.6
+        ],
+        [
+          81,
+          52.0
+        ]
+      ],
+      "pred_top5": [
+        [
+          124,
+          100.0
+        ],
+        [
+          41,
+          99.4
+        ],
+        [
+          83,
+          24.1
+        ],
+        [
+          69,
+          19.7
+        ],
+        [
+          125,
+          10.0
+        ]
+      ],
+      "elapsed_sec": 3.12
+    },
+    {
+      "id": "Test6_C18H24N2O2",
+      "cls": "9_Mixed_Other",
+      "smi": "COc1cc(N)ccc1NC(=O)C12CC3CC(CC(C3)C1)C2",
+      "mw": 300,
+      "n_atoms": 46,
+      "raw_cosine": 0.1506,
+      "weighted_cosine": 0.3805,
+      "m_plus_obs": 91.3,
+      "m_plus_pred": 20.9,
+      "obs_bp": 135,
+      "pred_bp": 270,
+      "obs_top5": [
+        [
+          135,
+          100.0
+        ],
+        [
+          300,
+          91.3
+        ],
+        [
+          79,
+          28.5
+        ],
+        [
+          137,
+          25.4
+        ],
+        [
+          93,
+          23.4
+        ]
+      ],
+      "pred_top5": [
+        [
+          270,
+          100.0
+        ],
+        [
+          300,
+          20.9
+        ],
+        [
+          271,
+          18.8
+        ],
+        [
+          164,
+          12.2
+        ],
+        [
+          137,
+          8.1
+        ]
+      ],
+      "elapsed_sec": 2.76
+    },
+    {
+      "id": "Test16_C8H7N7O4",
+      "cls": "9_Mixed_Other",
+      "smi": "CN(C)c1nonc1-c1nonc1-c1no[nH]c1=O",
+      "mw": 265,
+      "n_atoms": 26,
+      "raw_cosine": 0.1742,
+      "weighted_cosine": 0.3387,
+      "m_plus_obs": 63.3,
+      "m_plus_pred": 65.5,
+      "obs_bp": 207,
+      "pred_bp": 222,
+      "obs_top5": [
+        [
+          207,
+          100.0
+        ],
+        [
+          56,
+          78.4
+        ],
+        [
+          30,
+          65.7
+        ],
+        [
+          265,
+          63.3
+        ],
+        [
+          86,
+          55.6
+        ]
+      ],
+      "pred_top5": [
+        [
+          222,
+          100.0
+        ],
+        [
+          265,
+          65.5
+        ],
+        [
+          59,
+          37.3
+        ],
+        [
+          206,
+          10.0
+        ],
+        [
+          249,
+          7.9
+        ]
+      ],
+      "elapsed_sec": 1.6
+    },
+    {
+      "id": "Test27_C18H18N2O3",
+      "cls": "9_Mixed_Other",
+      "smi": "NC(Cc1c[nH]c2cc(OCc3ccccc3)ccc12)C(=O)O",
+      "mw": 310,
+      "n_atoms": 41,
+      "raw_cosine": 0.0858,
+      "weighted_cosine": 0.278,
+      "m_plus_obs": 2.7,
+      "m_plus_pred": 0.2,
+      "obs_bp": 236,
+      "pred_bp": 265,
+      "obs_top5": [
+        [
+          236,
+          100.0
+        ],
+        [
+          91,
+          46.6
+        ],
+        [
+          145,
+          27.1
+        ],
+        [
+          237,
+          16.1
+        ],
+        [
+          117,
+          14.4
+        ]
+      ],
+      "pred_top5": [
+        [
+          265,
+          100.0
+        ],
+        [
+          204,
+          24.4
+        ],
+        [
+          293,
+          20.9
+        ],
+        [
+          266,
+          19.8
+        ],
+        [
+          292,
+          11.2
+        ]
+      ],
+      "elapsed_sec": 2.94
+    },
+    {
+      "id": "Test32_C11H18N2O3",
+      "cls": "9_Mixed_Other",
+      "smi": "CCCCCC1(CC)C(=O)NC(=O)NC1=O",
+      "mw": 226,
+      "n_atoms": 34,
+      "raw_cosine": 0.0764,
+      "weighted_cosine": 0.2967,
+      "m_plus_obs": 0.1,
+      "m_plus_pred": 0.6,
+      "obs_bp": 141,
+      "pred_bp": 170,
+      "obs_top5": [
+        [
+          141,
+          100.0
+        ],
+        [
+          156,
+          97.1
+        ],
+        [
+          98,
+          12.9
+        ],
+        [
+          142,
+          11.9
+        ],
+        [
+          157,
+          10.3
+        ]
+      ],
+      "pred_top5": [
+        [
+          170,
+          100.0
+        ],
+        [
+          198,
+          92.1
+        ],
+        [
+          196,
+          83.5
+        ],
+        [
+          183,
+          38.0
+        ],
+        [
+          197,
+          37.2
+        ]
+      ],
+      "elapsed_sec": 3.73
+    },
+    {
+      "id": "Test33_C10H14N6O3",
+      "cls": "9_Mixed_Other",
+      "smi": "Nc1ncnc2c1ncn2C1OC(CO)C(N)C1O",
+      "mw": 266,
+      "n_atoms": 33,
+      "raw_cosine": 0.0249,
+      "weighted_cosine": 0.1976,
+      "m_plus_obs": 1.0,
+      "m_plus_pred": 100.0,
+      "obs_bp": 136,
+      "pred_bp": 266,
+      "obs_top5": [
+        [
+          136,
+          100.0
+        ],
+        [
+          135,
+          38.0
+        ],
+        [
+          164,
+          32.0
+        ],
+        [
+          194,
+          15.0
+        ],
+        [
+          178,
+          15.0
+        ]
+      ],
+      "pred_top5": [
+        [
+          266,
+          100.0
+        ],
+        [
+          132,
+          87.2
+        ],
+        [
+          206,
+          28.5
+        ],
+        [
+          267,
+          11.1
+        ],
+        [
+          89,
+          10.1
+        ]
+      ],
+      "elapsed_sec": 2.38
+    },
+    {
+      "id": "Test34_C17H33NO4",
+      "cls": "9_Mixed_Other",
+      "smi": "CCCCCCCOC(=O)C(CCC)NC(=O)OCCCC",
+      "mw": 315,
+      "n_atoms": 55,
+      "raw_cosine": 0.943,
+      "weighted_cosine": 0.7225,
+      "m_plus_obs": 0.0,
+      "m_plus_pred": 5.0,
+      "obs_bp": 172,
+      "pred_bp": 172,
+      "obs_top5": [
+        [
+          172,
+          100.0
+        ],
+        [
+          72,
+          15.9
+        ],
+        [
+          173,
+          8.4
+        ],
+        [
+          57,
+          8.0
+        ],
+        [
+          116,
+          4.9
+        ]
+      ],
+      "pred_top5": [
+        [
+          172,
+          100.0
+        ],
+        [
+          200,
+          25.8
+        ],
+        [
+          173,
+          10.0
+        ],
+        [
+          242,
+          9.9
+        ],
+        [
+          143,
+          8.9
+        ]
+      ],
+      "elapsed_sec": 4.8
+    },
+    {
+      "id": "Test44_C21H29NO2",
+      "cls": "9_Mixed_Other",
+      "smi": "CCCCC(CC)CN(CCc1ccccc1)C(=O)c1ccco1",
+      "mw": 327,
+      "n_atoms": 53,
+      "raw_cosine": 0.178,
+      "weighted_cosine": 0.4345,
+      "m_plus_obs": 0.3,
+      "m_plus_pred": 22.8,
+      "obs_bp": 95,
+      "pred_bp": 236,
+      "obs_top5": [
+        [
+          95,
+          100.0
+        ],
+        [
+          138,
+          45.2
+        ],
+        [
+          91,
+          22.9
+        ],
+        [
+          41,
+          16.1
+        ],
+        [
+          236,
+          12.9
+        ]
+      ],
+      "pred_top5": [
+        [
+          236,
+          100.0
+        ],
+        [
+          228,
+          52.3
+        ],
+        [
+          91,
+          27.0
+        ],
+        [
+          327,
+          22.8
+        ],
+        [
+          237,
+          15.6
+        ]
+      ],
+      "elapsed_sec": 5.16
+    },
+    {
+      "id": "Test57_C15H21NO4",
+      "cls": "9_Mixed_Other",
+      "smi": "CCCCOC(=O)C(C)NC(=O)OCc1ccccc1",
+      "mw": 279,
+      "n_atoms": 41,
+      "raw_cosine": 0.4463,
+      "weighted_cosine": 0.5447,
+      "m_plus_obs": 6.1,
+      "m_plus_pred": 0.2,
+      "obs_bp": 91,
+      "pred_bp": 178,
+      "obs_top5": [
+        [
+          91,
+          100.0
+        ],
+        [
+          134,
+          29.5
+        ],
+        [
+          108,
+          20.0
+        ],
+        [
+          178,
+          18.2
+        ],
+        [
+          92,
+          9.1
+        ]
+      ],
+      "pred_top5": [
+        [
+          178,
+          100.0
+        ],
+        [
+          91,
+          33.7
+        ],
+        [
+          206,
+          18.3
+        ],
+        [
+          179,
+          11.4
+        ],
+        [
+          172,
+          10.3
+        ]
+      ],
+      "elapsed_sec": 3.6
+    },
+    {
+      "id": "Test58_C9H6ClNO",
+      "cls": "9_Mixed_Other",
+      "smi": "O=c1cc(Cl)c2ccccc2[nH]1",
+      "mw": 179,
+      "n_atoms": 18,
+      "raw_cosine": 0.9609,
+      "weighted_cosine": 0.828,
+      "m_plus_obs": 100.0,
+      "m_plus_pred": 100.0,
+      "obs_bp": 179,
+      "pred_bp": 179,
+      "obs_top5": [
+        [
+          179,
+          100.0
+        ],
+        [
+          181,
+          32.6
+        ],
+        [
+          151,
+          21.9
+        ],
+        [
+          89,
+          11.7
+        ],
+        [
+          180,
+          10.4
+        ]
+      ],
+      "pred_top5": [
+        [
+          179,
+          100.0
+        ],
+        [
+          181,
+          32.4
+        ],
+        [
+          180,
+          10.0
+        ],
+        [
+          144,
+          7.6
+        ],
+        [
+          182,
+          3.2
+        ]
+      ],
+      "elapsed_sec": 2.29
+    }
+  ]
+}
