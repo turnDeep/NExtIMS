@@ -1,0 +1,92 @@
+{
+  "total_elapsed_sec": 1504.0,
+  "results": {
+    "Ep0_Base": {
+      "mean_cosine": 0.871447,
+      "single_query_isomer_top1": 0.983264,
+      "single_query_isomer_n": 478,
+      "hard_diff_ratio_med": 0.9649,
+      "hard_val_iso_top1": 0.958562,
+      "d9_297_314": 0.5914,
+      "d8_297_314": 0.3887,
+      "d9_d8_contrast": 1.52
+    },
+    "0_Control": {
+      "mean_cosine": 0.870068,
+      "single_query_isomer_top1": 0.983264,
+      "single_query_isomer_n": 478,
+      "hard_diff_ratio_med": 0.9568,
+      "hard_val_iso_top1": 0.959311,
+      "d9_297_314": 0.5345,
+      "d8_297_314": 0.3815,
+      "d9_d8_contrast": 1.4,
+      "elapsed_sec": 223.4
+    },
+    "A_HardIsomerBatch": {
+      "mean_cosine": 0.870432,
+      "single_query_isomer_top1": 0.981172,
+      "single_query_isomer_n": 478,
+      "hard_diff_ratio_med": 0.9667,
+      "hard_val_iso_top1": 0.959061,
+      "d9_297_314": 0.6282,
+      "d8_297_314": 0.3776,
+      "d9_d8_contrast": 1.66,
+      "elapsed_sec": 211.3
+    },
+    "B_PeakRatio_FPPen": {
+      "mean_cosine": 0.870152,
+      "single_query_isomer_top1": 0.983264,
+      "single_query_isomer_n": 478,
+      "hard_diff_ratio_med": 0.9643,
+      "hard_val_iso_top1": 0.959061,
+      "d9_297_314": 0.6075,
+      "d8_297_314": 0.409,
+      "d9_d8_contrast": 1.49,
+      "elapsed_sec": 206.2
+    },
+    "C_P2G_Perceptual": {
+      "mean_cosine": 0.869865,
+      "single_query_isomer_top1": 0.981172,
+      "single_query_isomer_n": 478,
+      "hard_diff_ratio_med": 0.9548,
+      "hard_val_iso_top1": 0.958313,
+      "d9_297_314": 0.5647,
+      "d8_297_314": 0.3986,
+      "d9_d8_contrast": 1.42,
+      "elapsed_sec": 210.7
+    },
+    "D_Depth3_Cascade": {
+      "mean_cosine": 0.870147,
+      "single_query_isomer_top1": 0.981172,
+      "single_query_isomer_n": 478,
+      "hard_diff_ratio_med": 0.9567,
+      "hard_val_iso_top1": 0.959311,
+      "d9_297_314": 0.5518,
+      "d8_297_314": 0.3901,
+      "d9_d8_contrast": 1.41,
+      "elapsed_sec": 205.5
+    },
+    "E_AlphaBeta_Resonance": {
+      "mean_cosine": 0.870076,
+      "single_query_isomer_top1": 0.981172,
+      "single_query_isomer_n": 478,
+      "hard_diff_ratio_med": 0.9573,
+      "hard_val_iso_top1": 0.959061,
+      "d9_297_314": 0.5164,
+      "d8_297_314": 0.3759,
+      "d9_d8_contrast": 1.37,
+      "elapsed_sec": 206.0
+    },
+    "F_AtomPeakDecoder": {
+      "mean_cosine": 0.870084,
+      "single_query_isomer_top1": 0.983264,
+      "single_query_isomer_n": 478,
+      "hard_diff_ratio_med": 0.9582,
+      "hard_val_iso_top1": 0.959561,
+      "d9_297_314": 0.5413,
+      "d8_297_314": 0.3845,
+      "d9_d8_contrast": 1.41,
+      "elapsed_sec": 207.8
+    }
+  }
+}
