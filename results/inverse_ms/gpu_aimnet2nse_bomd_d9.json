@@ -1,0 +1,99 @@
+{
+  "elapsed_sec": 337.4,
+  "n_traj": 128,
+  "time_ps": 1.5,
+  "n_fragmented": 24,
+  "n_alive_end": 128,
+  "full_1000_cosine": 0.1426,
+  "frag_only_cosine": 0.5297,
+  "top_peaks": [
+    [
+      356,
+      100.0
+    ],
+    [
+      357,
+      25.2
+    ],
+    [
+      43,
+      19.9
+    ],
+    [
+      313,
+      1.4
+    ],
+    [
+      355,
+      1.0
+    ],
+    [
+      341,
+      1.0
+    ],
+    [
+      314,
+      0.8
+    ]
+  ],
+  "top_fragments": {
+    "313(C21H29O2)": 22,
+    "43(C2H3O)": 22,
+    "314(C21H30O2)": 1,
+    "42(C2H2O)": 1,
+    "341(C22H29O3)": 1,
+    "15(CH3)": 1
+  },
+  "key_peaks": {
+    "43": {
+      "obs": 71.2,
+      "gpu_bomd": 19.9,
+      "gpu_bomd_frag": 100.0
+    },
+    "231": {
+      "obs": 17.9,
+      "gpu_bomd": 0.0,
+      "gpu_bomd_frag": 0.0
+    },
+    "243": {
+      "obs": 13.5,
+      "gpu_bomd": 0.0,
+      "gpu_bomd_frag": 0.0
+    },
+    "271": {
+      "obs": 10.4,
+      "gpu_bomd": 0.0,
+      "gpu_bomd_frag": 0.0
+    },
+    "297": {
+      "obs": 100.0,
+      "gpu_bomd": 0.0,
+      "gpu_bomd_frag": 0.0
+    },
+    "298": {
+      "obs": 22.1,
+      "gpu_bomd": 0.0,
+      "gpu_bomd_frag": 0.0
+    },
+    "299": {
+      "obs": 20.3,
+      "gpu_bomd": 0.0,
+      "gpu_bomd_frag": 0.0
+    },
+    "313": {
+      "obs": 28.8,
+      "gpu_bomd": 1.4,
+      "gpu_bomd_frag": 6.9
+    },
+    "314": {
+      "obs": 11.3,
+      "gpu_bomd": 0.8,
+      "gpu_bomd_frag": 4.0
+    },
+    "356": {
+      "obs": 5.7,
+      "gpu_bomd": 100.0,
+      "gpu_bomd_frag": 0.0
+    }
+  }
+}
