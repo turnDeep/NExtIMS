@@ -1,0 +1,39 @@
+{
+  "model": "PureGraph-QET-Single (Universal EE vs OE QET-Boltzmann + A+B+F)",
+  "elapsed_sec": 843.4,
+  "learned_betas": {
+    "beta_cleave": 0.0779,
+    "beta_dh": 0.0773,
+    "beta_nl": 0.0765,
+    "ee_ref_ev": 3.4974
+  },
+  "test_5k": {
+    "mean_cosine": 0.868944,
+    "single_query_isomer_top1": 0.964559,
+    "single_query_isomer_n": 1439,
+    "hard_diff_ratio_med": 0.9664
+  },
+  "real_d9_vs_d8": {
+    "delta9_297_314_ratio": 0.5901,
+    "delta8_297_314_ratio": 0.5202,
+    "d9_d8_contrast": 1.13,
+    "delta9_peaks_rel100": {
+      "43": 100.0,
+      "231": 44.8,
+      "271": 72.4,
+      "297": 29.6,
+      "313": 39.4,
+      "314": 50.1,
+      "356": 44.8
+    },
+    "delta8_peaks_rel100": {
+      "43": 100.0,
+      "231": 82.6,
+      "271": 72.2,
+      "297": 30.4,
+      "313": 23.7,
+      "314": 58.4,
+      "356": 48.1
+    }
+  }
+}
