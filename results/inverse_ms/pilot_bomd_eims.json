@@ -1,0 +1,1136 @@
+{
+  "elapsed_sec": 115.7,
+  "time_ps": 0.8,
+  "trajectories": [
+    {
+      "name": "d9-THCO",
+      "seed": 1,
+      "temp_k": 3200.0,
+      "ok": true,
+      "n_frames": 8,
+      "elapsed_sec": 62.7,
+      "ion_mz": 352,
+      "final_fragments": [
+        {
+          "mass": 352,
+          "formula": "C23H28O3",
+          "mulliken_q": 0.734
+        },
+        {
+          "mass": 1,
+          "formula": "H",
+          "mulliken_q": 0.093
+        },
+        {
+          "mass": 1,
+          "formula": "H",
+          "mulliken_q": 0.073
+        },
+        {
+          "mass": 1,
+          "formula": "H",
+          "mulliken_q": 0.052
+        },
+        {
+          "mass": 1,
+          "formula": "H",
+          "mulliken_q": 0.047
+        }
+      ],
+      "timeline": [
+        {
+          "frame": 0,
+          "masses": [
+            356
+          ]
+        },
+        {
+          "frame": 1,
+          "masses": [
+            355,
+            1
+          ]
+        },
+        {
+          "frame": 2,
+          "masses": [
+            353,
+            2,
+            1
+          ]
+        },
+        {
+          "frame": 3,
+          "masses": [
+            294,
+            59,
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "frame": 4,
+          "masses": [
+            354,
+            1,
+            1
+          ]
+        },
+        {
+          "frame": 5,
+          "masses": [
+            351,
+            2,
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "frame": 6,
+          "masses": [
+            350,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "frame": 7,
+          "masses": [
+            352,
+            1,
+            1,
+            1,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "name": "d9-THCO",
+      "seed": 2,
+      "temp_k": 3400.0,
+      "ok": true,
+      "n_frames": 8,
+      "elapsed_sec": 69.6,
+      "ion_mz": 239,
+      "final_fragments": [
+        {
+          "mass": 239,
+          "formula": "C17H19O",
+          "mulliken_q": 0.836
+        },
+        {
+          "mass": 15,
+          "formula": "CH3",
+          "mulliken_q": 0.13
+        },
+        {
+          "mass": 28,
+          "formula": "C2H4",
+          "mulliken_q": 0.108
+        },
+        {
+          "mass": 1,
+          "formula": "H",
+          "mulliken_q": 0.083
+        },
+        {
+          "mass": 1,
+          "formula": "H",
+          "mulliken_q": 0.061
+        },
+        {
+          "mass": 1,
+          "formula": "H",
+          "mulliken_q": 0.058
+        },
+        {
+          "mass": 1,
+          "formula": "H",
+          "mulliken_q": 0.055
+        },
+        {
+          "mass": 26,
+          "formula": "C2H2",
+          "mulliken_q": -0.052
+        },
+        {
+          "mass": 44,
+          "formula": "CO2",
+          "mulliken_q": -0.279
+        }
+      ],
+      "timeline": [
+        {
+          "frame": 0,
+          "masses": [
+            356
+          ]
+        },
+        {
+          "frame": 1,
+          "masses": [
+            284,
+            55,
+            15,
+            1,
+            1
+          ]
+        },
+        {
+          "frame": 2,
+          "masses": [
+            296,
+            28,
+            27,
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "frame": 3,
+          "masses": [
+            239,
+            60,
+            28,
+            27,
+            2
+          ]
+        },
+        {
+          "frame": 4,
+          "masses": [
+            239,
+            59,
+            28,
+            27,
+            2,
+            1
+          ]
+        },
+        {
+          "frame": 5,
+          "masses": [
+            239,
+            44,
+            28,
+            26,
+            15,
+            2,
+            1,
+            1
+          ]
+        },
+        {
+          "frame": 6,
+          "masses": [
+            240,
+            44,
+            28,
+            26,
+            15,
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "frame": 7,
+          "masses": [
+            239,
+            44,
+            28,
+            26,
+            15,
+            1,
+            1,
+            1,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "name": "d9-THCO",
+      "seed": 3,
+      "temp_k": 3600.0,
+      "ok": true,
+      "n_frames": 8,
+      "elapsed_sec": 71.7,
+      "ion_mz": 291,
+      "final_fragments": [
+        {
+          "mass": 291,
+          "formula": "C21H23O",
+          "mulliken_q": 0.737
+        },
+        {
+          "mass": 1,
+          "formula": "H",
+          "mulliken_q": 0.08
+        },
+        {
+          "mass": 1,
+          "formula": "H",
+          "mulliken_q": 0.078
+        },
+        {
+          "mass": 1,
+          "formula": "H",
+          "mulliken_q": 0.076
+        },
+        {
+          "mass": 1,
+          "formula": "H",
+          "mulliken_q": 0.059
+        },
+        {
+          "mass": 1,
+          "formula": "H",
+          "mulliken_q": 0.059
+        },
+        {
+          "mass": 1,
+          "formula": "H",
+          "mulliken_q": 0.057
+        },
+        {
+          "mass": 59,
+          "formula": "C2H3O2",
+          "mulliken_q": -0.146
+        }
+      ],
+      "timeline": [
+        {
+          "frame": 0,
+          "masses": [
+            356
+          ]
+        },
+        {
+          "frame": 1,
+          "masses": [
+            350,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "frame": 2,
+          "masses": [
+            349,
+            2,
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "frame": 3,
+          "masses": [
+            350,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "frame": 4,
+          "masses": [
+            309,
+            41,
+            2,
+            2,
+            1,
+            1
+          ]
+        },
+        {
+          "frame": 5,
+          "masses": [
+            351,
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "frame": 6,
+          "masses": [
+            246,
+            104,
+            2,
+            2,
+            1,
+            1
+          ]
+        },
+        {
+          "frame": 7,
+          "masses": [
+            291,
+            59,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "name": "d9-THCO",
+      "seed": 4,
+      "temp_k": 3800.0,
+      "ok": true,
+      "n_frames": 1,
+      "elapsed_sec": 0.5,
+      "ion_mz": 356,
+      "final_fragments": [
+        {
+          "mass": 356,
+          "formula": "C23H32O3",
+          "mulliken_q": 1.0
+        }
+      ],
+      "timeline": [
+        {
+          "frame": 0,
+          "masses": [
+            356
+          ]
+        }
+      ]
+    },
+    {
+      "name": "d9-THCO",
+      "seed": 5,
+      "temp_k": 4000.0,
+      "ok": true,
+      "n_frames": 1,
+      "elapsed_sec": 0.5,
+      "ion_mz": 356,
+      "final_fragments": [
+        {
+          "mass": 356,
+          "formula": "C23H32O3",
+          "mulliken_q": 1.0
+        }
+      ],
+      "timeline": [
+        {
+          "frame": 0,
+          "masses": [
+            356
+          ]
+        }
+      ]
+    },
+    {
+      "name": "d9-THCO",
+      "seed": 6,
+      "temp_k": 4200.0,
+      "ok": true,
+      "n_frames": 1,
+      "elapsed_sec": 0.4,
+      "ion_mz": 356,
+      "final_fragments": [
+        {
+          "mass": 356,
+          "formula": "C23H32O3",
+          "mulliken_q": 1.0
+        }
+      ],
+      "timeline": [
+        {
+          "frame": 0,
+          "masses": [
+            356
+          ]
+        }
+      ]
+    },
+    {
+      "name": "d9-THCO",
+      "seed": 7,
+      "temp_k": 3500.0,
+      "ok": true,
+      "n_frames": 8,
+      "elapsed_sec": 69.5,
+      "ion_mz": 253,
+      "final_fragments": [
+        {
+          "mass": 253,
+          "formula": "C18H21O",
+          "mulliken_q": 0.697
+        },
+        {
+          "mass": 1,
+          "formula": "H",
+          "mulliken_q": 0.104
+        },
+        {
+          "mass": 58,
+          "formula": "C3H6O",
+          "mulliken_q": 0.078
+        },
+        {
+          "mass": 1,
+          "formula": "H",
+          "mulliken_q": 0.067
+        },
+        {
+          "mass": 1,
+          "formula": "H",
+          "mulliken_q": 0.047
+        },
+        {
+          "mass": 42,
+          "formula": "C2H2O",
+          "mulliken_q": 0.007
+        }
+      ],
+      "timeline": [
+        {
+          "frame": 0,
+          "masses": [
+            356
+          ]
+        },
+        {
+          "frame": 1,
+          "masses": [
+            351,
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "frame": 3,
+          "masses": [
+            310,
+            43,
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "frame": 4,
+          "masses": [
+            353,
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "frame": 5,
+          "masses": [
+            354,
+            1,
+            1
+          ]
+        },
+        {
+          "frame": 6,
+          "masses": [
+            310,
+            43,
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "frame": 7,
+          "masses": [
+            253,
+            58,
+            42,
+            1,
+            1,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "name": "d9-THCO",
+      "seed": 8,
+      "temp_k": 3700.0,
+      "ok": true,
+      "n_frames": 8,
+      "elapsed_sec": 75.2,
+      "ion_mz": 255,
+      "final_fragments": [
+        {
+          "mass": 255,
+          "formula": "C16H15O3",
+          "mulliken_q": 0.389
+        },
+        {
+          "mass": 42,
+          "formula": "C3H6",
+          "mulliken_q": 0.274
+        },
+        {
+          "mass": 28,
+          "formula": "C2H4",
+          "mulliken_q": 0.115
+        },
+        {
+          "mass": 29,
+          "formula": "C2H5",
+          "mulliken_q": 0.114
+        },
+        {
+          "mass": 1,
+          "formula": "H",
+          "mulliken_q": 0.057
+        },
+        {
+          "mass": 1,
+          "formula": "H",
+          "mulliken_q": 0.051
+        }
+      ],
+      "timeline": [
+        {
+          "frame": 0,
+          "masses": [
+            356
+          ]
+        },
+        {
+          "frame": 1,
+          "masses": [
+            354,
+            1,
+            1
+          ]
+        },
+        {
+          "frame": 2,
+          "masses": [
+            257,
+            56,
+            42,
+            1
+          ]
+        },
+        {
+          "frame": 3,
+          "masses": [
+            256,
+            41,
+            29,
+            28,
+            1,
+            1
+          ]
+        },
+        {
+          "frame": 4,
+          "masses": [
+            255,
+            42,
+            29,
+            28,
+            1,
+            1
+          ]
+        },
+        {
+          "frame": 5,
+          "masses": [
+            255,
+            41,
+            28,
+            28,
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "frame": 6,
+          "masses": [
+            213,
+            43,
+            29,
+            28,
+            27,
+            15,
+            1
+          ]
+        },
+        {
+          "frame": 7,
+          "masses": [
+            255,
+            42,
+            29,
+            28,
+            1,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "name": "d9-THCO",
+      "seed": 9,
+      "temp_k": 3900.0,
+      "ok": true,
+      "n_frames": 1,
+      "elapsed_sec": 0.3,
+      "ion_mz": 356,
+      "final_fragments": [
+        {
+          "mass": 356,
+          "formula": "C23H32O3",
+          "mulliken_q": 1.0
+        }
+      ],
+      "timeline": [
+        {
+          "frame": 0,
+          "masses": [
+            356
+          ]
+        }
+      ]
+    },
+    {
+      "name": "d9-THCO",
+      "seed": 10,
+      "temp_k": 4100.0,
+      "ok": true,
+      "n_frames": 1,
+      "elapsed_sec": 0.4,
+      "ion_mz": 356,
+      "final_fragments": [
+        {
+          "mass": 356,
+          "formula": "C23H32O3",
+          "mulliken_q": 1.0
+        }
+      ],
+      "timeline": [
+        {
+          "frame": 0,
+          "masses": [
+            356
+          ]
+        }
+      ]
+    },
+    {
+      "name": "d9-THCO",
+      "seed": 11,
+      "temp_k": 4300.0,
+      "ok": true,
+      "n_frames": 1,
+      "elapsed_sec": 0.4,
+      "ion_mz": 356,
+      "final_fragments": [
+        {
+          "mass": 356,
+          "formula": "C23H32O3",
+          "mulliken_q": 1.0
+        }
+      ],
+      "timeline": [
+        {
+          "frame": 0,
+          "masses": [
+            356
+          ]
+        }
+      ]
+    },
+    {
+      "name": "d9-THCO",
+      "seed": 12,
+      "temp_k": 4500.0,
+      "ok": true,
+      "n_frames": 1,
+      "elapsed_sec": 0.3,
+      "ion_mz": 356,
+      "final_fragments": [
+        {
+          "mass": 356,
+          "formula": "C23H32O3",
+          "mulliken_q": 1.0
+        }
+      ],
+      "timeline": [
+        {
+          "frame": 0,
+          "masses": [
+            356
+          ]
+        }
+      ]
+    },
+    {
+      "name": "d8-THCO",
+      "seed": 1,
+      "temp_k": 3400.0,
+      "ok": true,
+      "n_frames": 8,
+      "elapsed_sec": 67.6,
+      "ion_mz": 216,
+      "final_fragments": [
+        {
+          "mass": 216,
+          "formula": "C13H12O3",
+          "mulliken_q": 0.378
+        },
+        {
+          "mass": 68,
+          "formula": "C5H8",
+          "mulliken_q": 0.355
+        },
+        {
+          "mass": 56,
+          "formula": "C4H8",
+          "mulliken_q": 0.15
+        },
+        {
+          "mass": 15,
+          "formula": "CH3",
+          "mulliken_q": 0.064
+        },
+        {
+          "mass": 1,
+          "formula": "H",
+          "mulliken_q": 0.054
+        }
+      ],
+      "timeline": [
+        {
+          "frame": 0,
+          "masses": [
+            356
+          ]
+        },
+        {
+          "frame": 1,
+          "masses": [
+            338,
+            14,
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "frame": 2,
+          "masses": [
+            354,
+            1,
+            1
+          ]
+        },
+        {
+          "frame": 3,
+          "masses": [
+            285,
+            54,
+            15,
+            1,
+            1
+          ]
+        },
+        {
+          "frame": 4,
+          "masses": [
+            340,
+            15,
+            1
+          ]
+        },
+        {
+          "frame": 5,
+          "masses": [
+            338,
+            15,
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "frame": 6,
+          "masses": [
+            272,
+            68,
+            15,
+            1
+          ]
+        },
+        {
+          "frame": 7,
+          "masses": [
+            216,
+            68,
+            56,
+            15,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "name": "d8-THCO",
+      "seed": 2,
+      "temp_k": 3600.0,
+      "ok": true,
+      "n_frames": 8,
+      "elapsed_sec": 52.3,
+      "ion_mz": 297,
+      "final_fragments": [
+        {
+          "mass": 297,
+          "formula": "C19H21O3",
+          "mulliken_q": 0.607
+        },
+        {
+          "mass": 1,
+          "formula": "H",
+          "mulliken_q": 0.088
+        },
+        {
+          "mass": 1,
+          "formula": "H",
+          "mulliken_q": 0.081
+        },
+        {
+          "mass": 1,
+          "formula": "H",
+          "mulliken_q": 0.07
+        },
+        {
+          "mass": 54,
+          "formula": "C4H6",
+          "mulliken_q": 0.055
+        },
+        {
+          "mass": 1,
+          "formula": "H",
+          "mulliken_q": 0.054
+        },
+        {
+          "mass": 1,
+          "formula": "H",
+          "mulliken_q": 0.046
+        }
+      ],
+      "timeline": [
+        {
+          "frame": 0,
+          "masses": [
+            356
+          ]
+        },
+        {
+          "frame": 1,
+          "masses": [
+            322,
+            28,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "frame": 2,
+          "masses": [
+            355,
+            1
+          ]
+        },
+        {
+          "frame": 3,
+          "masses": [
+            298,
+            55,
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "frame": 4,
+          "masses": [
+            296,
+            55,
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "frame": 5,
+          "masses": [
+            299,
+            56,
+            1
+          ]
+        },
+        {
+          "frame": 6,
+          "masses": [
+            299,
+            54,
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "frame": 7,
+          "masses": [
+            297,
+            54,
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "name": "d8-THCO",
+      "seed": 3,
+      "temp_k": 3800.0,
+      "ok": true,
+      "n_frames": 1,
+      "elapsed_sec": 0.4,
+      "ion_mz": 356,
+      "final_fragments": [
+        {
+          "mass": 356,
+          "formula": "C23H32O3",
+          "mulliken_q": 1.0
+        }
+      ],
+      "timeline": [
+        {
+          "frame": 0,
+          "masses": [
+            356
+          ]
+        }
+      ]
+    },
+    {
+      "name": "d8-THCO",
+      "seed": 4,
+      "temp_k": 4000.0,
+      "ok": true,
+      "n_frames": 1,
+      "elapsed_sec": 0.4,
+      "ion_mz": 356,
+      "final_fragments": [
+        {
+          "mass": 356,
+          "formula": "C23H32O3",
+          "mulliken_q": 1.0
+        }
+      ],
+      "timeline": [
+        {
+          "frame": 0,
+          "masses": [
+            356
+          ]
+        }
+      ]
+    },
+    {
+      "name": "d8-THCO",
+      "seed": 5,
+      "temp_k": 4200.0,
+      "ok": true,
+      "n_frames": 1,
+      "elapsed_sec": 0.5,
+      "ion_mz": 356,
+      "final_fragments": [
+        {
+          "mass": 356,
+          "formula": "C23H32O3",
+          "mulliken_q": 1.0
+        }
+      ],
+      "timeline": [
+        {
+          "frame": 0,
+          "masses": [
+            356
+          ]
+        }
+      ]
+    },
+    {
+      "name": "d8-THCO",
+      "seed": 6,
+      "temp_k": 4400.0,
+      "ok": true,
+      "n_frames": 1,
+      "elapsed_sec": 0.4,
+      "ion_mz": 356,
+      "final_fragments": [
+        {
+          "mass": 356,
+          "formula": "C23H32O3",
+          "mulliken_q": 1.0
+        }
+      ],
+      "timeline": [
+        {
+          "frame": 0,
+          "masses": [
+            356
+          ]
+        }
+      ]
+    }
+  ]
+}
