@@ -1,0 +1,382 @@
+{
+  "beta_ev_inv": 4.0,
+  "elapsed_sec": 52.6,
+  "real_gcms": [
+    {
+      "name": "delta9-THCO (C23H32O3, MW 356)",
+      "peaks": [
+        297,
+        313,
+        299,
+        231,
+        243,
+        314
+      ],
+      "new_truth_rank": 3,
+      "candidates": [
+        {
+          "orig_rank": 1,
+          "is_truth": false,
+          "ik": "CQDJJORXJVSXIH",
+          "fwd_score": 0.7001,
+          "qet_cos": 0.2661,
+          "combined_score": 0.7213,
+          "best_dE_eV": {
+            "297": 1.9234,
+            "313": 2.486,
+            "314": 1.472
+          },
+          "best_type": {
+            "297": "EE",
+            "313": "EE",
+            "314": "OE"
+          },
+          "qet_probs": {
+            "297": 0.1391,
+            "313": 0.0147,
+            "314": 0.8462
+          }
+        },
+        {
+          "orig_rank": 2,
+          "is_truth": false,
+          "ik": "ZRHLKKMGVPQNRL",
+          "fwd_score": 0.6867,
+          "qet_cos": 0.4302,
+          "combined_score": 0.7211,
+          "best_dE_eV": {
+            "297": 1.8141,
+            "313": 2.3076,
+            "314": 1.5522
+          },
+          "best_type": {
+            "297": "EE",
+            "313": "EE",
+            "314": "OE"
+          },
+          "qet_probs": {
+            "297": 0.2506,
+            "313": 0.0348,
+            "314": 0.7145
+          }
+        },
+        {
+          "orig_rank": 3,
+          "is_truth": true,
+          "ik": "DEWSJDIJFWQLOA",
+          "fwd_score": 0.6833,
+          "qet_cos": 0.3119,
+          "combined_score": 0.7083,
+          "best_dE_eV": {
+            "297": 2.0659,
+            "313": 3.3849,
+            "299": 4.0065,
+            "314": 1.6961
+          },
+          "best_type": {
+            "297": "EE",
+            "313": "EE",
+            "299": "EE",
+            "314": "OE"
+          },
+          "qet_probs": {
+            "297": 0.1854,
+            "313": 0.0009,
+            "299": 0.0001,
+            "314": 0.8136
+          }
+        },
+        {
+          "orig_rank": 4,
+          "is_truth": false,
+          "ik": "NDGYBXVNKKUCOT",
+          "fwd_score": 0.6735,
+          "qet_cos": 0.2576,
+          "combined_score": 0.6941,
+          "best_dE_eV": {
+            "297": 2.1712,
+            "313": 2.6907,
+            "314": 1.7042
+          },
+          "best_type": {
+            "297": "EE",
+            "313": "EE",
+            "314": "OE"
+          },
+          "qet_probs": {
+            "297": 0.1316,
+            "313": 0.0165,
+            "314": 0.852
+          }
+        },
+        {
+          "orig_rank": 5,
+          "is_truth": false,
+          "ik": "ZFCMWQJACFCVAV",
+          "fwd_score": 0.6671,
+          "qet_cos": 0.1367,
+          "combined_score": 0.678,
+          "best_dE_eV": {
+            "297": 2.2679,
+            "313": 3.0216,
+            "299": 3.8899,
+            "314": 1.4109
+          },
+          "best_type": {
+            "297": "EE",
+            "313": "EE",
+            "299": "EE",
+            "314": "OE"
+          },
+          "qet_probs": {
+            "297": 0.0314,
+            "313": 0.0015,
+            "299": 0.0,
+            "314": 0.967
+          }
+        }
+      ],
+      "d9_vs_d8": {
+        "d9_dE_eV": {
+          "297": 2.0659,
+          "313": 3.3849,
+          "299": 4.0065,
+          "314": 1.6961
+        },
+        "d8_dE_eV": {
+          "297": 2.1149,
+          "313": 2.984,
+          "299": 3.6571,
+          "314": 0.9823
+        },
+        "d9_qet_297_314_ratio": 0.228,
+        "d8_qet_297_314_ratio": 0.011,
+        "d9_d8_contrast": 21.06
+      }
+    },
+    {
+      "name": "HHCH (C22H34O2, MW 330)",
+      "peaks": [
+        260,
+        287,
+        207,
+        288,
+        245,
+        247
+      ],
+      "new_truth_rank": 1,
+      "candidates": [
+        {
+          "orig_rank": 1,
+          "is_truth": true,
+          "ik": "OKXUDFJPZMVBEH",
+          "fwd_score": 0.808,
+          "qet_cos": 0.7692,
+          "combined_score": 0.8695,
+          "best_dE_eV": {
+            "260": 1.5816,
+            "287": 4.1144,
+            "288": 1.8676,
+            "245": 5.6461
+          },
+          "best_type": {
+            "260": "OE",
+            "287": "EE",
+            "288": "OE",
+            "245": "EE"
+          },
+          "qet_probs": {
+            "260": 0.7584,
+            "287": 0.0,
+            "288": 0.2416,
+            "245": 0.0
+          }
+        },
+        {
+          "orig_rank": 2,
+          "is_truth": false,
+          "ik": "FRXGBBFRZDQJPE",
+          "fwd_score": 0.7723,
+          "qet_cos": 0.7045,
+          "combined_score": 0.8287,
+          "best_dE_eV": {
+            "260": 1.2243,
+            "287": 3.1614,
+            "288": 1.2675,
+            "245": 5.2603
+          },
+          "best_type": {
+            "260": "OE",
+            "287": "EE",
+            "288": "OE",
+            "245": "EE"
+          },
+          "qet_probs": {
+            "260": 0.543,
+            "287": 0.0002,
+            "288": 0.4568,
+            "245": 0.0
+          }
+        },
+        {
+          "orig_rank": 3,
+          "is_truth": false,
+          "ik": "COTMEZIXQGMVCN",
+          "fwd_score": 0.7575,
+          "qet_cos": 0.7666,
+          "combined_score": 0.8189,
+          "best_dE_eV": {
+            "260": 1.7155,
+            "287": 3.8583,
+            "288": 1.9513,
+            "245": 5.7605
+          },
+          "best_type": {
+            "260": "OE",
+            "287": "EE",
+            "288": "OE",
+            "245": "EE"
+          },
+          "qet_probs": {
+            "260": 0.7196,
+            "287": 0.0001,
+            "288": 0.2802,
+            "245": 0.0
+          }
+        },
+        {
+          "orig_rank": 4,
+          "is_truth": false,
+          "ik": "LQROZGZXFUAWIS",
+          "fwd_score": 0.7484,
+          "qet_cos": 0.7264,
+          "combined_score": 0.8065,
+          "best_dE_eV": {
+            "260": 1.8895,
+            "287": 3.4311,
+            "288": 1.9519
+          },
+          "best_type": {
+            "260": "OE",
+            "287": "EE",
+            "288": "OE"
+          },
+          "qet_probs": {
+            "260": 0.5614,
+            "287": 0.0012,
+            "288": 0.4374
+          }
+        },
+        {
+          "orig_rank": 5,
+          "is_truth": false,
+          "ik": "BTHQXURDPWNVJK",
+          "fwd_score": 0.7384,
+          "qet_cos": 0.7459,
+          "combined_score": 0.7981,
+          "best_dE_eV": {
+            "260": 1.4528,
+            "287": 3.9294,
+            "288": 1.5847,
+            "245": 5.5088
+          },
+          "best_type": {
+            "260": "OE",
+            "287": "EE",
+            "288": "OE",
+            "245": "EE"
+          },
+          "qet_probs": {
+            "260": 0.6289,
+            "287": 0.0,
+            "288": 0.3711,
+            "245": 0.0
+          }
+        }
+      ],
+      "d9_vs_d8": null
+    }
+  ],
+  "double_unseen_hard_misses_rescued": 1,
+  "double_unseen_hard_misses_evaluated": 7,
+  "miss_details": [
+    {
+      "query_idx": 55,
+      "orig_rank": 2,
+      "rescued_to_1": true,
+      "peaks": [
+        180,
+        137,
+        109,
+        152,
+        138,
+        153
+      ]
+    },
+    {
+      "query_idx": 66,
+      "orig_rank": 3,
+      "rescued_to_1": false,
+      "peaks": [
+        261,
+        211
+      ]
+    },
+    {
+      "query_idx": 89,
+      "orig_rank": 3,
+      "rescued_to_1": false,
+      "peaks": [
+        69,
+        70,
+        81,
+        82,
+        68
+      ]
+    },
+    {
+      "query_idx": 125,
+      "orig_rank": 2,
+      "rescued_to_1": false,
+      "peaks": [
+        248,
+        288,
+        249
+      ]
+    },
+    {
+      "query_idx": 146,
+      "orig_rank": 2,
+      "rescued_to_1": false,
+      "peaks": [
+        212,
+        296,
+        268
+      ]
+    },
+    {
+      "query_idx": 151,
+      "orig_rank": 3,
+      "rescued_to_1": false,
+      "peaks": [
+        191,
+        189,
+        217,
+        168,
+        166,
+        169
+      ]
+    },
+    {
+      "query_idx": 161,
+      "orig_rank": 4,
+      "rescued_to_1": false,
+      "peaks": [
+        225,
+        197,
+        199,
+        227
+      ]
+    }
+  ]
+}

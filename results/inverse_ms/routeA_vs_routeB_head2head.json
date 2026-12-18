@@ -1,0 +1,234 @@
+{
+  "elapsed_sec": 19.1,
+  "results": {
+    "delta9-THCO (C23H32O3, MW 356)": {
+      "orig_rank": 5,
+      "routeA_rank": 5,
+      "routeB_rank": 5,
+      "d9_vs_d8": {
+        "routeA_xTB_d9_297_314": 5.588,
+        "routeA_xTB_d8_297_314": 0.264,
+        "routeA_contrast": 21.13,
+        "routeB_GNN_d9_297_314": 1.198,
+        "routeB_GNN_d8_297_314": 1.493,
+        "routeB_contrast": 0.8
+      },
+      "candidates": [
+        {
+          "orig_rank": 1,
+          "is_truth": false,
+          "fwd_single": 0.7224,
+          "routeA_qet_cos": 0.9445,
+          "routeA_comb": 0.8358,
+          "routeA_probs": {
+            "297": 0.8984,
+            "313": 0.0021,
+            "299": 0.0003,
+            "314": 0.0991
+          },
+          "routeB_qet_cos": 0.7742,
+          "routeB_comb": 0.8154,
+          "routeB_probs": {
+            "297": 0.4783,
+            "313": 0.0583,
+            "299": 0.0069,
+            "314": 0.4566
+          }
+        },
+        {
+          "orig_rank": 2,
+          "is_truth": false,
+          "fwd_single": 0.718,
+          "routeA_qet_cos": 0.9449,
+          "routeA_comb": 0.8314,
+          "routeA_probs": {
+            "297": 0.7093,
+            "313": 0.0314,
+            "314": 0.2594
+          },
+          "routeB_qet_cos": 0.7702,
+          "routeB_comb": 0.8104,
+          "routeB_probs": {
+            "297": 0.4667,
+            "313": 0.0609,
+            "314": 0.4724
+          }
+        },
+        {
+          "orig_rank": 3,
+          "is_truth": false,
+          "fwd_single": 0.7159,
+          "routeA_qet_cos": 0.9532,
+          "routeA_comb": 0.8302,
+          "routeA_probs": {
+            "297": 0.8761,
+            "313": 0.0324,
+            "299": 0.0008,
+            "314": 0.0908
+          },
+          "routeB_qet_cos": 0.8275,
+          "routeB_comb": 0.8152,
+          "routeB_probs": {
+            "297": 0.5249,
+            "313": 0.0609,
+            "299": 0.0051,
+            "314": 0.4091
+          }
+        },
+        {
+          "orig_rank": 4,
+          "is_truth": false,
+          "fwd_single": 0.7068,
+          "routeA_qet_cos": 0.9774,
+          "routeA_comb": 0.8241,
+          "routeA_probs": {
+            "297": 0.7199,
+            "313": 0.0901,
+            "314": 0.19
+          },
+          "routeB_qet_cos": 0.7948,
+          "routeB_comb": 0.8022,
+          "routeB_probs": {
+            "297": 0.4951,
+            "313": 0.05,
+            "314": 0.4549
+          }
+        },
+        {
+          "orig_rank": 5,
+          "is_truth": true,
+          "fwd_single": 0.7047,
+          "routeA_qet_cos": 0.9432,
+          "routeA_comb": 0.8179,
+          "routeA_probs": {
+            "297": 0.8443,
+            "313": 0.0043,
+            "299": 0.0004,
+            "314": 0.1511
+          },
+          "routeB_qet_cos": 0.8102,
+          "routeB_comb": 0.8019,
+          "routeB_probs": {
+            "297": 0.5096,
+            "313": 0.0579,
+            "299": 0.0071,
+            "314": 0.4255
+          }
+        }
+      ]
+    },
+    "HHCH (C22H34O2, MW 330)": {
+      "orig_rank": 2,
+      "routeA_rank": 2,
+      "routeB_rank": 2,
+      "d9_vs_d8": null,
+      "candidates": [
+        {
+          "orig_rank": 1,
+          "is_truth": false,
+          "fwd_single": 0.7292,
+          "routeA_qet_cos": 0.7739,
+          "routeA_comb": 0.8221,
+          "routeA_probs": {
+            "260": 0.8275,
+            "287": 0.0107,
+            "288": 0.1617,
+            "245": 0.0
+          },
+          "routeB_qet_cos": 0.7487,
+          "routeB_comb": 0.8191,
+          "routeB_probs": {
+            "260": 0.5506,
+            "287": 0.0333,
+            "288": 0.4158,
+            "245": 0.0004
+          }
+        },
+        {
+          "orig_rank": 2,
+          "is_truth": true,
+          "fwd_single": 0.7144,
+          "routeA_qet_cos": 0.7698,
+          "routeA_comb": 0.8068,
+          "routeA_probs": {
+            "260": 0.7579,
+            "287": 0.0007,
+            "288": 0.2414,
+            "245": 0.0
+          },
+          "routeB_qet_cos": 0.7426,
+          "routeB_comb": 0.8035,
+          "routeB_probs": {
+            "260": 0.5425,
+            "287": 0.0321,
+            "288": 0.4252,
+            "245": 0.0003
+          }
+        },
+        {
+          "orig_rank": 3,
+          "is_truth": false,
+          "fwd_single": 0.7085,
+          "routeA_qet_cos": 0.7692,
+          "routeA_comb": 0.8008,
+          "routeA_probs": {
+            "260": 0.7173,
+            "287": 0.0033,
+            "288": 0.2793,
+            "245": 0.0
+          },
+          "routeB_qet_cos": 0.7403,
+          "routeB_comb": 0.7974,
+          "routeB_probs": {
+            "260": 0.5297,
+            "287": 0.0364,
+            "288": 0.4335,
+            "245": 0.0003
+          }
+        },
+        {
+          "orig_rank": 4,
+          "is_truth": false,
+          "fwd_single": 0.7059,
+          "routeA_qet_cos": 0.7093,
+          "routeA_comb": 0.791,
+          "routeA_probs": {
+            "260": 0.54,
+            "287": 0.0057,
+            "288": 0.4543,
+            "245": 0.0
+          },
+          "routeB_qet_cos": 0.745,
+          "routeB_comb": 0.7953,
+          "routeB_probs": {
+            "260": 0.5545,
+            "287": 0.0284,
+            "288": 0.4168,
+            "245": 0.0003
+          }
+        },
+        {
+          "orig_rank": 5,
+          "is_truth": false,
+          "fwd_single": 0.7042,
+          "routeA_qet_cos": 0.7702,
+          "routeA_comb": 0.7967,
+          "routeA_probs": {
+            "260": 0.7469,
+            "287": 0.0011,
+            "288": 0.2495,
+            "245": 0.0024
+          },
+          "routeB_qet_cos": 0.7457,
+          "routeB_comb": 0.7937,
+          "routeB_probs": {
+            "260": 0.5374,
+            "287": 0.037,
+            "288": 0.4251,
+            "245": 0.0004
+          }
+        }
+      ]
+    }
+  }
+}

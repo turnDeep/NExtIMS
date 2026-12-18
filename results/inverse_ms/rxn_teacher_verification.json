@@ -1,0 +1,18 @@
+{
+  "best_val_mae_ev": 0.444,
+  "n_reactions": 4478,
+  "elapsed_sec": 88.7,
+  "zero_shot_d9_vs_d8": {
+    "d9-THCO": {
+      "dE_314_OE_eV": 1.779,
+      "dE_297_EE_eV": 2.5339
+    },
+    "d8-THCO": {
+      "dE_314_OE_eV": 1.7929,
+      "dE_297_EE_eV": 2.4881
+    }
+  },
+  "offline_qet_d9_297_314": 1.198,
+  "offline_qet_d8_297_314": 1.521,
+  "offline_qet_contrast": 0.79
+}
