@@ -91,7 +91,7 @@ def _close_diradical_closed_shell(sub: Chem.RWMol, ends: List[int]) -> Optional[
                 return m.GetMol()
             except Exception:
                 pass
-        else:
+        elif b is None:
             # Try adding single bond (e1, e2) (ring closure)
             m = Chem.RWMol(sub)
             m.AddBond(e1, e2, Chem.BondType.SINGLE)
