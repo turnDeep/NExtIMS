@@ -1,0 +1,784 @@
+{
+  "n_molecules": 50,
+  "cv_folds": 5,
+  "v31_baseline": {
+    "mean_raw_cosine": 0.4362,
+    "median_raw_cosine": 0.4189,
+    "mean_weighted_cosine": 0.5252,
+    "median_weighted_cosine": 0.5506
+  },
+  "diffrrkm_oof": {
+    "mean_raw_cosine": 0.4732,
+    "median_raw_cosine": 0.4915,
+    "mean_weighted_cosine": 0.5607,
+    "median_weighted_cosine": 0.545,
+    "bp_hits": 13,
+    "m_plus_mae": 27.1,
+    "wins_vs_v31": 36,
+    "losses_vs_v31": 14
+  },
+  "by_class": {
+    "0_Real_Shimadzu": {
+      "v31_raw": 0.3935,
+      "oof_raw": 0.3961,
+      "v31_wcos": 0.4073,
+      "oof_wcos": 0.4937
+    },
+    "1_AliphAmine": {
+      "v31_raw": 0.393,
+      "oof_raw": 0.4065,
+      "v31_wcos": 0.5966,
+      "oof_wcos": 0.6191
+    },
+    "2_AromN_Het": {
+      "v31_raw": 0.3852,
+      "oof_raw": 0.3305,
+      "v31_wcos": 0.414,
+      "oof_wcos": 0.3876
+    },
+    "3_Ketone": {
+      "v31_raw": 0.4225,
+      "oof_raw": 0.4854,
+      "v31_wcos": 0.5329,
+      "oof_wcos": 0.6026
+    },
+    "4_Ester_Acid": {
+      "v31_raw": 0.4944,
+      "oof_raw": 0.5492,
+      "v31_wcos": 0.5247,
+      "oof_wcos": 0.5414
+    },
+    "5_Alcohol_Ether": {
+      "v31_raw": 0.4283,
+      "oof_raw": 0.5097,
+      "v31_wcos": 0.4681,
+      "oof_wcos": 0.53
+    },
+    "6_OrganoSulfur": {
+      "v31_raw": 0.4064,
+      "oof_raw": 0.4057,
+      "v31_wcos": 0.5078,
+      "oof_wcos": 0.5526
+    },
+    "7_Halogenated": {
+      "v31_raw": 0.4977,
+      "oof_raw": 0.5598,
+      "v31_wcos": 0.6634,
+      "oof_wcos": 0.678
+    },
+    "8_Hydrocarbon": {
+      "v31_raw": 0.4455,
+      "oof_raw": 0.596,
+      "v31_wcos": 0.539,
+      "oof_wcos": 0.6337
+    },
+    "9_Mixed_Other": {
+      "v31_raw": 0.4201,
+      "oof_raw": 0.3899,
+      "v31_wcos": 0.5188,
+      "oof_wcos": 0.5172
+    }
+  },
+  "learned_quantum_physics": {
+    "by_channel_type": {
+      "simple_1b": {
+        "mean_ev": -0.023,
+        "std_ev": 0.189,
+        "n": 394
+      },
+      "hshift_cross": {
+        "mean_ev": 0.447,
+        "std_ev": 0.21,
+        "n": 559
+      },
+      "hshift_intra": {
+        "mean_ev": 0.029,
+        "std_ev": 0.271,
+        "n": 178
+      },
+      "mclafferty": {
+        "mean_ev": -0.085,
+        "std_ev": 0.192,
+        "n": 155
+      },
+      "ring_2b": {
+        "mean_ev": 0.005,
+        "std_ev": 0.229,
+        "n": 77
+      }
+    },
+    "by_ion_size": {
+      "small_ion_le7": {
+        "mean_ev": 0.214,
+        "std_ev": 0.316,
+        "n": 63
+      },
+      "med_ion_8_18": {
+        "mean_ev": 0.136,
+        "std_ev": 0.331,
+        "n": 577
+      },
+      "large_ion_ge19": {
+        "mean_ev": 0.195,
+        "std_ev": 0.297,
+        "n": 723
+      }
+    }
+  },
+  "learned_universal_scalars_mean": {
+    "alpha": 0.0707,
+    "log10_ksurv": -3.2684,
+    "w_pes": 0.0701,
+    "e_atom": 0.1811,
+    "nu_tight": 0.2487
+  },
+  "heldout_d8_thco": {
+    "top8": [
+      [
+        43,
+        100.0
+      ],
+      [
+        42,
+        25.1
+      ],
+      [
+        356,
+        3.5
+      ],
+      [
+        29,
+        3.4
+      ],
+      [
+        44,
+        3.3
+      ],
+      [
+        285,
+        3.1
+      ],
+      [
+        57,
+        3.1
+      ],
+      [
+        299,
+        2.6
+      ]
+    ],
+    "key_peaks": {
+      "43": 100.0,
+      "231": 0.0,
+      "246": 0.0,
+      "258": 0.0,
+      "271": 0.0,
+      "297": 0.7,
+      "313": 0.2,
+      "314": 0.2,
+      "356": 3.5
+    }
+  },
+  "molecules": [
+    {
+      "id": "Real_d9_THCO",
+      "cls": "0_Real_Shimadzu",
+      "v31_raw": 0.4472,
+      "oof_raw": 0.388,
+      "v31_wcos": 0.3796,
+      "oof_wcos": 0.4985,
+      "m_plus_obs": 5.7,
+      "m_plus_pred": 78.1,
+      "obs_bp": 297,
+      "pred_bp": 42
+    },
+    {
+      "id": "Real_HHCH",
+      "cls": "0_Real_Shimadzu",
+      "v31_raw": 0.3399,
+      "oof_raw": 0.4042,
+      "v31_wcos": 0.4351,
+      "oof_wcos": 0.4888,
+      "m_plus_obs": 62.9,
+      "m_plus_pred": 100.0,
+      "obs_bp": 260,
+      "pred_bp": 330
+    },
+    {
+      "id": "Test62_C13H27N",
+      "cls": "1_AliphAmine",
+      "v31_raw": 0.3766,
+      "oof_raw": 0.3872,
+      "v31_wcos": 0.5359,
+      "oof_wcos": 0.5815,
+      "m_plus_obs": 1.3,
+      "m_plus_pred": 23.1,
+      "obs_bp": 140,
+      "pred_bp": 114
+    },
+    {
+      "id": "Test15_C8H15N",
+      "cls": "1_AliphAmine",
+      "v31_raw": 0.4094,
+      "oof_raw": 0.4258,
+      "v31_wcos": 0.6572,
+      "oof_wcos": 0.6567,
+      "m_plus_obs": 0.2,
+      "m_plus_pred": 2.3,
+      "obs_bp": 41,
+      "pred_bp": 43
+    },
+    {
+      "id": "Test36_C16H14N4",
+      "cls": "2_AromN_Het",
+      "v31_raw": 0.0308,
+      "oof_raw": 0.0412,
+      "v31_wcos": 0.1375,
+      "oof_wcos": 0.1812,
+      "m_plus_obs": 1.0,
+      "m_plus_pred": 4.5,
+      "obs_bp": 104,
+      "pred_bp": 117
+    },
+    {
+      "id": "Test110_C8H8N4",
+      "cls": "2_AromN_Het",
+      "v31_raw": 0.7359,
+      "oof_raw": 0.6498,
+      "v31_wcos": 0.6268,
+      "oof_wcos": 0.5409,
+      "m_plus_obs": 100.0,
+      "m_plus_pred": 100.0,
+      "obs_bp": 160,
+      "pred_bp": 160
+    },
+    {
+      "id": "Test191_C10H11N5",
+      "cls": "2_AromN_Het",
+      "v31_raw": 0.3889,
+      "oof_raw": 0.3005,
+      "v31_wcos": 0.4778,
+      "oof_wcos": 0.4406,
+      "m_plus_obs": 52.5,
+      "m_plus_pred": 100.0,
+      "obs_bp": 200,
+      "pred_bp": 201
+    },
+    {
+      "id": "Test12_C15H26O2",
+      "cls": "3_Ketone",
+      "v31_raw": 0.2723,
+      "oof_raw": 0.2822,
+      "v31_wcos": 0.4795,
+      "oof_wcos": 0.5211,
+      "m_plus_obs": 19.3,
+      "m_plus_pred": 44.7,
+      "obs_bp": 112,
+      "pred_bp": 28
+    },
+    {
+      "id": "Test47_C8H14O",
+      "cls": "3_Ketone",
+      "v31_raw": 0.1212,
+      "oof_raw": 0.1561,
+      "v31_wcos": 0.3472,
+      "oof_wcos": 0.4272,
+      "m_plus_obs": 17.7,
+      "m_plus_pred": 100.0,
+      "obs_bp": 56,
+      "pred_bp": 126
+    },
+    {
+      "id": "Test61_C9H16O",
+      "cls": "3_Ketone",
+      "v31_raw": 0.6363,
+      "oof_raw": 0.7011,
+      "v31_wcos": 0.7166,
+      "oof_wcos": 0.7591,
+      "m_plus_obs": 8.1,
+      "m_plus_pred": 18.2,
+      "obs_bp": 83,
+      "pred_bp": 57
+    },
+    {
+      "id": "Test133_C17H18O",
+      "cls": "3_Ketone",
+      "v31_raw": 0.7151,
+      "oof_raw": 0.8868,
+      "v31_wcos": 0.7604,
+      "oof_wcos": 0.8756,
+      "m_plus_obs": 44.1,
+      "m_plus_pred": 65.5,
+      "obs_bp": 223,
+      "pred_bp": 223
+    },
+    {
+      "id": "Test328_C12H22O",
+      "cls": "3_Ketone",
+      "v31_raw": 0.3676,
+      "oof_raw": 0.4007,
+      "v31_wcos": 0.3608,
+      "oof_wcos": 0.4298,
+      "m_plus_obs": 33.0,
+      "m_plus_pred": 2.3,
+      "obs_bp": 69,
+      "pred_bp": 43
+    },
+    {
+      "id": "Test9_C14H20O6",
+      "cls": "4_Ester_Acid",
+      "v31_raw": 0.8097,
+      "oof_raw": 0.6942,
+      "v31_wcos": 0.6874,
+      "oof_wcos": 0.5455,
+      "m_plus_obs": 0.0,
+      "m_plus_pred": 4.4,
+      "obs_bp": 71,
+      "pred_bp": 71
+    },
+    {
+      "id": "Test25_C9H10O3",
+      "cls": "4_Ester_Acid",
+      "v31_raw": 0.8685,
+      "oof_raw": 0.687,
+      "v31_wcos": 0.7331,
+      "oof_wcos": 0.7399,
+      "m_plus_obs": 100.0,
+      "m_plus_pred": 91.5,
+      "obs_bp": 166,
+      "pred_bp": 149
+    },
+    {
+      "id": "Test51_C13H20O3",
+      "cls": "4_Ester_Acid",
+      "v31_raw": 0.1384,
+      "oof_raw": 0.3651,
+      "v31_wcos": 0.2897,
+      "oof_wcos": 0.3726,
+      "m_plus_obs": 0.1,
+      "m_plus_pred": 5.6,
+      "obs_bp": 66,
+      "pred_bp": 181
+    },
+    {
+      "id": "Test70_C11H14O2",
+      "cls": "4_Ester_Acid",
+      "v31_raw": 0.3712,
+      "oof_raw": 0.6483,
+      "v31_wcos": 0.5702,
+      "oof_wcos": 0.6732,
+      "m_plus_obs": 20.9,
+      "m_plus_pred": 100.0,
+      "obs_bp": 163,
+      "pred_bp": 178
+    },
+    {
+      "id": "Test71_C16H20O4",
+      "cls": "4_Ester_Acid",
+      "v31_raw": 0.1503,
+      "oof_raw": 0.2376,
+      "v31_wcos": 0.3726,
+      "oof_wcos": 0.4523,
+      "m_plus_obs": 0.1,
+      "m_plus_pred": 6.5,
+      "obs_bp": 81,
+      "pred_bp": 29
+    },
+    {
+      "id": "Test91_C19H36O5",
+      "cls": "4_Ester_Acid",
+      "v31_raw": 0.628,
+      "oof_raw": 0.6629,
+      "v31_wcos": 0.4951,
+      "oof_wcos": 0.4652,
+      "m_plus_obs": 0.0,
+      "m_plus_pred": 2.8,
+      "obs_bp": 101,
+      "pred_bp": 101
+    },
+    {
+      "id": "Test192_C10H12O2",
+      "cls": "5_Alcohol_Ether",
+      "v31_raw": 0.748,
+      "oof_raw": 0.8076,
+      "v31_wcos": 0.6193,
+      "oof_wcos": 0.7005,
+      "m_plus_obs": 100.0,
+      "m_plus_pred": 100.0,
+      "obs_bp": 164,
+      "pred_bp": 164
+    },
+    {
+      "id": "Test50_C12H22O",
+      "cls": "5_Alcohol_Ether",
+      "v31_raw": 0.1378,
+      "oof_raw": 0.2186,
+      "v31_wcos": 0.4527,
+      "oof_wcos": 0.5428,
+      "m_plus_obs": 30.8,
+      "m_plus_pred": 17.1,
+      "obs_bp": 68,
+      "pred_bp": 31
+    },
+    {
+      "id": "Test213_C15H32O2",
+      "cls": "5_Alcohol_Ether",
+      "v31_raw": 0.162,
+      "oof_raw": 0.1547,
+      "v31_wcos": 0.0965,
+      "oof_wcos": 0.0757,
+      "m_plus_obs": 0.0,
+      "m_plus_pred": 2.5,
+      "obs_bp": 55,
+      "pred_bp": 31
+    },
+    {
+      "id": "Test270_C6H14O3",
+      "cls": "5_Alcohol_Ether",
+      "v31_raw": 0.4344,
+      "oof_raw": 0.7265,
+      "v31_wcos": 0.6401,
+      "oof_wcos": 0.7125,
+      "m_plus_obs": 0.0,
+      "m_plus_pred": 15.8,
+      "obs_bp": 59,
+      "pred_bp": 31
+    },
+    {
+      "id": "Test275_C16H16O3",
+      "cls": "5_Alcohol_Ether",
+      "v31_raw": 0.875,
+      "oof_raw": 0.927,
+      "v31_wcos": 0.5953,
+      "oof_wcos": 0.669,
+      "m_plus_obs": 3.6,
+      "m_plus_pred": 7.6,
+      "obs_bp": 105,
+      "pred_bp": 105
+    },
+    {
+      "id": "Test314_C11H14O",
+      "cls": "5_Alcohol_Ether",
+      "v31_raw": 0.2125,
+      "oof_raw": 0.2238,
+      "v31_wcos": 0.4047,
+      "oof_wcos": 0.4794,
+      "m_plus_obs": 7.6,
+      "m_plus_pred": 4.1,
+      "obs_bp": 94,
+      "pred_bp": 69
+    },
+    {
+      "id": "Test55_C9H9NO2S",
+      "cls": "6_OrganoSulfur",
+      "v31_raw": 0.757,
+      "oof_raw": 0.8397,
+      "v31_wcos": 0.6073,
+      "oof_wcos": 0.7085,
+      "m_plus_obs": 100.0,
+      "m_plus_pred": 100.0,
+      "obs_bp": 195,
+      "pred_bp": 195
+    },
+    {
+      "id": "Test56_C18H18N2O2S",
+      "cls": "6_OrganoSulfur",
+      "v31_raw": 0.0803,
+      "oof_raw": 0.1046,
+      "v31_wcos": 0.3444,
+      "oof_wcos": 0.3749,
+      "m_plus_obs": 22.0,
+      "m_plus_pred": 54.8,
+      "obs_bp": 183,
+      "pred_bp": 96
+    },
+    {
+      "id": "Test68_C17H22O2S",
+      "cls": "6_OrganoSulfur",
+      "v31_raw": 0.6004,
+      "oof_raw": 0.5147,
+      "v31_wcos": 0.5526,
+      "oof_wcos": 0.6075,
+      "m_plus_obs": 3.8,
+      "m_plus_pred": 21.3,
+      "obs_bp": 162,
+      "pred_bp": 111
+    },
+    {
+      "id": "Test75_C14H13ClF3N3O2S",
+      "cls": "6_OrganoSulfur",
+      "v31_raw": 0.1015,
+      "oof_raw": 0.2001,
+      "v31_wcos": 0.394,
+      "oof_wcos": 0.5166,
+      "m_plus_obs": 9.6,
+      "m_plus_pred": 84.8,
+      "obs_bp": 238,
+      "pred_bp": 168
+    },
+    {
+      "id": "Test101_C3H6N4S",
+      "cls": "6_OrganoSulfur",
+      "v31_raw": 0.4397,
+      "oof_raw": 0.1355,
+      "v31_wcos": 0.5589,
+      "oof_wcos": 0.4301,
+      "m_plus_obs": 100.0,
+      "m_plus_pred": 26.6,
+      "obs_bp": 130,
+      "pred_bp": 31
+    },
+    {
+      "id": "Test124_C14H22O2S",
+      "cls": "6_OrganoSulfur",
+      "v31_raw": 0.4596,
+      "oof_raw": 0.6396,
+      "v31_wcos": 0.5897,
+      "oof_wcos": 0.6781,
+      "m_plus_obs": 9.6,
+      "m_plus_pred": 94.1,
+      "obs_bp": 141,
+      "pred_bp": 141
+    },
+    {
+      "id": "Test2_C16H15ClF2N2O3",
+      "cls": "7_Halogenated",
+      "v31_raw": 0.7765,
+      "oof_raw": 0.6756,
+      "v31_wcos": 0.688,
+      "oof_wcos": 0.6278,
+      "m_plus_obs": 0.8,
+      "m_plus_pred": 5.2,
+      "obs_bp": 233,
+      "pred_bp": 44
+    },
+    {
+      "id": "Test17_C7H5Cl3",
+      "cls": "7_Halogenated",
+      "v31_raw": 0.5266,
+      "oof_raw": 0.5514,
+      "v31_wcos": 0.7421,
+      "oof_wcos": 0.7636,
+      "m_plus_obs": 18.6,
+      "m_plus_pred": 100.0,
+      "obs_bp": 159,
+      "pred_bp": 194
+    },
+    {
+      "id": "Test21_C7H11F3O2",
+      "cls": "7_Halogenated",
+      "v31_raw": 0.5834,
+      "oof_raw": 0.4991,
+      "v31_wcos": 0.6144,
+      "oof_wcos": 0.6176,
+      "m_plus_obs": 0.0,
+      "m_plus_pred": 28.2,
+      "obs_bp": 141,
+      "pred_bp": 29
+    },
+    {
+      "id": "Test23_C18H26FNO3",
+      "cls": "7_Halogenated",
+      "v31_raw": 0.2969,
+      "oof_raw": 0.3635,
+      "v31_wcos": 0.5908,
+      "oof_wcos": 0.6286,
+      "m_plus_obs": 14.4,
+      "m_plus_pred": 11.0,
+      "obs_bp": 43,
+      "pred_bp": 110
+    },
+    {
+      "id": "Test41_C15H12Cl2O2",
+      "cls": "7_Halogenated",
+      "v31_raw": 0.2936,
+      "oof_raw": 0.5074,
+      "v31_wcos": 0.6347,
+      "oof_wcos": 0.6607,
+      "m_plus_obs": 12.5,
+      "m_plus_pred": 14.6,
+      "obs_bp": 125,
+      "pred_bp": 45
+    },
+    {
+      "id": "Test54_C13H18FNO",
+      "cls": "7_Halogenated",
+      "v31_raw": 0.509,
+      "oof_raw": 0.7621,
+      "v31_wcos": 0.7105,
+      "oof_wcos": 0.7698,
+      "m_plus_obs": 12.1,
+      "m_plus_pred": 52.3,
+      "obs_bp": 123,
+      "pred_bp": 123
+    },
+    {
+      "id": "Test77_C20H16",
+      "cls": "8_Hydrocarbon",
+      "v31_raw": 0.8561,
+      "oof_raw": 0.9265,
+      "v31_wcos": 0.7467,
+      "oof_wcos": 0.7707,
+      "m_plus_obs": 76.4,
+      "m_plus_pred": 47.4,
+      "obs_bp": 241,
+      "pred_bp": 241
+    },
+    {
+      "id": "Test89_C9H16",
+      "cls": "8_Hydrocarbon",
+      "v31_raw": 0.2711,
+      "oof_raw": 0.6097,
+      "v31_wcos": 0.4844,
+      "oof_wcos": 0.6388,
+      "m_plus_obs": 0.0,
+      "m_plus_pred": 21.1,
+      "obs_bp": 41,
+      "pred_bp": 83
+    },
+    {
+      "id": "Test119_C11H22",
+      "cls": "8_Hydrocarbon",
+      "v31_raw": 0.1492,
+      "oof_raw": 0.2363,
+      "v31_wcos": 0.3838,
+      "oof_wcos": 0.4591,
+      "m_plus_obs": 10.6,
+      "m_plus_pred": 93.3,
+      "obs_bp": 55,
+      "pred_bp": 29
+    },
+    {
+      "id": "Test296_C12H18",
+      "cls": "8_Hydrocarbon",
+      "v31_raw": 0.4988,
+      "oof_raw": 0.708,
+      "v31_wcos": 0.7333,
+      "oof_wcos": 0.8189,
+      "m_plus_obs": 36.1,
+      "m_plus_pred": 51.9,
+      "obs_bp": 57,
+      "pred_bp": 71
+    },
+    {
+      "id": "Test372_C9H16",
+      "cls": "8_Hydrocarbon",
+      "v31_raw": 0.4525,
+      "oof_raw": 0.4997,
+      "v31_wcos": 0.3468,
+      "oof_wcos": 0.4812,
+      "m_plus_obs": 0.0,
+      "m_plus_pred": 14.7,
+      "obs_bp": 41,
+      "pred_bp": 41
+    },
+    {
+      "id": "Test6_C18H24N2O2",
+      "cls": "9_Mixed_Other",
+      "v31_raw": 0.3907,
+      "oof_raw": 0.4839,
+      "v31_wcos": 0.5486,
+      "oof_wcos": 0.6611,
+      "m_plus_obs": 91.3,
+      "m_plus_pred": 28.9,
+      "obs_bp": 135,
+      "pred_bp": 137
+    },
+    {
+      "id": "Test16_C8H7N7O4",
+      "cls": "9_Mixed_Other",
+      "v31_raw": 0.3252,
+      "oof_raw": 0.1528,
+      "v31_wcos": 0.4854,
+      "oof_wcos": 0.4333,
+      "m_plus_obs": 63.3,
+      "m_plus_pred": 20.1,
+      "obs_bp": 207,
+      "pred_bp": 43
+    },
+    {
+      "id": "Test27_C18H18N2O3",
+      "cls": "9_Mixed_Other",
+      "v31_raw": 0.0372,
+      "oof_raw": 0.1002,
+      "v31_wcos": 0.3266,
+      "oof_wcos": 0.4251,
+      "m_plus_obs": 2.7,
+      "m_plus_pred": 1.5,
+      "obs_bp": 236,
+      "pred_bp": 74
+    },
+    {
+      "id": "Test32_C11H18N2O3",
+      "cls": "9_Mixed_Other",
+      "v31_raw": 0.1045,
+      "oof_raw": 0.2033,
+      "v31_wcos": 0.3985,
+      "oof_wcos": 0.473,
+      "m_plus_obs": 0.1,
+      "m_plus_pred": 6.6,
+      "obs_bp": 141,
+      "pred_bp": 43
+    },
+    {
+      "id": "Test33_C10H14N6O3",
+      "cls": "9_Mixed_Other",
+      "v31_raw": 0.0213,
+      "oof_raw": 0.0535,
+      "v31_wcos": 0.1524,
+      "oof_wcos": 0.2233,
+      "m_plus_obs": 1.0,
+      "m_plus_pred": 94.1,
+      "obs_bp": 136,
+      "pred_bp": 31
+    },
+    {
+      "id": "Test34_C17H33NO4",
+      "cls": "9_Mixed_Other",
+      "v31_raw": 0.8091,
+      "oof_raw": 0.3272,
+      "v31_wcos": 0.82,
+      "oof_wcos": 0.5445,
+      "m_plus_obs": 0.0,
+      "m_plus_pred": 1.1,
+      "obs_bp": 172,
+      "pred_bp": 57
+    },
+    {
+      "id": "Test44_C21H29NO2",
+      "cls": "9_Mixed_Other",
+      "v31_raw": 0.7058,
+      "oof_raw": 0.5092,
+      "v31_wcos": 0.5183,
+      "oof_wcos": 0.4646,
+      "m_plus_obs": 0.3,
+      "m_plus_pred": 37.6,
+      "obs_bp": 95,
+      "pred_bp": 229
+    },
+    {
+      "id": "Test57_C15H21NO4",
+      "cls": "9_Mixed_Other",
+      "v31_raw": 0.4283,
+      "oof_raw": 0.7209,
+      "v31_wcos": 0.5982,
+      "oof_wcos": 0.5992,
+      "m_plus_obs": 6.1,
+      "m_plus_pred": 3.4,
+      "obs_bp": 91,
+      "pred_bp": 91
+    },
+    {
+      "id": "Test58_C9H6ClNO",
+      "cls": "9_Mixed_Other",
+      "v31_raw": 0.9586,
+      "oof_raw": 0.9578,
+      "v31_wcos": 0.8212,
+      "oof_wcos": 0.8309,
+      "m_plus_obs": 100.0,
+      "m_plus_pred": 100.0,
+      "obs_bp": 179,
+      "pred_bp": 179
+    }
+  ]
+}
