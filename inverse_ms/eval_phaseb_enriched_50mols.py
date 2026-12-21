@@ -157,13 +157,15 @@ def enumerate_phaseb_channels(
             for w in f_set:
                 if w == end_idx or w not in h_neighbors or not (1.5 <= dm[end_idx, w] <= 3.1):
                     continue
-                if mol_h.GetAtomWithIdx(w).GetAtomicNum() != 6:
+                aw = mol_h.GetAtomWithIdx(w)
+                # Universal organic chemistry: hydride shifts come from sp3 C-H (allylic/benzylic/tertiary), NEVER aromatic sp2 C-H!
+                if aw.GetAtomicNum() != 6 or aw.GetHybridization() != Chem.rdchem.HybridizationType.SP3:
                     continue
                 for h_i in h_neighbors[w]:
                     d3 = float(np.linalg.norm(xyz_r[h_i] - xyz_r[end_idx]))
                     if d3 < best_d:
                         best_d, best_intra = d3, (h_i, end_idx)
-            if best_intra is not None and best_d < 3.6:
+            if best_intra is not None and best_d < 5.2:
                 _add("hshift_intra", "hshift_intra", True, fa, fb, _make_collision_free_product(xyz_r, fa, fb, dir_uv, h_transfers=[best_intra]), [best_intra])
 
     # 2. Universal 6- & 7-Membered McLafferty
@@ -249,7 +251,7 @@ def enumerate_phaseb_channels(
                              _make_collision_free_product(xyz_r, fa, fb, c_dir, h_transfers=[(h_i, acc)]), [(h_i, acc)])
 
     # Stratified round-robin quota selection so NO mechanism (ring_2b, ring_2b_H, hshift_intra) is EVER starved!
-    quotas = {"simple_1b": 10, "hshift_intra": 6, "mclafferty": 6, "ring_2b": 6, "ring_2b_H": 6, "hshift_cross": 6}
+    quotas = {"simple_1b": 10, "hshift_intra": 8, "mclafferty": 6, "ring_2b": 6, "ring_2b_H": 6, "hshift_cross": 6}
     selected = []
     leftovers = []
     for mech in ("simple_1b", "hshift_intra", "mclafferty", "ring_2b", "ring_2b_H", "hshift_cross"):
@@ -404,11 +406,13 @@ def score_node_phaseb(
         e_p_aim = model({"coord": xp_all, "numbers": nums_m, "charge": ch_m, "mult": mu_m})["energy"].detach().cpu().numpy()
 
     # Parallel 6-core GFN2-xTB single-points on GPU-relaxed fragments
+    # CRITICAL FIX: include h_trans in cache key so hshift_intra (H moved!) NEVER collides with simple_1b!
     xtb_tasks = {("PARENT", 1): (("PARENT", 1), syms, xr_np, 1)}
     for ci, c in enumerate(channels):
         xp_i = xp_rel_np[ci]
+        ht_key = tuple(c.get("h_trans", []))
         for f_idxs in (c["frag_a"], c["frag_b"]):
-            fk = tuple(f_idxs)
+            fk = (tuple(f_idxs), ht_key)
             if (fk, 0) not in xtb_tasks:
                 fsyms = [syms[i] for i in f_idxs]
                 fxyz = xp_i[f_idxs]
@@ -422,7 +426,8 @@ def score_node_phaseb(
 
     ediss_list, pa_list = [], []
     for c in channels:
-        ka, kb = tuple(c["frag_a"]), tuple(c["frag_b"])
+        ht_key = tuple(c.get("h_trans", []))
+        ka, kb = (tuple(c["frag_a"]), ht_key), (tuple(c["frag_b"]), ht_key)
         ea1, ea0 = xtb_e.get((ka, 1), 1e9), xtb_e.get((ka, 0), 1e9)
         eb1, eb0 = xtb_e.get((kb, 1), 1e9), xtb_e.get((kb, 0), 1e9)
         e_ab1, e_ab2 = ea1 + eb0, ea0 + eb1
