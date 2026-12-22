@@ -86,16 +86,30 @@ def _make_collision_free_product(
     move_b = set(frag_b)
     if h_transfers:
         for h_idx, dst_idx in h_transfers:
-            vec = xp[h_idx] - xp[dst_idx]
-            nrm = float(np.linalg.norm(vec))
-            if nrm < 1e-4:
-                vec = np.array([1.0, 0.0, 0.0], dtype=np.float32)
-                nrm = 1.0
-            xp[h_idx] = xp[dst_idx] + (1.09 / nrm) * vec
             if dst_idx in move_b:
                 move_b.add(h_idx)
+                same_frag = [i for i in move_b if i != h_idx and i != dst_idx]
             else:
                 move_b.discard(h_idx)
+                same_frag = [i for i in range(len(xyz_r)) if i not in move_b and i != h_idx and i != dst_idx]
+            vec = xp[h_idx] - xp[dst_idx]
+            nrm = float(np.linalg.norm(vec))
+            v_hat = (vec / nrm) if nrm > 1e-4 else np.array([1.0, 0.0, 0.0], dtype=np.float32)
+            # Choose collision-free 1.09 A placement around dst_idx (prevents H colliding with intervening ring atoms!)
+            if same_frag:
+                other_xyz = xp[same_frag]
+                best_h_pos = xp[dst_idx] + 1.09 * v_hat
+                best_h_d = float(np.linalg.norm(other_xyz - best_h_pos[None, :], axis=-1).min())
+                if best_h_d < 1.35:
+                    for d in _UNIT_DIRS:
+                        cand_pos = xp[dst_idx] + 1.09 * d
+                        md = float(np.linalg.norm(other_xyz - cand_pos[None, :], axis=-1).min())
+                        if md > best_h_d:
+                            best_h_d = md
+                            best_h_pos = cand_pos
+                xp[h_idx] = best_h_pos
+            else:
+                xp[h_idx] = xp[dst_idx] + 1.09 * v_hat
 
     idx_b = sorted(move_b)
     idx_a = [i for i in range(len(xyz_r)) if i not in move_b]

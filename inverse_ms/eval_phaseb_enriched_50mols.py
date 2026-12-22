@@ -80,7 +80,7 @@ def enumerate_phaseb_channels(
     by_mech: Dict[str, List[dict]] = defaultdict(list)
     seen_sig = set()
 
-    def _add(mech: str, ctype_map_key: str, is_tight: bool, fa: List[int], fb: List[int], xp: np.ndarray, h_trans=None):
+    def _add(mech: str, ctype_map_key: str, is_tight: bool, fa: List[int], fb: List[int], xp: np.ndarray, h_trans=None, prio: float = None):
         ma, cnta = _frag_mass_counts(syms, fa)
         mb, cntb = _frag_mass_counts(syms, fb)
         if min(ma, mb) < 15:
@@ -102,6 +102,7 @@ def enumerate_phaseb_channels(
             "cnt_b": cntb,
             "xp": xp,
             "h_trans": h_trans or [],
+            "prio": float(abs(ma - mb)) if prio is None else float(prio),
         })
 
     def _split(bond_pairs: List[Tuple[int, int]]):
@@ -152,8 +153,9 @@ def enumerate_phaseb_channels(
                 fb2 = [x for x in fb if x != h_i] + ([h_i] if acc in fb_set else [])
                 _add("hshift_cross", "hshift_cross", True, fa2, fb2, _make_collision_free_product(xyz_r, fa, fb, dir_uv, h_transfers=[(h_i, acc)]), [(h_i, acc)])
 
+        is_het_cut = (mol_h.GetAtomWithIdx(u).GetAtomicNum() in (7, 8, 16) or mol_h.GetAtomWithIdx(v).GetAtomicNum() in (7, 8, 16))
         for end_idx, f_set in ((u, fa_set), (v, fb_set)):
-            best_intra, best_d = None, 99.0
+            best_intra, best_d, best_activated = None, 99.0, False
             for w in f_set:
                 if w == end_idx or w not in h_neighbors or not (1.5 <= dm[end_idx, w] <= 3.1):
                     continue
@@ -161,12 +163,23 @@ def enumerate_phaseb_channels(
                 # Universal organic chemistry: hydride shifts come from sp3 C-H (allylic/benzylic/tertiary), NEVER aromatic sp2 C-H!
                 if aw.GetAtomicNum() != 6 or aw.GetHybridization() != Chem.rdchem.HybridizationType.SP3:
                     continue
+                # Check if donor sp3 carbon is allylic/benzylic/hetero-adjacent/tertiary (universal hydride-donor activation)
+                n_heavy = sum(1 for nb in aw.GetNeighbors() if nb.GetAtomicNum() > 1)
+                is_act = (n_heavy >= 3) or any(
+                    nb.GetIsAromatic() or nb.GetAtomicNum() in (7, 8, 16)
+                    or any(b2.GetBondType() in (Chem.BondType.DOUBLE, Chem.BondType.TRIPLE) for b2 in nb.GetBonds())
+                    for nb in aw.GetNeighbors() if nb.GetAtomicNum() > 1
+                )
                 for h_i in h_neighbors[w]:
                     d3 = float(np.linalg.norm(xyz_r[h_i] - xyz_r[end_idx]))
-                    if d3 < best_d:
-                        best_d, best_intra = d3, (h_i, end_idx)
+                    # Prefer activated sp3 C-H donors slightly over unactivated methyl/methylene
+                    eff_d = d3 - (0.6 if is_act else 0.0)
+                    if eff_d < best_d:
+                        best_d, best_intra, best_activated = eff_d, (h_i, end_idx), is_act
             if best_intra is not None and best_d < 5.2:
-                _add("hshift_intra", "hshift_intra", True, fa, fb, _make_collision_free_product(xyz_r, fa, fb, dir_uv, h_transfers=[best_intra]), [best_intra])
+                # Universal priority: heteroatom cleavage + activated allylic/benzylic/tertiary sp3 H-donor first (not mass symmetry!)
+                h_prio = (0.0 if is_het_cut else 100.0) + (0.0 if best_activated else 50.0) + max(0.0, best_d) * 5.0
+                _add("hshift_intra", "hshift_intra", True, fa, fb, _make_collision_free_product(xyz_r, fa, fb, dir_uv, h_transfers=[best_intra]), [best_intra], prio=h_prio)
 
     # 2. Universal 6- & 7-Membered McLafferty
     for b in mol_h.GetBonds():
@@ -251,11 +264,11 @@ def enumerate_phaseb_channels(
                              _make_collision_free_product(xyz_r, fa, fb, c_dir, h_transfers=[(h_i, acc)]), [(h_i, acc)])
 
     # Stratified round-robin quota selection so NO mechanism (ring_2b, ring_2b_H, hshift_intra) is EVER starved!
-    quotas = {"simple_1b": 10, "hshift_intra": 8, "mclafferty": 6, "ring_2b": 6, "ring_2b_H": 6, "hshift_cross": 6}
+    quotas = {"simple_1b": 10, "hshift_intra": 10, "mclafferty": 6, "ring_2b": 6, "ring_2b_H": 6, "hshift_cross": 6}
     selected = []
     leftovers = []
     for mech in ("simple_1b", "hshift_intra", "mclafferty", "ring_2b", "ring_2b_H", "hshift_cross"):
-        lst = sorted(by_mech.get(mech, []), key=lambda c: abs(c["mass_a"] - c["mass_b"]))
+        lst = sorted(by_mech.get(mech, []), key=lambda c: c["prio"])
         q = quotas[mech]
         selected.extend(lst[:q])
         leftovers.extend(lst[q:])
@@ -439,13 +452,35 @@ def score_node_phaseb(
 
     # Batched GPU-NEB reverse barrier for tight channels (skip md_2frag since MD already crossed the barrier!)
     d_rev_list = [0.0] * M
-    tight_idxs = [i for i, c in enumerate(channels) if c["is_tight"] and c.get("mech") != "md_2frag" and -1.0 <= ediss_list[i] <= 7.5]
+    tight_idxs = [i for i, c in enumerate(channels) if c["is_tight"] and c.get("mech") != "md_2frag" and -3.0 <= ediss_list[i] <= 7.5]
     if tight_idxs:
         Mt = len(tight_idxs)
         xp_t = xp_all[tight_idxs]
         K = 4
         ts_fracs = torch.linspace(1.0 / (K + 1), K / (K + 1), K, device=device)[None, :, None, None]
         imgs = (1.0 - ts_fracs) * xr[:, None, :, :].expand(Mt, K, N, 3) + ts_fracs * xp_t[:, None, :, :]
+        # Universal collision-free arch initialization for migrating H atoms:
+        # prevents linear-interpolation NEB from pushing a transferring H through an intervening ring atom!
+        with torch.no_grad():
+            for li, gi in enumerate(tight_idxs):
+                ht = channels[gi].get("h_trans", [])
+                if not ht:
+                    continue
+                for h_idx, _ in ht:
+                    for ki in range(K):
+                        p_h = imgs[li, ki, h_idx]
+                        diffs = imgs[li, ki] - p_h[None, :]
+                        dists = diffs.norm(dim=-1)
+                        dists[h_idx] = 99.0
+                        min_d, min_j = dists.min(dim=0)
+                        if float(min_d.item()) < 1.15:
+                            # Push H outward along local steric-free normal away from the colliding atom
+                            away = p_h - imgs[li, ki, int(min_j.item())]
+                            an = float(away.norm().item())
+                            if an < 1e-3:
+                                away = torch.tensor([0.0, 0.0, 1.0], device=device)
+                                an = 1.0
+                            imgs[li, ki, h_idx] = imgs[li, ki, int(min_j.item())] + (1.35 / an) * away
         chunk_m = max(1, 80 // K)
         for s0 in range(0, Mt, chunk_m):
             s1 = min(Mt, s0 + chunk_m)
@@ -484,7 +519,7 @@ def score_node_phaseb(
     results = []
     for i, c in enumerate(channels):
         ed = ediss_list[i]
-        if ed < -1.5 or ed > 8.5:
+        if ed < -3.0 or ed > 8.5:
             continue
         ea = max(0.15, ed + d_rev_list[i])
         ct_oh = [0.0] * len(CTYPES)
@@ -549,7 +584,7 @@ def build_phaseb_dag(model, smi: str, device, pool, max_depth: int = 4, max_expa
         nodes[pick_nid]["expanded"] = True
         p_mol, p_xyz, p_nums, p_syms = node_geom[pick_nid]
         p_depth = nodes[pick_nid]["depth"]
-        mc = 36 if p_depth == 0 else 18
+        mc = 44 if p_depth == 0 else 18
         scored = score_node_phaseb(model, p_mol, p_xyz, p_nums, p_syms, device, pool, depth=p_depth, max_chans=mc, use_md=(use_md and p_depth == 0))
 
         edges[pick_nid] = []
