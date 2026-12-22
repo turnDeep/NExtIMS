@@ -259,6 +259,7 @@ def main():
     ap.add_argument("--out-json", default=r"D:\NExtIMS_scale\exp_qet_xtb\unified_diffrrkm_v61_bep_report.json")
     ap.add_argument("--epochs", type=int, default=30)
     ap.add_argument("--max-dea", type=float, default=0.75)
+    ap.add_argument("--skip-refresh", action="store_true")
     args = ap.parse_args()
 
     t_all = time.time()
@@ -273,18 +274,19 @@ def main():
     with open(args.emb_cache, "rb") as f:
         emb_db = pickle.load(f)
 
-    # Refresh ONLY Real_d9_THCO and Ref_d8_THCO with the fixed collision-free H-placement enumerator (~55s)
-    print("=== [Step 1: Refreshing d9-THCO & d8-THCO DAGs with Collision-Free H-Transfer Enumerator] ===", flush=True)
-    m0 = load_aimnet2_ensemble(Path(args.cache_dir), device)[0]
-    with ProcessPoolExecutor(max_workers=6) as pool:
-        for mid in ("Real_d9_THCO", "Ref_d8_THCO"):
-            old = bench_db[mid]
-            dag = build_phaseb_dag(m0, old["smi"], device, pool, max_depth=4, max_expansions=6, use_md=False)
-            dag["id"], dag["split"], dag["cls"], dag["obs"] = old["id"], old["split"], old["cls"], old["obs"]
-            masks, _, _ = recover_masks_for_dag(dag)
-            dag["edge_masks"] = masks
-            bench_db[mid] = dag
-            print(f"  Refreshed {mid:14s} | nodes={len(dag['nodes']):2d} | {dag['elapsed_sec']}s", flush=True)
+    # Refresh ONLY Real_d9_THCO and Ref_d8_THCO unless already patched (--skip-refresh)
+    if not args.skip_refresh:
+        print("=== [Step 1: Refreshing d9-THCO & d8-THCO DAGs with Collision-Free H-Transfer Enumerator] ===", flush=True)
+        m0 = load_aimnet2_ensemble(Path(args.cache_dir), device)[0]
+        with ProcessPoolExecutor(max_workers=6) as pool:
+            for mid in ("Real_d9_THCO", "Ref_d8_THCO"):
+                old = bench_db[mid]
+                dag = build_phaseb_dag(m0, old["smi"], device, pool, max_depth=4, max_expansions=6, use_md=False)
+                dag["id"], dag["split"], dag["cls"], dag["obs"] = old["id"], old["split"], old["cls"], old["obs"]
+                masks, _, _ = recover_masks_for_dag(dag)
+                dag["edge_masks"] = masks
+                bench_db[mid] = dag
+                print(f"  Refreshed {mid:14s} | nodes={len(dag['nodes']):2d} | {dag['elapsed_sec']}s", flush=True)
 
     E_grid_np = np.linspace(0.25, 16.0, 80).astype(np.float32)
     E_grid = torch.from_numpy(E_grid_np)
