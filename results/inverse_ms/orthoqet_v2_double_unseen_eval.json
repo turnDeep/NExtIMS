@@ -1,0 +1,33 @@
+{
+  "puregraph_rse_single": {
+    "hits": 150,
+    "exact_top1": 0.375,
+    "top3": 0.5425,
+    "real": [
+      {
+        "name": "delta9-THCO (C23H32O3, MW 356)",
+        "rank": 5
+      },
+      {
+        "name": "HHCH (C22H34O2, MW 330)",
+        "rank": 2
+      }
+    ]
+  },
+  "orthoqet_v2_zero_xtb": {
+    "hits": 150,
+    "exact_top1": 0.375,
+    "top3": 0.54,
+    "real": [
+      {
+        "name": "delta9-THCO (C23H32O3, MW 356)",
+        "rank": 5
+      },
+      {
+        "name": "HHCH (C22H34O2, MW 330)",
+        "rank": 2
+      }
+    ]
+  },
+  "wall_sec": 444.8
+}
