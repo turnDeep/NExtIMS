@@ -1,0 +1,41 @@
+{
+  "n_train_mols": 374,
+  "n_val_mols": 190,
+  "n_train_channels": 4562,
+  "n_val_channels": 2719,
+  "single_seed_r2s": [
+    0.6943,
+    0.7036,
+    0.6982
+  ],
+  "ensemble_val_r2": 0.718,
+  "ensemble_val_mae_eV": 0.4722,
+  "by_mech": {
+    "simple_1b": {
+      "n": 1129,
+      "r2": 0.6635,
+      "mae_eV": 0.4362
+    },
+    "hshift_intra": {
+      "n": 628,
+      "r2": 0.622,
+      "mae_eV": 0.4766
+    },
+    "mclafferty": {
+      "n": 644,
+      "r2": 0.8449,
+      "mae_eV": 0.4408
+    },
+    "ring_2b": {
+      "n": 163,
+      "r2": 0.5047,
+      "mae_eV": 0.6828
+    },
+    "ring_2b_H": {
+      "n": 155,
+      "r2": 0.3567,
+      "mae_eV": 0.6253
+    }
+  },
+  "wall_sec": 4904.5
+}
