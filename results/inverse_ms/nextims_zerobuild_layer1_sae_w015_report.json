@@ -1,0 +1,87 @@
+{
+  "config": "Exact SAE + species_w=0.15 + dim=192 + dropout=0.12 (2-seed ensemble)",
+  "n_val_species": 18828,
+  "n_val_rxns": 6056,
+  "single_seed_rxn_r2s": [
+    0.8406,
+    0.8432
+  ],
+  "unseen_species_r2": 0.9942,
+  "unseen_species_mae_eV": 0.4391,
+  "unseen_all_rxn_r2": 0.8495,
+  "unseen_all_rxn_mae_eV": 0.432,
+  "unseen_primary_r2": 0.8567,
+  "unseen_primary_mae_eV": 0.4419,
+  "unseen_secondary_r2": 0.7803,
+  "unseen_secondary_mae_eV": 0.4043,
+  "primary_by_mech": {
+    "simple_1b": {
+      "n": 1817,
+      "r2": 0.8831,
+      "mae_eV": 0.3929
+    },
+    "hshift_intra": {
+      "n": 1046,
+      "r2": 0.7479,
+      "mae_eV": 0.4337
+    },
+    "mclafferty": {
+      "n": 990,
+      "r2": 0.8941,
+      "mae_eV": 0.4217
+    },
+    "ring_2b": {
+      "n": 387,
+      "r2": 0.7313,
+      "mae_eV": 0.6426
+    },
+    "ring_2b_H": {
+      "n": 216,
+      "r2": 0.7254,
+      "mae_eV": 0.6266
+    }
+  },
+  "blind_thco_diag": {
+    "Real_d9_THCO": [
+      {
+        "mz": 297,
+        "mech": "hshift_intra",
+        "aimnet2_dft_eV": 0.166,
+        "species_net_eV": 0.797
+      },
+      {
+        "mz": 297,
+        "mech": "simple_1b",
+        "aimnet2_dft_eV": 3.489,
+        "species_net_eV": 3.769
+      },
+      {
+        "mz": 297,
+        "mech": "hshift_intra",
+        "aimnet2_dft_eV": 3.623,
+        "species_net_eV": 3.98
+      }
+    ],
+    "Ref_d8_THCO": [
+      {
+        "mz": 297,
+        "mech": "hshift_intra",
+        "aimnet2_dft_eV": 1.004,
+        "species_net_eV": 1.406
+      },
+      {
+        "mz": 297,
+        "mech": "simple_1b",
+        "aimnet2_dft_eV": 3.898,
+        "species_net_eV": 3.82
+      },
+      {
+        "mz": 297,
+        "mech": "hshift_intra",
+        "aimnet2_dft_eV": 4.032,
+        "species_net_eV": 4.031
+      }
+    ]
+  },
+  "eval_sec": 6.1
+}

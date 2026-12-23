@@ -691,11 +691,11 @@ def main():
         seed = 3000 + si * 29
         torch.manual_seed(seed); np.random.seed(seed)
         srng = np.random.default_rng(seed)
-        net = UniversalSpeciesThermoNet(in_node=24, in_edge=7, dim=224, n_layers=6, dropout=0.10).to(device)
+        net = UniversalSpeciesThermoNet(in_node=24, in_edge=7, dim=192, n_layers=6, dropout=0.12).to(device)
         if si == 0:
             print(f"  UniversalSpeciesThermoNet params: {sum(p.numel() for p in net.parameters())/1e6:.2f}M", flush=True)
-        opt = torch.optim.AdamW(net.parameters(), lr=9e-4, weight_decay=2.0e-3)
-        n_ep = max(args.epochs, 65)
+        opt = torch.optim.AdamW(net.parameters(), lr=1.0e-3, weight_decay=2.5e-3)
+        n_ep = 55
         sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=n_ep)
 
         def _predict_all_species(sp_list):
@@ -723,7 +723,7 @@ def main():
                 e_pred = net.forward_species_batch(sp_batch, device)
                 em, ea, eb = e_pred[:B], e_pred[B : 2 * B], e_pred[2 * B :]
                 de_pred = ea + eb - em
-                loss = F.smooth_l1_loss(de_pred, y_de, beta=0.20) + 0.50 * F.smooth_l1_loss(e_pred, y_sp, beta=0.30)
+                loss = F.smooth_l1_loss(de_pred, y_de, beta=0.20) + 0.15 * F.smooth_l1_loss(e_pred, y_sp, beta=0.30)
                 loss.backward()
                 torch.nn.utils.clip_grad_norm_(net.parameters(), 2.0)
                 opt.step()
