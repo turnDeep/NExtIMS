@@ -1,0 +1,82 @@
+{
+  "n_train_mols": 916,
+  "n_val_mols": 270,
+  "n_bench_mols": 49,
+  "n_train_channels": 15726,
+  "n_val_channels": 5008,
+  "train_r2": 0.874,
+  "val_r2": 0.7399,
+  "val_mae_eV": 0.5546,
+  "val_ei55_r2": 0.5433,
+  "val_ei55_mae_eV": 0.5154,
+  "by_mech": {
+    "simple_1b": {
+      "n": 1831,
+      "r2": 0.7063,
+      "mae_eV": 0.4867,
+      "ei55_r2": 0.5082
+    },
+    "hshift_intra": {
+      "n": 983,
+      "r2": 0.6798,
+      "mae_eV": 0.4923,
+      "ei55_r2": 0.5109
+    },
+    "mclafferty": {
+      "n": 1004,
+      "r2": 0.8735,
+      "mae_eV": 0.4134,
+      "ei55_r2": 0.8023
+    },
+    "ring_2b": {
+      "n": 576,
+      "r2": 0.6246,
+      "mae_eV": 0.8288,
+      "ei55_r2": 0.3063
+    },
+    "ring_2b_H": {
+      "n": 614,
+      "r2": 0.5773,
+      "mae_eV": 0.8309,
+      "ei55_r2": -0.0748
+    }
+  },
+  "stage_stats": {
+    "bench51": {
+      "cached": 49,
+      "new": 0,
+      "conv_ch": 0,
+      "tot_ch": 2,
+      "conv_rate": 0.0
+    },
+    "val_w1": {
+      "cached": 255,
+      "new": 0,
+      "conv_ch": 0,
+      "tot_ch": 15,
+      "conv_rate": 0.0
+    },
+    "tr_w1": {
+      "cached": 338,
+      "new": 0,
+      "conv_ch": 0,
+      "tot_ch": 11,
+      "conv_rate": 0.0
+    },
+    "val_w2": {
+      "cached": 270,
+      "new": 15,
+      "conv_ch": 314,
+      "tot_ch": 360,
+      "conv_rate": 87.22
+    },
+    "tr_w2": {
+      "cached": 916,
+      "new": 578,
+      "conv_ch": 9737,
+      "tot_ch": 9876,
+      "conv_rate": 98.59
+    }
+  },
+  "wall_sec": 3990.2
+}
