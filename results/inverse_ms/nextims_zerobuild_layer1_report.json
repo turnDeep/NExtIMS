@@ -4,43 +4,43 @@
   "n_val_species": 18828,
   "n_val_rxns": 6056,
   "single_seed_rxn_r2s": [
-    0.8486,
-    0.8456,
-    0.8535
+    0.8344,
+    0.8416,
+    0.8458
   ],
-  "unseen_species_r2": -0.0129,
-  "unseen_species_mae_eV": 119.7884,
-  "unseen_all_rxn_r2": 0.8591,
-  "unseen_all_rxn_mae_eV": 0.417,
-  "unseen_primary_r2": 0.8642,
-  "unseen_primary_mae_eV": 0.4259,
-  "unseen_secondary_r2": 0.8006,
-  "unseen_secondary_mae_eV": 0.3922,
+  "unseen_species_r2": 0.9959,
+  "unseen_species_mae_eV": 0.3633,
+  "unseen_all_rxn_r2": 0.8505,
+  "unseen_all_rxn_mae_eV": 0.4328,
+  "unseen_primary_r2": 0.8579,
+  "unseen_primary_mae_eV": 0.441,
+  "unseen_secondary_r2": 0.7811,
+  "unseen_secondary_mae_eV": 0.4101,
   "primary_by_mech": {
     "simple_1b": {
       "n": 1817,
-      "r2": 0.8868,
-      "mae_eV": 0.3823
+      "r2": 0.8805,
+      "mae_eV": 0.3954
     },
     "hshift_intra": {
       "n": 1046,
-      "r2": 0.7666,
-      "mae_eV": 0.4162
+      "r2": 0.7512,
+      "mae_eV": 0.4343
     },
     "mclafferty": {
       "n": 990,
-      "r2": 0.9018,
-      "mae_eV": 0.407
+      "r2": 0.8947,
+      "mae_eV": 0.4244
     },
     "ring_2b": {
       "n": 387,
-      "r2": 0.7433,
-      "mae_eV": 0.6078
+      "r2": 0.7447,
+      "mae_eV": 0.6175
     },
     "ring_2b_H": {
       "n": 216,
-      "r2": 0.7356,
-      "mae_eV": 0.6002
+      "r2": 0.7298,
+      "mae_eV": 0.6166
     }
   },
   "blind_thco_diag": {
@@ -49,19 +49,19 @@
         "mz": 297,
         "mech": "hshift_intra",
         "aimnet2_dft_eV": 0.166,
-        "species_net_eV": 0.675
+        "species_net_eV": 0.891
       },
       {
         "mz": 297,
         "mech": "simple_1b",
         "aimnet2_dft_eV": 3.489,
-        "species_net_eV": 3.766
+        "species_net_eV": 3.834
       },
       {
         "mz": 297,
         "mech": "hshift_intra",
         "aimnet2_dft_eV": 3.623,
-        "species_net_eV": 3.988
+        "species_net_eV": 4.038
       }
     ],
     "Ref_d8_THCO": [
@@ -69,21 +69,21 @@
         "mz": 297,
         "mech": "hshift_intra",
         "aimnet2_dft_eV": 1.004,
-        "species_net_eV": 1.484
+        "species_net_eV": 1.604
       },
       {
         "mz": 297,
         "mech": "simple_1b",
         "aimnet2_dft_eV": 3.898,
-        "species_net_eV": 3.809
+        "species_net_eV": 3.886
       },
       {
         "mz": 297,
         "mech": "hshift_intra",
         "aimnet2_dft_eV": 4.032,
-        "species_net_eV": 4.032
+        "species_net_eV": 4.091
       }
     ]
   },
-  "wall_sec": 2203.3
+  "wall_sec": 1559.6
 }

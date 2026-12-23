@@ -80,6 +80,7 @@ HEAVY_Z_LIST = [5, 6, 7, 8, 9, 14, 15, 16, 17, 33, 34, 35, 53]  # 13 heavy eleme
 Z_TO_IDX = {z: i for i, z in enumerate(HEAVY_Z_LIST)}
 STD_VALENCE = {5: 3, 6: 4, 7: 3, 8: 2, 9: 1, 14: 4, 15: 3, 16: 2, 17: 1, 33: 3, 34: 2, 35: 1, 53: 1}
 ELEM_SYM_LIST = ["H", "B", "C", "N", "O", "F", "Si", "P", "S", "Cl", "As", "Se", "Br", "I"]
+ELEM_Z_LIST = [1, 5, 6, 7, 8, 9, 14, 15, 16, 17, 33, 34, 35, 53]
 ELEM_SYM_IDX = {s: i for i, s in enumerate(ELEM_SYM_LIST)}
 
 
@@ -593,11 +594,11 @@ class UniversalSpeciesThermoNet(nn.Module):
         return e_sum + e_glob
 
 
-def fit_atomic_baseline(sp_list: List[dict]) -> np.ndarray:
-    A = np.stack([s["sym_cnt"].astype(np.float64) for s in sp_list], axis=0)
-    y = np.array([s["e_total"] for s in sp_list], dtype=np.float64)
-    ref, _, _, _ = np.linalg.lstsq(A, y, rcond=None)
-    return ref.astype(np.float64)
+def extract_exact_sae_baseline(aimnet_ckpt: str) -> np.ndarray:
+    """Read exact float64 Self-Atomic Energy (SAE) table directly from AIMNet2-NSE checkpoint!"""
+    ck = torch.load(aimnet_ckpt, map_location="cpu", weights_only=False)
+    w = ck["state_dict"]["outputs.atomic_shift.shifts.weight"].detach().cpu().numpy().reshape(-1).astype(np.float64)
+    return np.array([w[z] for z in ELEM_Z_LIST], dtype=np.float64)
 
 
 def attach_binding_energies(sp_list: List[dict], ref: np.ndarray):
@@ -620,7 +621,7 @@ def main():
     ap.add_argument("--aimnet-ckpt", required=True)
     ap.add_argument("--extra-train-pkl", default="")
     ap.add_argument("--max-train-mols", type=int, default=1400)
-    ap.add_argument("--epochs", type=int, default=50)
+    ap.add_argument("--epochs", type=int, default=70)
     ap.add_argument("--n-seeds", type=int, default=3)
     args = ap.parse_args()
 
@@ -667,10 +668,11 @@ def main():
         if torch.cuda.is_available():
             torch.cuda.empty_cache()
 
-    ref = fit_atomic_baseline(tr_sp)
+    ref = extract_exact_sae_baseline(args.aimnet_ckpt)
     attach_binding_energies(tr_sp, ref)
     attach_binding_energies(va_sp, ref)
     attach_binding_energies(be_sp, ref)
+    print(f"  Exact AIMNet2-NSE SAE Baseline applied! Val e_bind range: [{min(s['e_bind'] for s in va_sp):.2f}, {max(s['e_bind'] for s in va_sp):.2f}] eV", flush=True)
 
     # Verify Hess's-Law identity to machine precision!
     max_hess_err = max(abs((tr_sp[r["ion"]]["e_bind"] + tr_sp[r["neut"]]["e_bind"] - tr_sp[r["parent"]]["e_bind"]) - r["de"]) for r in tr_rxn[:500])
@@ -689,11 +691,12 @@ def main():
         seed = 3000 + si * 29
         torch.manual_seed(seed); np.random.seed(seed)
         srng = np.random.default_rng(seed)
-        net = UniversalSpeciesThermoNet(in_node=24, in_edge=7, dim=192, n_layers=6, dropout=0.12).to(device)
+        net = UniversalSpeciesThermoNet(in_node=24, in_edge=7, dim=224, n_layers=6, dropout=0.10).to(device)
         if si == 0:
             print(f"  UniversalSpeciesThermoNet params: {sum(p.numel() for p in net.parameters())/1e6:.2f}M", flush=True)
-        opt = torch.optim.AdamW(net.parameters(), lr=1.0e-3, weight_decay=2.5e-3)
-        sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=args.epochs)
+        opt = torch.optim.AdamW(net.parameters(), lr=9e-4, weight_decay=2.0e-3)
+        n_ep = max(args.epochs, 65)
+        sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=n_ep)
 
         def _predict_all_species(sp_list):
             net.eval()
@@ -704,7 +707,7 @@ def main():
             return np.concatenate(out)
 
         best_mae, best_r2, best_sd = 99.0, -9.0, None
-        for ep in range(1, args.epochs + 1):
+        for ep in range(1, n_ep + 1):
             net.train()
             perm_r = srng.permutation(len(tr_rxn))
             ep_l = 0.0
@@ -720,14 +723,14 @@ def main():
                 e_pred = net.forward_species_batch(sp_batch, device)
                 em, ea, eb = e_pred[:B], e_pred[B : 2 * B], e_pred[2 * B :]
                 de_pred = ea + eb - em
-                loss = F.smooth_l1_loss(de_pred, y_de, beta=0.25) + 0.35 * F.smooth_l1_loss(e_pred, y_sp, beta=0.40)
+                loss = F.smooth_l1_loss(de_pred, y_de, beta=0.20) + 0.50 * F.smooth_l1_loss(e_pred, y_sp, beta=0.30)
                 loss.backward()
                 torch.nn.utils.clip_grad_norm_(net.parameters(), 2.0)
                 opt.step()
                 ep_l += float(loss.item()) * B
             sched.step()
 
-            if ep % 10 == 0 or ep == args.epochs:
+            if ep % 13 == 0 or ep == n_ep:
                 p_va_sp = _predict_all_species(va_sp)
                 p_va_rxn = np.array([p_va_sp[r["ion"]] + p_va_sp[r["neut"]] - p_va_sp[r["parent"]] for r in va_rxn], dtype=np.float32)
                 r2_sp = calc_r2(y_va_sp, p_va_sp)
@@ -738,7 +741,7 @@ def main():
                     best_mae, best_r2 = mae_rx, r2_rx
                     best_sd = {k: v.detach().cpu().clone() for k, v in net.state_dict().items()}
                     mark = "*"
-                print(f"  [Seed {si+1}/{args.n_seeds} Ep {ep:2d}/{args.epochs}] Trn={ep_l/len(tr_rxn):.4f} | Species R^2={r2_sp:.4f} | UnseenRxn MAE={mae_rx:.4f} eV R^2={r2_rx:.4f} {mark}", flush=True)
+                print(f"  [Seed {si+1}/{args.n_seeds} Ep {ep:2d}/{n_ep}] Trn={ep_l/len(tr_rxn):.4f} | Species R^2={r2_sp:.4f} | UnseenRxn MAE={mae_rx:.4f} eV R^2={r2_rx:.4f} {mark}", flush=True)
 
         net.load_state_dict({k: v.to(device) for k, v in best_sd.items()})
         torch.save({"state_dict": best_sd, "atomic_ref": ref}, odir / f"universal_species_thermonet_seed{si}.pt")
