@@ -1,0 +1,100 @@
+{
+  "n_train_samples": 17813,
+  "n_val_samples": 6397,
+  "v1_baseline_r2": 0.7528,
+  "runs": {
+    "v2_RawTarget": {
+      "train_tgt_r2": 0.8491,
+      "val_raw_r2": 0.7516,
+      "val_raw_mae": 0.5127,
+      "val_tgt_r2": 0.7516,
+      "val_tgt_mae": 0.5127,
+      "val_ei55_r2": 0.6027,
+      "val_ei55_mae": 0.457,
+      "by_mech": {
+        "simple_1b": {
+          "n": 2360,
+          "raw_r2": 0.7078,
+          "raw_mae": 0.4155,
+          "tgt_r2": 0.7078,
+          "ei55_r2": 0.5973
+        },
+        "hshift_intra": {
+          "n": 1344,
+          "raw_r2": 0.6598,
+          "raw_mae": 0.4291,
+          "tgt_r2": 0.6598,
+          "ei55_r2": 0.6156
+        },
+        "mclafferty": {
+          "n": 1215,
+          "raw_r2": 0.8846,
+          "raw_mae": 0.404,
+          "tgt_r2": 0.8846,
+          "ei55_r2": 0.8278
+        },
+        "ring_2b": {
+          "n": 688,
+          "raw_r2": 0.5745,
+          "raw_mae": 0.8333,
+          "tgt_r2": 0.5745,
+          "ei55_r2": 0.1977
+        },
+        "ring_2b_H": {
+          "n": 790,
+          "raw_r2": 0.5368,
+          "raw_mae": 0.8328,
+          "tgt_r2": 0.5368,
+          "ei55_r2": -0.5057
+        }
+      }
+    },
+    "v2_SoftCap55Target": {
+      "train_tgt_r2": 0.8593,
+      "val_raw_r2": 0.7464,
+      "val_raw_mae": 0.514,
+      "val_tgt_r2": 0.7501,
+      "val_tgt_mae": 0.4684,
+      "val_ei55_r2": 0.6105,
+      "val_ei55_mae": 0.4495,
+      "by_mech": {
+        "simple_1b": {
+          "n": 2360,
+          "raw_r2": 0.7217,
+          "raw_mae": 0.4046,
+          "tgt_r2": 0.7146,
+          "ei55_r2": 0.6148
+        },
+        "hshift_intra": {
+          "n": 1344,
+          "raw_r2": 0.6589,
+          "raw_mae": 0.4281,
+          "tgt_r2": 0.6619,
+          "ei55_r2": 0.6112
+        },
+        "mclafferty": {
+          "n": 1215,
+          "raw_r2": 0.8784,
+          "raw_mae": 0.3991,
+          "tgt_r2": 0.8853,
+          "ei55_r2": 0.8334
+        },
+        "ring_2b": {
+          "n": 688,
+          "raw_r2": 0.554,
+          "raw_mae": 0.8459,
+          "tgt_r2": 0.55,
+          "ei55_r2": 0.2221
+        },
+        "ring_2b_H": {
+          "n": 790,
+          "raw_r2": 0.513,
+          "raw_mae": 0.875,
+          "tgt_r2": 0.4473,
+          "ei55_r2": -0.5153
+        }
+      }
+    }
+  },
+  "wall_sec": 1426.7
+}
