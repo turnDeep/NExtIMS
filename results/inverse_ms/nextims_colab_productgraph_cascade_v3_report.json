@@ -1,0 +1,215 @@
+{
+  "n_train_mols": 962,
+  "n_extra_colab_mols": 362,
+  "n_val_channels": 6397,
+  "product_graph_thermo_net": {
+    "mae_eV": 0.506,
+    "r2": 0.7528,
+    "by_mech": {
+      "simple_1b": {
+        "n": 2360,
+        "mae_eV": 0.4085,
+        "r2": 0.7153
+      },
+      "hshift_intra": {
+        "n": 1344,
+        "mae_eV": 0.4134,
+        "r2": 0.6941
+      },
+      "mclafferty": {
+        "n": 1215,
+        "mae_eV": 0.3902,
+        "r2": 0.8849
+      },
+      "ring_2b": {
+        "n": 688,
+        "mae_eV": 0.8465,
+        "r2": 0.5511
+      },
+      "ring_2b_H": {
+        "n": 790,
+        "mae_eV": 0.8367,
+        "r2": 0.5345
+      }
+    }
+  },
+  "modes": {
+    "OrthoQET_v3_Cascade_ExactAdiabatic": {
+      "unseen300_oof_raw": 0.8033,
+      "unseen300_delta": 0.0006,
+      "blind50_mean_raw": 0.9197,
+      "blind50_median_raw": 0.9467,
+      "blind50_mean_wcos": 0.924,
+      "blind50_bp": 37,
+      "real_d9_thco": {
+        "id": "Real_d9_THCO",
+        "raw": 0.7264,
+        "wcos": 0.7444,
+        "p297": 51.1,
+        "p314": 51.7,
+        "p260": 5.4,
+        "top5": [
+          [
+            43,
+            100.0
+          ],
+          [
+            271,
+            66.7
+          ],
+          [
+            356,
+            56.7
+          ],
+          [
+            299,
+            54.2
+          ],
+          [
+            314,
+            51.7
+          ]
+        ]
+      },
+      "real_hhch": {
+        "id": "Real_HHCH",
+        "raw": 0.6781,
+        "wcos": 0.7343,
+        "p297": 1.1,
+        "p314": 0.3,
+        "p260": 31.3,
+        "top5": [
+          [
+            330,
+            100.0
+          ],
+          [
+            315,
+            64.5
+          ],
+          [
+            43,
+            44.1
+          ],
+          [
+            41,
+            34.8
+          ],
+          [
+            273,
+            32.7
+          ]
+        ]
+      },
+      "d9_297_314": 0.988,
+      "d8_297_314": 0.423,
+      "contrast": 2.34,
+      "params": {
+        "beta_surp": 0.0351,
+        "beta_rearr_gain": 0.7112,
+        "beta_rel": 0.4485,
+        "decay_strength": 0.0414,
+        "gamma_sec": 3.2791,
+        "sec_ref_eV": 2.4322,
+        "gamma_ee": 0.0584,
+        "flow_alpha": 0.0273,
+        "mech_scale": {
+          "simple_1b": 0.852,
+          "hshift_intra": 0.971,
+          "mclafferty": 1.173,
+          "ring_2b": 0.599,
+          "ring_2b_H": 0.887
+        }
+      }
+    },
+    "OrthoQET_v3_Cascade_ProductGraphZeroXTB": {
+      "unseen300_oof_raw": 0.8027,
+      "unseen300_delta": 0.0,
+      "blind50_mean_raw": 0.9185,
+      "blind50_median_raw": 0.9471,
+      "blind50_mean_wcos": 0.9235,
+      "blind50_bp": 38,
+      "real_d9_thco": {
+        "id": "Real_d9_THCO",
+        "raw": 0.6687,
+        "wcos": 0.7214,
+        "p297": 32.2,
+        "p314": 51.8,
+        "p260": 5.4,
+        "top5": [
+          [
+            43,
+            100.0
+          ],
+          [
+            271,
+            66.7
+          ],
+          [
+            356,
+            56.7
+          ],
+          [
+            299,
+            53.1
+          ],
+          [
+            314,
+            51.8
+          ]
+        ]
+      },
+      "real_hhch": {
+        "id": "Real_HHCH",
+        "raw": 0.6669,
+        "wcos": 0.73,
+        "p297": 1.1,
+        "p314": 0.3,
+        "p260": 26.8,
+        "top5": [
+          [
+            330,
+            100.0
+          ],
+          [
+            315,
+            64.6
+          ],
+          [
+            43,
+            44.1
+          ],
+          [
+            41,
+            34.8
+          ],
+          [
+            273,
+            32.8
+          ]
+        ]
+      },
+      "d9_297_314": 0.622,
+      "d8_297_314": 0.405,
+      "contrast": 1.54,
+      "params": {
+        "beta_surp": 0.0154,
+        "beta_rearr_gain": 0.1147,
+        "beta_rel": 0.6577,
+        "decay_strength": 0.0521,
+        "gamma_sec": 3.9551,
+        "sec_ref_eV": 2.4057,
+        "gamma_ee": 0.0507,
+        "flow_alpha": 0.0215,
+        "mech_scale": {
+          "simple_1b": 1.424,
+          "hshift_intra": 0.551,
+          "mclafferty": 0.734,
+          "ring_2b": 0.539,
+          "ring_2b_H": 0.739
+        }
+      }
+    }
+  },
+  "wall_sec": 642.7
+}
