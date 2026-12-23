@@ -1,0 +1,89 @@
+{
+  "n_train_species": 72856,
+  "n_train_rxns": 25955,
+  "n_val_species": 18828,
+  "n_val_rxns": 6056,
+  "single_seed_rxn_r2s": [
+    0.8486,
+    0.8456,
+    0.8535
+  ],
+  "unseen_species_r2": -0.0129,
+  "unseen_species_mae_eV": 119.7884,
+  "unseen_all_rxn_r2": 0.8591,
+  "unseen_all_rxn_mae_eV": 0.417,
+  "unseen_primary_r2": 0.8642,
+  "unseen_primary_mae_eV": 0.4259,
+  "unseen_secondary_r2": 0.8006,
+  "unseen_secondary_mae_eV": 0.3922,
+  "primary_by_mech": {
+    "simple_1b": {
+      "n": 1817,
+      "r2": 0.8868,
+      "mae_eV": 0.3823
+    },
+    "hshift_intra": {
+      "n": 1046,
+      "r2": 0.7666,
+      "mae_eV": 0.4162
+    },
+    "mclafferty": {
+      "n": 990,
+      "r2": 0.9018,
+      "mae_eV": 0.407
+    },
+    "ring_2b": {
+      "n": 387,
+      "r2": 0.7433,
+      "mae_eV": 0.6078
+    },
+    "ring_2b_H": {
+      "n": 216,
+      "r2": 0.7356,
+      "mae_eV": 0.6002
+    }
+  },
+  "blind_thco_diag": {
+    "Real_d9_THCO": [
+      {
+        "mz": 297,
+        "mech": "hshift_intra",
+        "aimnet2_dft_eV": 0.166,
+        "species_net_eV": 0.675
+      },
+      {
+        "mz": 297,
+        "mech": "simple_1b",
+        "aimnet2_dft_eV": 3.489,
+        "species_net_eV": 3.766
+      },
+      {
+        "mz": 297,
+        "mech": "hshift_intra",
+        "aimnet2_dft_eV": 3.623,
+        "species_net_eV": 3.988
+      }
+    ],
+    "Ref_d8_THCO": [
+      {
+        "mz": 297,
+        "mech": "hshift_intra",
+        "aimnet2_dft_eV": 1.004,
+        "species_net_eV": 1.484
+      },
+      {
+        "mz": 297,
+        "mech": "simple_1b",
+        "aimnet2_dft_eV": 3.898,
+        "species_net_eV": 3.809
+      },
+      {
+        "mz": 297,
+        "mech": "hshift_intra",
+        "aimnet2_dft_eV": 4.032,
+        "species_net_eV": 4.032
+      }
+    ]
+  },
+  "wall_sec": 2203.3
+}
