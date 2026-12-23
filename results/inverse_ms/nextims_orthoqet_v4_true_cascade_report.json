@@ -1,0 +1,310 @@
+{
+  "n_train_primary_mols": 962,
+  "n_sec_xtb_mols": 531,
+  "n_sec_xtb_channels_train": 5110,
+  "n_sec_xtb_channels_val": 1762,
+  "unified_multistep_thermo_net": {
+    "primary_mae_eV": 0.5253,
+    "primary_r2": 0.7389,
+    "primary_by_mech": {
+      "simple_1b": {
+        "n": 2360,
+        "mae_eV": 0.4397,
+        "r2": 0.6658
+      },
+      "hshift_intra": {
+        "n": 1344,
+        "mae_eV": 0.4464,
+        "r2": 0.6135
+      },
+      "mclafferty": {
+        "n": 1215,
+        "mae_eV": 0.4111,
+        "r2": 0.8788
+      },
+      "ring_2b": {
+        "n": 688,
+        "mae_eV": 0.845,
+        "r2": 0.5649
+      },
+      "ring_2b_H": {
+        "n": 790,
+        "mae_eV": 0.8124,
+        "r2": 0.5585
+      }
+    },
+    "secondary_val": {
+      "n_val_sec": 1762,
+      "mae_eV": 0.9214,
+      "r2": 0.3851
+    }
+  },
+  "mask_only_2d_baseline_r2": 0.7169,
+  "modes": {
+    "OrthoQET_v4_ExactAdiabatic_TrueCascade": {
+      "unseen300_oof_raw": 0.8029,
+      "unseen300_delta": 0.0002,
+      "blind50_mean_raw": 0.9197,
+      "blind50_median_raw": 0.9471,
+      "blind50_mean_wcos": 0.9241,
+      "blind50_bp": 37,
+      "real_d9_thco": {
+        "id": "Real_d9_THCO",
+        "raw": 0.724,
+        "wcos": 0.7442,
+        "p297": 51.1,
+        "p314": 51.8,
+        "p260": 5.4,
+        "top5": [
+          [
+            43,
+            100.0
+          ],
+          [
+            271,
+            66.7
+          ],
+          [
+            299,
+            57.5
+          ],
+          [
+            356,
+            56.7
+          ],
+          [
+            314,
+            51.8
+          ]
+        ]
+      },
+      "real_hhch": {
+        "id": "Real_HHCH",
+        "raw": 0.6729,
+        "wcos": 0.7324,
+        "p297": 1.1,
+        "p314": 0.3,
+        "p260": 29.3,
+        "top5": [
+          [
+            330,
+            100.0
+          ],
+          [
+            315,
+            64.7
+          ],
+          [
+            43,
+            44.1
+          ],
+          [
+            41,
+            34.8
+          ],
+          [
+            273,
+            32.9
+          ]
+        ]
+      },
+      "d9_297_314": 0.986,
+      "d8_297_314": 0.414,
+      "contrast": 2.38,
+      "params": {
+        "beta_surp": 0.0139,
+        "beta_rearr_gain": 0.7139,
+        "beta_rel": 0.4401,
+        "decay_strength": 0.0114,
+        "gamma_sec": 0.893,
+        "sec_ref_eV": 1.9172,
+        "gamma_ee": 0.2424,
+        "flow_alpha": 0.8666,
+        "mech_scale": {
+          "simple_1b": 1.03,
+          "hshift_intra": 1.11,
+          "mclafferty": 1.112,
+          "ring_2b": 0.55,
+          "ring_2b_H": 1.088
+        }
+      }
+    },
+    "OrthoQET_v4_UnifiedZeroXTB_Cascade": {
+      "unseen300_oof_raw": 0.8024,
+      "unseen300_delta": -0.0003,
+      "blind50_mean_raw": 0.9188,
+      "blind50_median_raw": 0.9474,
+      "blind50_mean_wcos": 0.9237,
+      "blind50_bp": 37,
+      "real_d9_thco": {
+        "id": "Real_d9_THCO",
+        "raw": 0.6676,
+        "wcos": 0.7211,
+        "p297": 32.6,
+        "p314": 52.0,
+        "p260": 5.4,
+        "top5": [
+          [
+            43,
+            100.0
+          ],
+          [
+            271,
+            66.7
+          ],
+          [
+            356,
+            56.7
+          ],
+          [
+            299,
+            56.4
+          ],
+          [
+            314,
+            52.0
+          ]
+        ]
+      },
+      "real_hhch": {
+        "id": "Real_HHCH",
+        "raw": 0.6663,
+        "wcos": 0.7299,
+        "p297": 1.1,
+        "p314": 0.3,
+        "p260": 26.7,
+        "top5": [
+          [
+            330,
+            100.0
+          ],
+          [
+            315,
+            64.8
+          ],
+          [
+            43,
+            44.1
+          ],
+          [
+            41,
+            34.8
+          ],
+          [
+            273,
+            33.0
+          ]
+        ]
+      },
+      "d9_297_314": 0.627,
+      "d8_297_314": 0.401,
+      "contrast": 1.56,
+      "params": {
+        "beta_surp": 0.0264,
+        "beta_rearr_gain": 0.1473,
+        "beta_rel": 0.3993,
+        "decay_strength": 0.0405,
+        "gamma_sec": 3.0827,
+        "sec_ref_eV": 2.3222,
+        "gamma_ee": 0.4824,
+        "flow_alpha": 0.9492,
+        "mech_scale": {
+          "simple_1b": 1.396,
+          "hshift_intra": 0.616,
+          "mclafferty": 0.815,
+          "ring_2b": 0.535,
+          "ring_2b_H": 0.919
+        }
+      }
+    },
+    "OrthoQET_v4_UnifiedZeroXTB_PrimaryOnly": {
+      "unseen300_oof_raw": 0.8025,
+      "unseen300_delta": -0.0001,
+      "blind50_mean_raw": 0.9188,
+      "blind50_median_raw": 0.9473,
+      "blind50_mean_wcos": 0.9238,
+      "blind50_bp": 37,
+      "real_d9_thco": {
+        "id": "Real_d9_THCO",
+        "raw": 0.6665,
+        "wcos": 0.7217,
+        "p297": 32.4,
+        "p314": 52.1,
+        "p260": 5.4,
+        "top5": [
+          [
+            43,
+            100.0
+          ],
+          [
+            271,
+            66.7
+          ],
+          [
+            299,
+            57.9
+          ],
+          [
+            356,
+            56.7
+          ],
+          [
+            314,
+            52.1
+          ]
+        ]
+      },
+      "real_hhch": {
+        "id": "Real_HHCH",
+        "raw": 0.6663,
+        "wcos": 0.73,
+        "p297": 1.1,
+        "p314": 0.3,
+        "p260": 26.7,
+        "top5": [
+          [
+            330,
+            100.0
+          ],
+          [
+            315,
+            64.9
+          ],
+          [
+            43,
+            44.1
+          ],
+          [
+            41,
+            34.8
+          ],
+          [
+            273,
+            33.0
+          ]
+        ]
+      },
+      "d9_297_314": 0.622,
+      "d8_297_314": 0.399,
+      "contrast": 1.56,
+      "params": {
+        "beta_surp": 0.025,
+        "beta_rearr_gain": 0.155,
+        "beta_rel": 0.3403,
+        "decay_strength": 0.0,
+        "gamma_sec": 0.9747,
+        "sec_ref_eV": 2.3998,
+        "gamma_ee": 1.1704,
+        "flow_alpha": 0.1824,
+        "mech_scale": {
+          "simple_1b": 1.372,
+          "hshift_intra": 0.633,
+          "mclafferty": 0.865,
+          "ring_2b": 0.545,
+          "ring_2b_H": 0.884
+        }
+      }
+    }
+  },
+  "wall_sec": 1532.7
+}
