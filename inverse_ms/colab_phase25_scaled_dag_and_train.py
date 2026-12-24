@@ -724,9 +724,14 @@ def main():
     ap.add_argument("--pool-pkl", type=str, required=True)
     ap.add_argument("--l1-ckpt", type=str, required=True)
     ap.add_argument("--out-dir", type=str, required=True)
+    ap.add_argument("--dag-cache-name", type=str, default="phase0_dag_3151mols.pkl")
+    ap.add_argument("--init-dag-cache", type=str, default="", help="Optional existing DAG pkl to seed resume from")
+    ap.add_argument("--report-name", type=str, default="phase25_scaled2800_report.json")
+    ap.add_argument("--only-2hop", action="store_true", help="Train only 2hopEtheta_RingTS (skip Scalar baseline)")
     ap.add_argument("--epochs", type=int, default=32)
     ap.add_argument("--batch-size", type=int, default=64)
     ap.add_argument("--chunk-size", type=int, default=64)
+    ap.add_argument("--ckpt-every", type=int, default=1000)
     ap.add_argument("--workers", type=int, default=max(2, min(12, (os.cpu_count() or 4))))
     ap.add_argument("--max-train-mols", type=int, default=0, help="Optional cap for quick smoke test (0=all)")
     ap.add_argument("--skip-dag-build", action="store_true")
@@ -746,16 +751,38 @@ def main():
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print(f"=== [FAST Colab L4 Phase 0 Multi-Core DAG + Super-DAG Phase 2.5 ({device}, workers={args.workers})] ===", flush=True)
 
-    dag_cache_p = out_dir / "phase0_dag_3151mols.pkl"
+    dag_cache_p = out_dir / args.dag_cache_name
     pool = pickle.load(open(args.pool_pkl, "rb"))
     print(f"  Loaded pool: {pool['stats']}", flush=True)
 
     # ==================================================================================
-    # PART 1: MULTI-CORE CPU + GPU BF16 MEGA-BATCH CLEAN PHASE 0 DAG BUILD
+    # PART 1: MULTI-CORE CPU + GPU MEGA-BATCH CLEAN PHASE 0 DAG BUILD (WITH SCHEMA AUDIT)
     # ==================================================================================
     if dag_cache_p.exists():
         dag_db = pickle.load(open(dag_cache_p, "rb"))
-        print(f"  Resuming DAG cache: {len(dag_db)} mols already built.", flush=True)
+        print(f"  Resuming DAG cache {dag_cache_p.name}: {len(dag_db)} mols already built.", flush=True)
+    elif args.init_dag_cache and Path(args.init_dag_cache).exists():
+        old_db = pickle.load(open(args.init_dag_cache, "rb"))
+        # Retain ONLY keys that belong to the new zero-leak pool + update metadata (pair_id, group)
+        tr_list_tmp = pool["train"][: args.max_train_mols] if args.max_train_mols > 0 else pool["train"]
+        valid_meta = {f"train:{r['id']}": r for r in tr_list_tmp}
+        valid_meta.update({f"val300:{r['id']}": r for r in pool["val300"]})
+        valid_meta.update({f"bench50:{r['id']}": r for r in pool["bench50"]})
+        valid_meta["ref_d8:Ref_d8_THCO"] = pool["ref_d8_thco"]
+        dag_db = {}
+        for k, d in old_db.items():
+            if k in valid_meta and d.get("dag_edges") and "ts_ring_size" in d["dag_edges"][0] and "rc_emb" in d["dag_edges"][0]:
+                r = valid_meta[k]
+                d["pair_id"] = int(r.get("pair_id", -1))
+                d["group"] = r.get("group", d.get("split", ""))
+                dag_db[k] = d
+        print(f"  Seeded {len(dag_db)} schema-verified DAGs from {Path(args.init_dag_cache).name}!", flush=True)
+        # 5-molecule schema compatibility check
+        for sk in list(dag_db.keys())[:5]:
+            sd0 = dag_db[sk]
+            e0 = sd0["dag_edges"][0]
+            assert "ts_ring_size" in e0 and "ie_diff" in e0 and e0["rc_emb"].shape == (448,) and e0["rc_emb"].dtype == np.float16, f"Schema mismatch on {sk}!"
+        print("  [Schema Audit] 5/5 seeded DAGs passed exact schema check (ts_ring_size, ie_diff, rc_emb=(448,) float16)!", flush=True)
     else:
         dag_db = {}
 
@@ -787,7 +814,7 @@ def main():
                     done_now += len(chunk)
                     dt_s = time.time() - t_b
                     print(f"    [DAG] {done_now}/{len(todo)} in {dt_s:.1f}s ({done_now/max(dt_s,0.1):.1f} mol/s) | cached={len(dag_db)}", flush=True)
-                    if done_now - last_ckpt >= 500:
+                    if done_now - last_ckpt >= args.ckpt_every:
                         with open(dag_cache_p, "wb") as f:
                             pickle.dump(dag_db, f, protocol=4)
                         last_ckpt = done_now
@@ -818,10 +845,15 @@ def main():
 
     report = {"n_train": len(tr_recs), "n_val300": len(va_recs), "n_blind50": len(be_recs), "modes": {}}
 
-    for mode_name, use_rc in (
-        ("Phase25_2800_Scalar22_RingTS", False),
-        ("Phase25_2800_2hopEtheta_RingTS", True),
-    ):
+    modes_to_run = (
+        (("Phase25_10k_2hopEtheta_RingTS", True),)
+        if args.only_2hop
+        else (
+            ("Phase25_2800_Scalar22_RingTS", False),
+            ("Phase25_2800_2hopEtheta_RingTS", True),
+        )
+    )
+    for mode_name, use_rc in modes_to_run:
         t_m = time.time()
         torch.manual_seed(2085)
         mdl = RingAwarePhase25MasterEq(n_grid=32, use_rc_emb=use_rc, rc_dim=rc_dim).to(device)
@@ -925,7 +957,7 @@ def main():
         }
 
     report["wall_sec"] = round(time.time() - t0, 1)
-    rep_p = out_dir / "phase25_scaled2800_report.json"
+    rep_p = out_dir / args.report_name
     with open(rep_p, "w", encoding="utf-8") as f:
         json.dump(report, f, indent=2)
     print(f"\n=== ALL DONE in {report['wall_sec']:.1f}s -> {rep_p} ===", flush=True)
