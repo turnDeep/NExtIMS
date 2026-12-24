@@ -1,0 +1,99 @@
+{
+  "n_params": 23,
+  "unseen300_oof_raw": 0.2708,
+  "unseen300_oof_wcos": 0.4269,
+  "blind50_mean_raw": 0.3125,
+  "blind50_median_raw": 0.2091,
+  "blind50_mean_wcos": 0.449,
+  "blind50_bp": 9,
+  "real_d9_thco": {
+    "id": "Real_d9_THCO",
+    "raw": 0.2299,
+    "wcos": 0.3724,
+    "p297": 4.0,
+    "p314": 0.5,
+    "p260": 0.0,
+    "top5": [
+      [
+        356,
+        100.0
+      ],
+      [
+        43,
+        31.7
+      ],
+      [
+        357,
+        24.8
+      ],
+      [
+        281,
+        21.8
+      ],
+      [
+        16,
+        15.7
+      ]
+    ]
+  },
+  "real_hhch": {
+    "id": "Real_HHCH",
+    "raw": 0.4165,
+    "wcos": 0.5582,
+    "p297": 0.0,
+    "p314": 1.5,
+    "p260": 1.0,
+    "top5": [
+      [
+        330,
+        100.0
+      ],
+      [
+        331,
+        23.8
+      ],
+      [
+        43,
+        13.3
+      ],
+      [
+        18,
+        11.9
+      ],
+      [
+        29,
+        11.9
+      ]
+    ]
+  },
+  "d9_297_314": 8.0,
+  "d8_297_314": 10.538,
+  "contrast": 0.76,
+  "ke_crossover_verified": true,
+  "params": {
+    "marcus_eint_eV": {
+      "iso_hshift": 0.913,
+      "simple_1b": 0.022,
+      "hshift_intra": 0.519,
+      "hshift_inter": 1.801,
+      "ring_2b": 1.218,
+      "ring_2b_H": 1.099,
+      "elim_4c": 1.293
+    },
+    "log10_A": {
+      "iso_hshift": 12.0,
+      "simple_1b": 12.36,
+      "hshift_intra": 11.9,
+      "hshift_inter": 11.77,
+      "ring_2b": 12.89,
+      "ring_2b_H": 12.4,
+      "elim_4c": 11.66
+    },
+    "alpha_rrkm": 0.16,
+    "log_k_tof": 10.88,
+    "gamma_ker": 0.095,
+    "ee_stab_eV": 0.683,
+    "mean_E_base": 4.51
+  },
+  "wall_sec": 780.1
+}
