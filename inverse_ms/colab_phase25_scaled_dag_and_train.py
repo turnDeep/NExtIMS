@@ -22,6 +22,7 @@ from __future__ import annotations
 import argparse
 import gc
 import json
+import multiprocessing as mp
 import os
 import pickle
 import sys
@@ -733,7 +734,7 @@ def main():
     ap.add_argument("--batch-size", type=int, default=64)
     ap.add_argument("--chunk-size", type=int, default=64)
     ap.add_argument("--ckpt-every", type=int, default=1000)
-    ap.add_argument("--workers", type=int, default=max(2, min(8, (os.cpu_count() or 4))))
+    ap.add_argument("--workers", type=int, default=max(2, min(4, (os.cpu_count() or 4))))
     ap.add_argument("--max-train-mols", type=int, default=0, help="Optional cap for quick smoke test (0=all)")
     ap.add_argument("--skip-dag-build", action="store_true")
     args = ap.parse_args()
@@ -800,7 +801,7 @@ def main():
             done_now = 0
             shard_buf = {}
             shard_idx = len(valid_shards)
-            with ProcessPoolExecutor(max_workers=args.workers) as ex:
+            with ProcessPoolExecutor(max_workers=args.workers, mp_context=mp.get_context("spawn")) as ex:
                 for st in range(0, len(todo), args.chunk_size):
                     chunk = todo[st : st + args.chunk_size]
                     out_chunk = build_dags_chunk_parallel(chunk, l1_model, device, ex)
