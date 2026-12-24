@@ -1,23 +1,23 @@
 {
   "unseen300": {
     "n": 300,
-    "tic_cov_pct": 64.28,
-    "top5_cov_pct": 73.4,
-    "top10_cov_pct": 68.82,
-    "bp_hit_pct": 79.67,
-    "mean_nodes": 95.9,
-    "mean_edges": 169.2
+    "tic_cov_pct": 57.76,
+    "top5_cov_pct": 65.0,
+    "top10_cov_pct": 61.32,
+    "bp_hit_pct": 72.0,
+    "mean_nodes": 87.7,
+    "mean_edges": 143.5
   },
   "blind50": {
     "n": 50,
-    "tic_cov_pct": 67.0,
-    "top5_cov_pct": 75.2,
-    "top10_cov_pct": 68.98,
-    "bp_hit_pct": 82.0
+    "tic_cov_pct": 64.13,
+    "top5_cov_pct": 71.6,
+    "top10_cov_pct": 66.6,
+    "bp_hit_pct": 76.0
   },
   "diagnostic_molecules": {
     "Real_d9_THCO": {
-      "tic_cov": 70.05,
+      "tic_cov": 70.79,
       "top5_cov": 100.0,
       "pathways": {
         "356": "ROOT M+\u2022",
@@ -26,14 +26,14 @@
             1,
             356,
             "hshift_inter",
-            0.89,
+            0.74,
             0
           ],
           [
             1,
             356,
             "hshift_inter",
-            0.91,
+            0.82,
             0
           ]
         ],
@@ -41,15 +41,15 @@
           [
             1,
             356,
-            "hshift_intra",
-            1.46,
+            "hshift_inter",
+            1.4,
             1
           ],
           [
             1,
             356,
             "hshift_intra",
-            1.77,
+            1.46,
             1
           ]
         ],
@@ -90,7 +90,7 @@
             2,
             299,
             "hshift_inter",
-            1.04,
+            0.84,
             1
           ],
           [
@@ -130,14 +130,14 @@
             1,
             356,
             "hshift_inter",
-            0.88,
+            0.73,
             0
           ],
           [
             1,
             356,
             "hshift_inter",
-            0.91,
+            0.82,
             0
           ]
         ],
@@ -145,15 +145,15 @@
           [
             1,
             356,
-            "hshift_intra",
-            1.75,
+            "hshift_inter",
+            1.53,
             1
           ],
           [
             1,
             356,
-            "hshift_inter",
-            1.94,
+            "hshift_intra",
+            1.75,
             1
           ]
         ],
@@ -189,7 +189,22 @@
             1
           ]
         ],
-        "271": "MISSING",
+        "271": [
+          [
+            2,
+            328,
+            "ring_2b_H",
+            1.25,
+            1
+          ],
+          [
+            2,
+            314,
+            "hshift_inter",
+            1.47,
+            1
+          ]
+        ],
         "231": "MISSING",
         "43": [
           [
@@ -210,7 +225,7 @@
       }
     },
     "Real_HHCH": {
-      "tic_cov": 54.38,
+      "tic_cov": 57.83,
       "top5_cov": 80.0,
       "pathways": {
         "330": "ROOT M+\u2022",
@@ -251,14 +266,14 @@
             2,
             302,
             "hshift_inter",
-            1.04,
+            0.89,
             0
           ],
           [
             2,
             302,
             "hshift_inter",
-            1.08,
+            0.93,
             0
           ]
         ],
@@ -283,20 +298,20 @@
           [
             1,
             330,
-            "ring_2b_H",
-            1.8,
+            "hshift_intra",
+            1.88,
             1
           ],
           [
             1,
             330,
             "hshift_intra",
-            1.88,
+            2.02,
             1
           ]
         ]
       }
     }
   },
-  "wall_sec": 550.7
+  "wall_sec": 532.6
 }

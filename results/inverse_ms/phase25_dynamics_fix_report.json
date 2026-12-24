@@ -1,0 +1,89 @@
+{
+  "modes": {
+    "Phase25_Clean_2hopEtheta_eeOFF": {
+      "unseen300_oof_raw": 0.3868,
+      "unseen300_oof_wcos": 0.4942,
+      "blind50_mean_raw": 0.4479,
+      "blind50_median_raw": 0.4368,
+      "blind50_mean_wcos": 0.5287,
+      "blind50_bp": 11,
+      "real_d9_thco": {
+        "id": "Real_d9_THCO",
+        "raw": 0.5053,
+        "wcos": 0.4597,
+        "p297": 3.5,
+        "p314": 3.2,
+        "p356": 50.9,
+        "p260": 0.2,
+        "top5": [
+          [
+            43,
+            100.0
+          ],
+          [
+            356,
+            50.9
+          ],
+          [
+            44,
+            29.5
+          ],
+          [
+            299,
+            17.3
+          ],
+          [
+            239,
+            16.9
+          ]
+        ]
+      },
+      "real_hhch": {
+        "id": "Real_HHCH",
+        "raw": 0.52,
+        "wcos": 0.5724,
+        "p297": 6.4,
+        "p314": 11.5,
+        "p356": 0.0,
+        "p260": 5.8,
+        "top5": [
+          [
+            330,
+            100.0
+          ],
+          [
+            43,
+            36.7
+          ],
+          [
+            245,
+            35.3
+          ],
+          [
+            29,
+            33.3
+          ],
+          [
+            273,
+            29.0
+          ]
+        ]
+      },
+      "d9_297_314": 1.094,
+      "d8_297_314": 5.271,
+      "contrast": 0.21,
+      "physics_summary": {
+        "log_k_tof_FIXED": 5.0,
+        "mu_E_small(s0=30)": 6.05,
+        "mu_E_THCO(s0=168)": 23.68,
+        "w_low_tail": 0.098,
+        "alpha_rrkm": 0.141,
+        "a_wr_ZPE": 0.183,
+        "gamma_ker": 0.264,
+        "ee_stab_eV": 0.0,
+        "de_shift_eV": 1.2
+      }
+    }
+  },
+  "wall_sec": 750.4
+}

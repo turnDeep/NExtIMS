@@ -234,25 +234,94 @@ def _all_pairs_dist(adj: np.ndarray, max_d: int = 6) -> np.ndarray:
     return dm
 
 
-def _slice_species(sp: LightSpecies, idxs: List[int], h_arr: np.ndarray, adj_mod: np.ndarray, chrg: int, cut_ends: List[int]) -> LightSpecies:
-    """Slice fragment `idxs` from parent arrays, promoting adjacent cut_ends bond order +1 (RDA!)."""
+def _bo_sum(adj: np.ndarray) -> np.ndarray:
+    """Heavy-atom bond-order sum (aromatic = 1.5)."""
+    return np.where(adj == 4, 1.5, adj.astype(np.float32)).sum(axis=1)
+
+
+def _is_valid_species(sp: LightSpecies, is_ion: bool) -> bool:
+    """Strict physical valence & domain guard (prevents pentavalent C & OOD 1-atom CH4+./C2H6+. artifacts)."""
+    bo = _bo_sum(sp.adj)
+    for i in range(len(sp.z)):
+        zi = int(sp.z[i])
+        tot_v = float(bo[i]) + float(sp.h[i])
+        if zi == 6:
+            if tot_v > 4.01:
+                return False
+        elif zi in (7, 8, 16):
+            sv = float(Z_STD_VAL.get(zi, 3))
+            if tot_v > sv + 1.01:
+                return False
+        elif zi in (9, 17, 35, 53):
+            if tot_v > 1.01:
+                return False
+    if is_ion:
+        if sp.mass < 26:
+            return False
+        # Stevenson's rule / GNN OOD guard: saturated C2H6+. (IE=11.5 eV) cannot steal charge from organic fragment
+        if len(sp.z) == 2 and sp.uhf == 1 and (sp.z == 6).all() and int(sp.adj.max()) <= 1:
+            return False
+    return True
+
+
+def _try_accept_h(z_arr: np.ndarray, adj: np.ndarray, h_arr: np.ndarray, acc: int) -> Optional[Tuple[np.ndarray, np.ndarray]]:
+    """
+    Safely add +1 H to atom `acc` while strictly respecting carbon tetravalence:
+      - If C already has bo+h <= 3.01 (open valence at cut end), just h[acc] += 1.
+      - If C is sp2 (has a double bond == 2) and bo+h <= 4.01, demote one 2->1 bond and h[acc] += 1.
+      - If heteroatom (N, O, S) has bo+h <= std_val + 0.01, allow onium h[acc] += 1.
+      - Otherwise reject (never create pentavalent C!).
+    """
+    bo = _bo_sum(adj)
+    zi = int(z_arr[acc])
+    tot_v = float(bo[acc]) + float(h_arr[acc])
+    if zi == 6:
+        if tot_v <= 3.01:
+            hm = h_arr.copy(); hm[acc] += 1
+            return adj, hm
+        if tot_v <= 4.01:
+            dbl_nbs = np.where(adj[acc] == 2)[0]
+            if len(dbl_nbs) > 0:
+                nb = int(dbl_nbs[0])
+                am = adj.copy(); am[acc, nb] = am[nb, acc] = 1
+                hm = h_arr.copy(); hm[acc] += 1
+                return am, hm
+        return None
+    elif zi in (7, 8, 16):
+        sv = float(Z_STD_VAL.get(zi, 3))
+        if tot_v <= sv + 0.01:
+            hm = h_arr.copy(); hm[acc] += 1
+            return adj, hm
+        return None
+    return None
+
+
+def _slice_species(sp: LightSpecies, idxs: List[int], h_arr: np.ndarray, adj_mod: np.ndarray, chrg: int, cut_ends: List[int]) -> Tuple[LightSpecies, List[int]]:
+    """Slice fragment `idxs` from parent arrays, promoting adjacent cut_ends bond order +1 (RDA!). Returns (species, local_cut_idxs)."""
     idxs_s = sorted(idxs)
     o2n = {o: n for n, o in enumerate(idxs_s)}
     sub_z = sp.z[idxs_s]
     sub_h = h_arr[idxs_s].copy()
     sub_ar = sp.arom[idxs_s].copy()
     sub_adj = adj_mod[np.ix_(idxs_s, idxs_s)].copy()
-    # Promote RDA pi-bond if 2 cleavage endpoints are adjacent
+    # Promote RDA pi-bond if 2 cleavage endpoints are adjacent AND both have open valence
     ci = [o2n[u] for u in cut_ends if u in o2n]
     if len(ci) >= 2:
+        bo_s = _bo_sum(sub_adj)
         for i in range(len(ci)):
             for j in range(i + 1, len(ci)):
                 u, v = ci[i], ci[j]
                 if sub_adj[u, v] == 1:
-                    sub_adj[u, v] = sub_adj[v, u] = 2
+                    if (sub_z[u] != 6 or bo_s[u] + sub_h[u] <= 3.01) and (sub_z[v] != 6 or bo_s[v] + sub_h[v] <= 3.01):
+                        sub_adj[u, v] = sub_adj[v, u] = 2
+                        bo_s[u] += 1.0; bo_s[v] += 1.0
                 elif sub_adj[u, v] == 2:
-                    sub_adj[u, v] = sub_adj[v, u] = 3
-    return LightSpecies(sub_z, sub_adj, sub_h, sub_ar, chrg=chrg)
+                    if (sub_z[u] != 6 or bo_s[u] + sub_h[u] <= 3.01) and (sub_z[v] != 6 or bo_s[v] + sub_h[v] <= 3.01):
+                        sub_adj[u, v] = sub_adj[v, u] = 3
+                        bo_s[u] += 1.0; bo_s[v] += 1.0
+    if not ci:
+        ci = [0]
+    return LightSpecies(sub_z, sub_adj, sub_h, sub_ar, chrg=chrg), ci
 
 
 # ======================================================================================
@@ -260,12 +329,11 @@ def _slice_species(sp: LightSpecies, idxs: List[int], h_arr: np.ndarray, adj_mod
 # ======================================================================================
 
 def enumerate_depth0_isomers(sp: LightSpecies, max_cands: int = 18) -> List[LightSpecies]:
-    """Depth-0 reversible parent H-shift isomers (1,2 / 1,4 / 1,5 / 1,6 H-migration onto heteroatom or unsaturated site)."""
+    """Depth-0 reversible parent H-shift isomers (strictly valence-checked: no pentavalent C!)."""
     V = len(sp.z)
     if V < 4:
         return []
     dm = _all_pairs_dist(sp.adj, max_d=5)
-    # Candidate acceptors: heteroatoms (O, N, S) or sp2/double-bonded carbons
     acc_cands = [i for i in range(V) if (sp.z[i] in (7, 8, 16)) or ((sp.adj[i] == 2).any() and sp.arom[i] == 0)]
     don_cands = [i for i in range(V) if sp.h[i] > 0 and sp.arom[i] == 0]
     out, seen = [], {sp.wl_key}
@@ -273,10 +341,13 @@ def enumerate_depth0_isomers(sp: LightSpecies, max_cands: int = 18) -> List[Ligh
         for don in don_cands:
             if don == acc or not (1 <= dm[acc, don] <= 5):
                 continue
-            h_new = sp.h.copy()
-            h_new[don] -= 1; h_new[acc] += 1
-            iso = LightSpecies(sp.z, sp.adj, h_new, sp.arom, chrg=sp.chrg)
-            if iso.wl_key not in seen:
+            res = _try_accept_h(sp.z, sp.adj, sp.h, acc)
+            if res is None:
+                continue
+            am, hm = res
+            hm = hm.copy(); hm[don] -= 1
+            iso = LightSpecies(sp.z, am, hm, sp.arom, chrg=sp.chrg)
+            if iso.wl_key not in seen and _is_valid_species(iso, is_ion=True):
                 seen.add(iso.wl_key)
                 out.append(iso)
                 if len(out) >= max_cands:
@@ -284,7 +355,7 @@ def enumerate_depth0_isomers(sp: LightSpecies, max_cands: int = 18) -> List[Ligh
     return out
 
 
-def enumerate_primitives(sp: LightSpecies, max_edges: int = 400) -> List[Tuple[str, LightSpecies, LightSpecies]]:
+def enumerate_primitives(sp: LightSpecies, max_edges: int = 400) -> List[Tuple[str, LightSpecies, LightSpecies, List[int], List[int]]]:
     """
     Apply ONLY the 5 minimal universal physical primitives to LightSpecies `sp` (charge +1):
       1. `simple_1b`
@@ -292,31 +363,32 @@ def enumerate_primitives(sp: LightSpecies, max_edges: int = 400) -> List[Tuple[s
       3. `ring_2b` (concerted 2-bond non-aromatic ring cleavage -> covers RDA!)
       4. `ring_2b_H` (2-bond ring cleavage + 1 H-transfer)
       5. `elim_4c` (4-center concerted neutral elimination of small molecules: H2O, CH2CO, HCl, C2H4, etc.)
-    Returns list of `(prim_type, ion_species_plus1, neutral_species_0)`.
+    Returns list of `(prim_type, ion_species_plus1, neutral_species_0, rc_src_atoms, rc_ion_atoms)`.
     """
     V = len(sp.z)
     if V < 3:
         return []
     in_r, _, r_edges = _fast_ring_info(sp.adj)
     dm = _all_pairs_dist(sp.adj, max_d=5)
-    cands: List[Tuple[str, LightSpecies, LightSpecies]] = []
+    cands: List[Tuple[str, LightSpecies, LightSpecies, List[int], List[int]]] = []
     seen_pairs = set()
 
     def _push(ptype: str, comp_a: List[int], comp_b: List[int], h_mod: np.ndarray, adj_mod: np.ndarray, cuts: List[int]):
         if not comp_a or not comp_b:
             return
-        sa_p = _slice_species(sp, comp_a, h_mod, adj_mod, chrg=1, cut_ends=cuts)
-        sb_0 = _slice_species(sp, comp_b, h_mod, adj_mod, chrg=0, cut_ends=cuts)
-        if sa_p.mass >= 15 and sb_0.mass >= 14:
+        rc_src = sorted(set(cuts))
+        sa_p, ci_a = _slice_species(sp, comp_a, h_mod, adj_mod, chrg=1, cut_ends=cuts)
+        sb_0, _ = _slice_species(sp, comp_b, h_mod, adj_mod, chrg=0, cut_ends=cuts)
+        if _is_valid_species(sa_p, is_ion=True) and _is_valid_species(sb_0, is_ion=False) and sb_0.mass >= 14:
             k1 = (ptype, sa_p.wl_key, sb_0.wl_key)
             if k1 not in seen_pairs:
-                seen_pairs.add(k1); cands.append((ptype, sa_p, sb_0))
-        sa_0 = _slice_species(sp, comp_a, h_mod, adj_mod, chrg=0, cut_ends=cuts)
-        sb_p = _slice_species(sp, comp_b, h_mod, adj_mod, chrg=1, cut_ends=cuts)
-        if sb_p.mass >= 15 and sa_0.mass >= 14:
+                seen_pairs.add(k1); cands.append((ptype, sa_p, sb_0, rc_src, ci_a))
+        sa_0, _ = _slice_species(sp, comp_a, h_mod, adj_mod, chrg=0, cut_ends=cuts)
+        sb_p, ci_b = _slice_species(sp, comp_b, h_mod, adj_mod, chrg=1, cut_ends=cuts)
+        if _is_valid_species(sb_p, is_ion=True) and _is_valid_species(sa_0, is_ion=False) and sa_0.mass >= 14:
             k2 = (ptype, sb_p.wl_key, sa_0.wl_key)
             if k2 not in seen_pairs:
-                seen_pairs.add(k2); cands.append((ptype, sb_p, sa_0))
+                seen_pairs.add(k2); cands.append((ptype, sb_p, sa_0, rc_src, ci_b))
 
     # --- Primitives 1 & 2: Acyclic single-bond cleavage + intra/inter H-shift ---
     acyc_bonds = []
@@ -340,7 +412,10 @@ def enumerate_primitives(sp: LightSpecies, max_edges: int = 400) -> List[Tuple[s
 
         # (2a) hshift_intra: donor in same fragment (dist 1..4 from cut end) -> cut end!
         for end, fset in ((u, ca_set), (v, cb_set)):
-            # Prioritize activated sp3 C (allylic/benzylic/tertiary/hetero-adjacent)
+            res_acc = _try_accept_h(sp.z, adj_cut, sp.h, end)
+            if res_acc is None:
+                continue
+            am_acc, hm_acc = res_acc
             best_dons = []
             for w in fset:
                 if w != end and sp.h[w] > 0 and sp.arom[w] == 0 and (1 <= dm[end, w] <= 4):
@@ -350,19 +425,22 @@ def enumerate_primitives(sp: LightSpecies, max_edges: int = 400) -> List[Tuple[s
                     best_dons.append((0 if is_act else 1, int(dm[end, w]), w))
             best_dons.sort()
             for _, _, w in best_dons[:3]:
-                hm = sp.h.copy(); hm[w] -= 1; hm[end] += 1
-                _push("hshift_intra", ca, cb, hm, adj_cut, [u, v])
+                hm = hm_acc.copy(); hm[w] -= 1
+                _push("hshift_intra", ca, cb, hm, am_acc, [u, v, w])
 
         # (2b) hshift_inter (McLafferty 1,5-H + beta cleavage & 1,2/1,4 H-transfer across cut!)
         for src_set, dst_set, dst_end in ((ca_set, cb_set, v), (cb_set, ca_set, u)):
-            # Find heteroatom or sp2 acceptor in dst_set within graph dist 1..4 of a H-donor in src_set
             accs = [a for a in dst_set if a == dst_end or (dm[dst_end, a] <= 2 and (sp.z[a] in (7, 8, 16) or (sp.adj[a] == 2).any()))]
             added_inter = 0
             for acc in accs[:2]:
+                res_acc = _try_accept_h(sp.z, adj_cut, sp.h, acc)
+                if res_acc is None:
+                    continue
+                am_acc, hm_acc = res_acc
                 for don in src_set:
                     if sp.h[don] > 0 and sp.arom[don] == 0 and (1 <= dm[acc, don] <= 4):
-                        hm = sp.h.copy(); hm[don] -= 1; hm[acc] += 1
-                        _push("hshift_inter", ca, cb, hm, adj_cut, [u, v])
+                        hm = hm_acc.copy(); hm[don] -= 1
+                        _push("hshift_inter", ca, cb, hm, am_acc, [u, v, don, acc])
                         added_inter += 1
                         if added_inter >= 2:
                             break
@@ -390,14 +468,16 @@ def enumerate_primitives(sp: LightSpecies, max_edges: int = 400) -> List[Tuple[s
                 continue
             ca, cb = comps[0], comps[1]
             _push("ring_2b", ca, cb, sp.h, adj_cut, [u1, v1, u2, v2])
-            # ring_2b_H: 1 H transfer across the two ring fragments near cut ends
             ca_set, cb_set = set(ca), set(cb)
             for s_set, d_set in ((ca_set, cb_set), (cb_set, ca_set)):
                 dons = [w for w in s_set if sp.h[w] > 0 and sp.arom[w] == 0 and any(dm[w, ce] <= 2 for ce in (u1, v1, u2, v2))]
                 accs = [a for a in d_set if a in (u1, v1, u2, v2)]
                 if dons and accs:
-                    hm = sp.h.copy(); hm[dons[0]] -= 1; hm[accs[0]] += 1
-                    _push("ring_2b_H", ca, cb, hm, adj_cut, [u1, v1, u2, v2])
+                    res_acc = _try_accept_h(sp.z, adj_cut, sp.h, accs[0])
+                    if res_acc is not None:
+                        am_acc, hm_acc = res_acc
+                        hm = hm_acc.copy(); hm[dons[0]] -= 1
+                        _push("ring_2b_H", ca, cb, hm, am_acc, [u1, v1, u2, v2])
             ring_added += 1
             if ring_added >= 40:
                 break
@@ -412,7 +492,6 @@ def enumerate_primitives(sp: LightSpecies, max_edges: int = 400) -> List[Tuple[s
                 v = int(nbs[0])
                 if (u, v) in r_edges:
                     continue
-                # Beta-H elimination across v -> w (forms double bond on v=w + eliminates H-u!)
                 for w in np.where(sp.adj[v] > 0)[0]:
                     w = int(w)
                     if w != u and sp.h[w] > 0 and sp.arom[w] == 0:
@@ -423,7 +502,7 @@ def enumerate_primitives(sp: LightSpecies, max_edges: int = 400) -> List[Tuple[s
                         hm = sp.h.copy(); hm[w] -= 1; hm[u] += 1
                         comps = _connected_components(adj_cut)
                         if len(comps) == 2:
-                            _push("elim_4c", comps[0], comps[1], hm, adj_cut, [u, v])
+                            _push("elim_4c", comps[0], comps[1], hm, adj_cut, [u, v, w])
                             break
 
     return cands[:max_edges]
@@ -434,12 +513,88 @@ def enumerate_primitives(sp: LightSpecies, max_edges: int = 400) -> List[Tuple[s
 # ======================================================================================
 
 @torch.no_grad()
+def _forward_species_with_atoms(l1_model: torch.nn.Module, sp_list: List[dict], device: torch.device) -> Tuple[np.ndarray, List[np.ndarray]]:
+    """Run frozen UniversalSpeciesThermoNet once to get BOTH scalar E_theta AND per-atom hidden embeddings h (V, dim)."""
+    xs, eis, eas, bids, states, counts = [], [], [], [], [], []
+    off = 0
+    for bi, s in enumerate(sp_list):
+        n = s["x"].shape[0]
+        counts.append(n)
+        st_vec = np.full((n, 2), [s["chrg"], s["uhf"]], dtype=np.float32)
+        xs.append(np.concatenate([s["x"], st_vec], axis=1))
+        if s["ei"].shape[1] > 0:
+            eis.append(s["ei"] + off); eas.append(s["ea"])
+        bids.append(np.full((n,), bi, dtype=np.int64))
+        states.append([s["chrg"], s["uhf"]])
+        off += n
+
+    B = len(sp_list)
+    x = torch.from_numpy(np.vstack(xs)).to(device)
+    bid = torch.from_numpy(np.concatenate(bids)).to(device)
+    st_b = torch.tensor(states, dtype=torch.float32, device=device)
+    if eis:
+        ei = torch.from_numpy(np.hstack(eis)).to(device)
+        ea = torch.from_numpy(np.vstack(eas)).to(device)
+    else:
+        ei = torch.zeros((2, 0), dtype=torch.long, device=device)
+        ea = torch.zeros((0, 7), dtype=torch.float32, device=device)
+
+    h = l1_model.n_emb(x)
+    vn = torch.zeros((B, l1_model.dim), device=device, dtype=h.dtype)
+    ef = l1_model.e_emb(ea) if ei.shape[1] > 0 else None
+
+    for li in range(len(l1_model.convs)):
+        gamma, beta = l1_model.state_film[li](st_b).chunk(2, dim=-1)
+        h = h * (1.0 + 0.1 * torch.tanh(gamma[bid])) + 0.1 * beta[bid] + vn[bid]
+        agg = torch.zeros_like(h)
+        if ei.shape[1] > 0:
+            agg.index_add_(0, ei[1], torch.nn.functional.silu(h[ei[0]] + ef))
+        h = l1_model.norms[li](h + l1_model.convs[li](h + agg))
+        vs = torch.zeros((B, l1_model.dim), device=device, dtype=h.dtype)
+        cnt = torch.zeros((B, 1), device=device, dtype=h.dtype)
+        vs.index_add_(0, bid, h)
+        cnt.index_add_(0, bid, torch.ones((h.shape[0], 1), device=device, dtype=h.dtype))
+        vn = vn + l1_model.vn_mlps[li](vs / cnt.clamp(min=1.0))
+
+    e_atom = l1_model.atom_e_head(h).squeeze(-1)
+    e_sum = torch.zeros((B,), device=device, dtype=h.dtype)
+    e_sum.index_add_(0, bid, e_atom)
+    aw = torch.sigmoid(l1_model.att_gate(h))
+    gp = torch.zeros((B, l1_model.dim), device=device, dtype=h.dtype)
+    ws = torch.zeros((B, 1), device=device, dtype=h.dtype)
+    gp.index_add_(0, bid, h * aw)
+    ws.index_add_(0, bid, aw)
+    e_glob = l1_model.global_e_head(torch.cat([gp / ws.clamp(min=1e-4), st_b], dim=-1)).squeeze(-1)
+    e_out = (e_sum + e_glob).float().cpu().numpy()
+
+    h_np = h.float().cpu().numpy()
+    h_splits = []
+    pos = 0
+    for n in counts:
+        h_splits.append(h_np[pos : pos + n])
+        pos += n
+    return e_out, h_splits
+
+
+def _pool_rc_2hop(h_atoms: np.ndarray, adj: np.ndarray, rc_atoms: List[int]) -> np.ndarray:
+    """Pool frozen E_theta embeddings over reaction-center atoms + 1-hop neighbors (already 6-layer GNN = rich 2+ hop!)."""
+    V = h_atoms.shape[0]
+    sel = set(a for a in rc_atoms if 0 <= a < V)
+    for a in list(sel):
+        for nb in np.where(adj[a] > 0)[0]:
+            sel.add(int(nb))
+    if not sel:
+        return h_atoms.mean(axis=0).astype(np.float16)
+    return h_atoms[sorted(sel)].mean(axis=0).astype(np.float16)
+
+
+@torch.no_grad()
 def build_pruned_dag_for_molecule(
     mol_id: str,
     smi: str,
-    l1_model: nn.Module,
+    l1_model: torch.nn.Module,
     device: torch.device,
-    k_iso: int = 4,
+    k_iso: int = 1,
     k_d1_nodes: int = 44,
     k_d2_parents: int = 16,
     k_d2_per_parent: int = 10,
@@ -450,14 +605,14 @@ def build_pruned_dag_for_molecule(
 ) -> Optional[dict]:
     """
     Build complete multi-step reaction DAG using ONLY frozen E_theta (0% peak leak!).
-    Returns compact CSR-ready DAG dict for Phase 0 gate audit & Phase 1 Master Equation.
+    Fixes Depth-0 dead-end trap (ALL d0_nids expanded!) and attaches 2-hop E_theta reaction-center embeddings!
     """
     root_sp = smiles_to_light_species(smi, chrg=1)
     if root_sp is None:
         return None
 
-    # Cache E_theta by wl_key inside this molecule
     e_cache: Dict[str, float] = {}
+    h_cache: Dict[str, np.ndarray] = {}
 
     def _score_species(sp_list: List[LightSpecies]) -> Dict[str, float]:
         todo = []
@@ -470,12 +625,12 @@ def build_pruned_dag_for_molecule(
                 todo_keys.append(s.wl_key)
         if todo:
             for st in range(0, len(todo), 256):
-                ep = l1_model.forward_species_batch(todo[st : st + 256], device).float().cpu().numpy()
-                for k, v in zip(todo_keys[st : st + 256], ep):
+                ep, hs = _forward_species_with_atoms(l1_model, todo[st : st + 256], device)
+                for k, v, ha in zip(todo_keys[st : st + 256], ep, hs):
                     e_cache[k] = float(v)
+                    h_cache[k] = ha
         return e_cache
 
-    # Node registry: wl_key -> node_id
     nodes: List[dict] = []
     key_to_nid: Dict[str, int] = {}
     sp_by_nid: Dict[int, LightSpecies] = {}
@@ -492,43 +647,47 @@ def build_pruned_dag_for_molecule(
         })
         return nid
 
-    # --- Depth 0: Parent M+• + Reversible H-shift Isomers (Curtin-Hammett Block) ---
+    def _make_rc_emb(s_src: LightSpecies, s_ion: LightSpecies, rc_src: List[int], rc_ion: List[int]) -> np.ndarray:
+        hs = _pool_rc_2hop(h_cache[s_src.wl_key], s_src.adj, rc_src)
+        hi = _pool_rc_2hop(h_cache[s_ion.wl_key], s_ion.adj, rc_ion)
+        return np.concatenate([hs, hi], axis=0).astype(np.float16)
+
+    # --- Depth 0: Parent M+• + Top-K Valence-Valid Curtin-Hammett H-Shift Isomers (ALL Expanded!) ---
     d0_isos = enumerate_depth0_isomers(root_sp, max_cands=16)
     _score_species([root_sp] + d0_isos)
     e_root = e_cache[root_sp.wl_key]
     _reg_node(root_sp, depth=0)
 
-    d0_edges = []  # reversible edges within Depth 0: (u, v, dE_uv)
+    d0_edges = []
     ranked_isos = sorted(d0_isos, key=lambda s: e_cache[s.wl_key] - e_root)[:k_iso]
     for iso in ranked_isos:
         de_iso = e_cache[iso.wl_key] - e_root
-        if de_iso < 1.8:
+        if -0.5 <= de_iso < 1.2:
             nid_i = _reg_node(iso, depth=0)
             d0_edges.append((0, nid_i, float(de_iso)))
     d0_nids = [n["nid"] for n in nodes if n["depth"] == 0]
 
-    # --- Depth 0 -> 1: Primary Cleavages from Parent + Top-1 Curtin-Hammett Isomer ---
-    dag_edges: List[dict] = []  # (src, dst, ptype_idx, dE_e, neut_n_atoms, depth_src)
+    # --- Depth 0 -> 1: Expand ALL Depth-0 Nodes (ZERO dead-end M+• traps!) ---
+    dag_edges: List[dict] = []
     d1_raw = []
-    for src_nid in d0_nids[:2]:
+    for src_nid in d0_nids:
         s_src = sp_by_nid[src_nid]
         prims = enumerate_primitives(s_src, max_edges=400)
-        for ptype, s_ion, s_neut in prims:
-            d1_raw.append((src_nid, ptype, s_ion, s_neut))
+        for ptype, s_ion, s_neut, rc_src, rc_ion in prims:
+            d1_raw.append((src_nid, ptype, s_ion, s_neut, rc_src, rc_ion))
     _score_species([x[2] for x in d1_raw] + [x[3] for x in d1_raw])
 
-    # Beam-prune Depth 0 -> 1 by E_theta with DIVERSE-MASS BUDGET (max 2 edges per distinct m/z so no single mass hogs beam!)
     d1_scored = []
-    for src_nid, ptype, s_ion, s_neut in d1_raw:
+    for src_nid, ptype, s_ion, s_neut, rc_src, rc_ion in d1_raw:
         de = e_cache[s_ion.wl_key] + e_cache[s_neut.wl_key] - nodes[src_nid]["e_theta"]
-        if -1.5 <= de <= de_cap_d1:
-            d1_scored.append((float(de), src_nid, ptype, s_ion, s_neut))
+        if -0.25 <= de <= de_cap_d1:
+            d1_scored.append((float(de), src_nid, ptype, s_ion, s_neut, rc_src, rc_ion))
     d1_scored.sort(key=lambda x: x[0])
 
     kept_d1_nids = []
     seen_e = set()
     mass_cnt_d1: Dict[int, int] = defaultdict(int)
-    for de, src_nid, ptype, s_ion, s_neut in d1_scored:
+    for de, src_nid, ptype, s_ion, s_neut, rc_src, rc_ion in d1_scored:
         if mass_cnt_d1[s_ion.mass] >= 2:
             continue
         dst_nid = _reg_node(s_ion, depth=1)
@@ -540,6 +699,7 @@ def build_pruned_dag_for_molecule(
         dag_edges.append({
             "src": src_nid, "dst": dst_nid, "ptype": ptype, "pidx": PRIM_IDX[ptype],
             "de": de, "neut_atoms": s_neut.n_atoms_tot, "depth": 0,
+            "rc_emb": _make_rc_emb(sp_by_nid[src_nid], s_ion, rc_src, rc_ion),
         })
         if dst_nid not in kept_d1_nids and nodes[dst_nid]["depth"] == 1:
             kept_d1_nids.append(dst_nid)
@@ -557,16 +717,16 @@ def build_pruned_dag_for_molecule(
             continue
         _score_species([x[1] for x in prims2] + [x[2] for x in prims2])
         sc2 = []
-        for ptype, s_ion, s_neut in prims2:
+        for ptype, s_ion, s_neut, rc_src, rc_ion in prims2:
             if s_ion.mass >= s_src.mass:
                 continue
             de2 = e_cache[s_ion.wl_key] + e_cache[s_neut.wl_key] - nodes[src_nid]["e_theta"]
-            if -1.5 <= de2 <= de_cap_d2:
-                sc2.append((float(de2), ptype, s_ion, s_neut))
+            if -0.25 <= de2 <= de_cap_d2:
+                sc2.append((float(de2), ptype, s_ion, s_neut, rc_src, rc_ion))
         sc2.sort(key=lambda x: x[0])
         added = 0
         m_seen2 = set()
-        for de2, ptype, s_ion, s_neut in sc2:
+        for de2, ptype, s_ion, s_neut, rc_src, rc_ion in sc2:
             if s_ion.mass in m_seen2:
                 continue
             dst_nid = _reg_node(s_ion, depth=2)
@@ -579,6 +739,7 @@ def build_pruned_dag_for_molecule(
             dag_edges.append({
                 "src": src_nid, "dst": dst_nid, "ptype": ptype, "pidx": PRIM_IDX[ptype],
                 "de": de2, "neut_atoms": s_neut.n_atoms_tot, "depth": 1,
+                "rc_emb": _make_rc_emb(s_src, s_ion, rc_src, rc_ion),
             })
             if dst_nid not in d2_nids and nodes[dst_nid]["depth"] == 2:
                 d2_nids.append(dst_nid)
@@ -596,16 +757,16 @@ def build_pruned_dag_for_molecule(
             continue
         _score_species([x[1] for x in prims3] + [x[2] for x in prims3])
         sc3 = []
-        for ptype, s_ion, s_neut in prims3:
+        for ptype, s_ion, s_neut, rc_src, rc_ion in prims3:
             if s_ion.mass >= s_src.mass:
                 continue
             de3 = e_cache[s_ion.wl_key] + e_cache[s_neut.wl_key] - nodes[src_nid]["e_theta"]
-            if -1.5 <= de3 <= de_cap_d2:
-                sc3.append((float(de3), ptype, s_ion, s_neut))
+            if -0.25 <= de3 <= de_cap_d2:
+                sc3.append((float(de3), ptype, s_ion, s_neut, rc_src, rc_ion))
         sc3.sort(key=lambda x: x[0])
         added = 0
         m_seen3 = set()
-        for de3, ptype, s_ion, s_neut in sc3:
+        for de3, ptype, s_ion, s_neut, rc_src, rc_ion in sc3:
             if s_ion.mass in m_seen3:
                 continue
             dst_nid = _reg_node(s_ion, depth=3)
@@ -618,6 +779,7 @@ def build_pruned_dag_for_molecule(
             dag_edges.append({
                 "src": src_nid, "dst": dst_nid, "ptype": ptype, "pidx": PRIM_IDX[ptype],
                 "de": de3, "neut_atoms": s_neut.n_atoms_tot, "depth": 2,
+                "rc_emb": _make_rc_emb(s_src, s_ion, rc_src, rc_ion),
             })
             added += 1
             if added >= k_d3_per_parent:
