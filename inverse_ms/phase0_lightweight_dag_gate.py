@@ -151,30 +151,54 @@ class LightSpecies:
 
 
 def _fast_ring_info(adj: np.ndarray) -> Tuple[np.ndarray, np.ndarray, set]:
-    """Ultra-fast O(V+E) 2-core peeling for ring atoms/edges (100x faster than per-edge BFS!)."""
+    """Exact O(V+E) Tarjan bridge-finding for true ring atoms/edges (never mistakes inter-ring linkers for rings!)."""
     V = adj.shape[0]
-    deg = (adj > 0).sum(axis=1).astype(np.int32)
-    removed = np.zeros(V, dtype=bool)
-    q = deque(int(i) for i in range(V) if deg[i] <= 1)
-    while q:
-        u = q.popleft()
-        if removed[u]:
+    nbs = [np.where(adj[i] > 0)[0].tolist() for i in range(V)]
+    disc = [-1] * V
+    low = [0] * V
+    bridges = set()
+    timer = [0]
+
+    for start in range(V):
+        if disc[start] != -1:
             continue
-        removed[u] = True
-        for v in np.where(adj[u] > 0)[0]:
-            v = int(v)
-            if not removed[v]:
-                deg[v] -= 1
-                if deg[v] == 1:
-                    q.append(v)
-    in_r = ~removed
-    min_r = np.where(in_r, 6, 0).astype(np.int8)
+        # Iterative DFS for Tarjan's bridges
+        stack = [(start, -1, 0)]
+        disc[start] = low[start] = timer[0]
+        timer[0] += 1
+        while stack:
+            u, p, idx = stack[-1]
+            if idx < len(nbs[u]):
+                v = nbs[u][idx]
+                stack[-1] = (u, p, idx + 1)
+                if v == p:
+                    continue
+                if disc[v] == -1:
+                    disc[v] = low[v] = timer[0]
+                    timer[0] += 1
+                    stack.append((v, u, 0))
+                else:
+                    if disc[v] < low[u]:
+                        low[u] = disc[v]
+            else:
+                stack.pop()
+                if p != -1:
+                    if low[u] < low[p]:
+                        low[p] = low[u]
+                    if low[u] > disc[p]:
+                        bridges.add((u, p))
+                        bridges.add((p, u))
+
     r_edges = set()
-    if in_r.any():
-        us, vs = np.where(adj > 0)
-        for u, v in zip(us, vs):
-            if in_r[u] and in_r[v]:
-                r_edges.add((int(u), int(v)))
+    in_r = np.zeros(V, dtype=bool)
+    us, vs = np.where(adj > 0)
+    for u, v in zip(us, vs):
+        iu, iv = int(u), int(v)
+        if (iu, iv) not in bridges:
+            r_edges.add((iu, iv))
+            in_r[iu] = True
+            in_r[iv] = True
+    min_r = np.where(in_r, 6, 0).astype(np.int8)
     return in_r, min_r, r_edges
 
 
@@ -240,17 +264,30 @@ def _bo_sum(adj: np.ndarray) -> np.ndarray:
 
 
 def _is_valid_species(sp: LightSpecies, is_ion: bool) -> bool:
-    """Strict physical valence & domain guard (prevents pentavalent C & OOD 1-atom CH4+./C2H6+. artifacts)."""
+    """Strict physical valence & domain guard (supports S(VI)/P(V)/N(IV) while blocking pentavalent C & OOD CH4+./C2H6+.)."""
     bo = _bo_sum(sp.adj)
     for i in range(len(sp.z)):
+        if sp.arom[i]:  # Aromatic bond order 1.5 overcounts fused/c(=O) rings; H-transfer never targets aromatic atoms
+            continue
         zi = int(sp.z[i])
         tot_v = float(bo[i]) + float(sp.h[i])
         if zi == 6:
             if tot_v > 4.01:
                 return False
-        elif zi in (7, 8, 16):
-            sv = float(Z_STD_VAL.get(zi, 3))
-            if tot_v > sv + 1.01:
+        elif zi == 7:
+            if tot_v > 4.01:
+                return False
+        elif zi == 8:
+            if tot_v > 3.01:
+                return False
+        elif zi == 16:  # Sulfur: sulfide(2), sulfoxide(4), sulfone/sulfonate(6)
+            if tot_v > 6.01:
+                return False
+        elif zi == 15:  # Phosphorus: phosphine(3), phosphate/phosphonate(5)
+            if tot_v > 5.01:
+                return False
+        elif zi in (5, 14):
+            if tot_v > 4.01:
                 return False
         elif zi in (9, 17, 35, 53):
             if tot_v > 1.01:

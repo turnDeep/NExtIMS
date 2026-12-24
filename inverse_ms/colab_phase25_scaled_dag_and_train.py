@@ -340,18 +340,21 @@ def build_dags_chunk_parallel(
 # ======================================================================================
 
 def ts_ring_to_class(ts_ring: int, pidx: int) -> int:
+    """5 physical TS classes: 0=loose_1b, 1=5/6-ring, 2=4-ring (ketene/4c), 3=3-ring (strained 1,2-H), 4=7+-ring."""
     if pidx == 1 or ts_ring == 0:
         return 0
     if ts_ring in (5, 6):
         return 1
-    if ts_ring in (3, 4):
+    if ts_ring == 4:
         return 2
-    return 3
+    if ts_ring == 3:
+        return 3
+    return 4
 
 
-RING_CLASS_LO = [0.02, 0.10, 0.80, 0.30]
-RING_CLASS_HI = [0.50, 1.20, 2.50, 1.80]
-RING_CLASS_INIT = [0.10, 0.45, 1.45, 0.85]
+RING_CLASS_LO = [0.02, 0.10, 0.35, 0.85, 0.30]
+RING_CLASS_HI = [0.50, 1.20, 1.80, 2.50, 1.80]
+RING_CLASS_INIT = [0.10, 0.45, 0.80, 1.50, 0.85]
 
 
 def prepare_cpu_dag_record(dag: dict, v3_mod) -> dict:
@@ -406,7 +409,7 @@ def prepare_cpu_dag_record(dag: dict, v3_mod) -> dict:
             dof_frac = (ion_dof / (ion_dof + neut_dof)).astype(np.float32)
 
             E = len(es)
-            floc = np.zeros((E, 22), dtype=np.float32)
+            floc = np.zeros((E, 23), dtype=np.float32)
             floc[np.arange(E), pidx] = 1.0
             floc[:, 7] = np.clip(de / 3.0, -1.0, 2.5)
             floc[:, 8] = dof_frac
@@ -417,9 +420,9 @@ def prepare_cpu_dag_record(dag: dict, v3_mod) -> dict:
             floc[:, 13] = np.clip(neut_atoms / 20.0, 0.0, 2.0)
             floc[:, 14] = np.clip((nc_arr[src] - nc_arr[dst]) / 10.0, 0.0, 2.0)
             floc[:, 15] = ((hal_arr[src] - hal_arr[dst]) > 0.5).astype(np.float32)
-            floc[np.arange(E), 16 + rcls] = 1.0
-            floc[:, 20] = np.clip(ie_diff / 3.0, -2.0, 2.0)
-            floc[:, 21] = (ie_diff > 0.0).astype(np.float32)
+            floc[np.arange(E), 16 + rcls] = 1.0                                 # 16..20: 5 TS ring classes
+            floc[:, 21] = np.clip(ie_diff / 3.0, -2.0, 2.0)
+            floc[:, 22] = (ie_diff > 0.0).astype(np.float32)
             rc_emb = np.stack([e["rc_emb"].astype(np.float16) for e in es], axis=0)
 
             edges_by_depth.append({
@@ -533,17 +536,18 @@ class RingAwarePhase25MasterEq(nn.Module):
         self.register_buffer("rc_lo", torch.tensor(RING_CLASS_LO, dtype=torch.float32))
         self.register_buffer("rc_hi", torch.tensor(RING_CLASS_HI, dtype=torch.float32))
 
-        init_frac = torch.zeros((7, 4), dtype=torch.float32)
-        for rc_i in range(4):
+        init_frac = torch.zeros((7, 5), dtype=torch.float32)
+        for rc_i in range(5):
             f = (RING_CLASS_INIT[rc_i] - RING_CLASS_LO[rc_i]) / (RING_CLASS_HI[rc_i] - RING_CLASS_LO[rc_i])
             init_frac[:, rc_i] = float(np.log(f / (1.0 - f)))
         self.eint_logit = nn.Parameter(init_frac)
         self.log_a = nn.Parameter(torch.tensor([12.0, 14.2, 12.2, 12.0, 12.6, 12.2, 12.2], dtype=torch.float32))
 
-        self.raw_alpha_rrkm = nn.Parameter(torch.tensor(-0.8))
-        self.raw_a_wr = nn.Parameter(torch.tensor(0.0))
+        self.raw_alpha_rrkm = nn.Parameter(torch.tensor(-0.6))
+        self.raw_a_wr = nn.Parameter(torch.tensor(-0.5))
         self.raw_gamma_ker = nn.Parameter(torch.tensor(-0.5))
         self.raw_iso_temp = nn.Parameter(torch.tensor(0.0))
+        self.raw_iso_pen = nn.Parameter(torch.tensor(0.0))  # Curtin-Hammett Depth-0 isomerization penalty (>0)
         self.de_shift = nn.Parameter(torch.tensor(0.15))
 
         self.raw_c0 = nn.Parameter(torch.tensor(1.5))
@@ -555,10 +559,10 @@ class RingAwarePhase25MasterEq(nn.Module):
 
         if use_rc_emb:
             self.rc_proj = nn.Sequential(nn.LayerNorm(rc_dim), nn.Linear(rc_dim, 32), nn.SiLU(), nn.Dropout(0.25))
-            in_ts = 22 + 32
+            in_ts = 23 + 32
         else:
             self.rc_proj = None
-            in_ts = 22
+            in_ts = 23
 
         self.ts_eint_mlp = nn.Sequential(nn.Linear(in_ts, 64), nn.SiLU(), nn.Dropout(0.15), nn.Linear(64, 1))
         self.ts_ent_mlp = nn.Sequential(nn.Linear(in_ts, 64), nn.SiLU(), nn.Dropout(0.15), nn.Linear(64, 1))
@@ -587,19 +591,24 @@ class RingAwarePhase25MasterEq(nn.Module):
         w_low = (0.45 * torch.sigmoid(self.raw_w_low) * sz_atten).clamp(0.0, 0.50).unsqueeze(1)
         p_e = (1.0 - w_low) * p_main + w_low * p_low  # (B, G)
 
-        # 2. Vectorized Depth-0 Reversible Curtin-Hammett Block
+        # 2. Vectorized Depth-0 Reversible Curtin-Hammett Block (with physical isomerization cost!)
         pop = torch.zeros((N_tot, G), device=device, dtype=torch.float32)
-        t_iso = (0.15 + 0.85 * torch.sigmoid(self.raw_iso_temp)) * (e_grid / (s0 * 0.08).clamp(min=1.0).unsqueeze(1)).clamp(0.2, 3.0)  # (B, G)
-        logits_d0 = -bt["d0_de"].unsqueeze(2) / t_iso.unsqueeze(1)  # (B, K0, G)
+        t_iso = (0.15 + 0.85 * torch.sigmoid(self.raw_iso_temp)) * (e_grid / (s0 * 0.08).clamp(min=1.0).unsqueeze(1)).clamp(0.2, 3.0)
+        iso_pen = F.softplus(self.raw_iso_pen).clamp(0.15, 2.0)  # non-zero kinetic barrier cost for Depth-0 H-shift isomer
+        d0_de_eff = bt["d0_de"].clone()
+        if d0_de_eff.shape[1] > 1:
+            d0_de_eff[:, 1:] = d0_de_eff[:, 1:] + iso_pen
+        logits_d0 = -d0_de_eff.unsqueeze(2) / t_iso.unsqueeze(1)
         logits_d0 = logits_d0.masked_fill(bt["d0_mask"].unsqueeze(2) < 0.5, -1e9)
-        w_d0 = torch.softmax(logits_d0, dim=1) * bt["d0_mask"].unsqueeze(2)  # (B, K0, G)
-        pop_d0 = w_d0 * p_e.unsqueeze(1)  # (B, K0, G)
+        w_d0 = torch.softmax(logits_d0, dim=1) * bt["d0_mask"].unsqueeze(2)
+        pop_d0 = w_d0 * p_e.unsqueeze(1)
         valid_d0 = bt["d0_mask"] > 0.5
         pop.index_add_(0, bt["d0_idx"][valid_d0], pop_d0[valid_d0])
 
         # 3. Vectorized Depth 0 -> 1 -> 2 -> 3 across ALL B molecules simultaneously!
-        alpha = 0.04 + 0.51 * torch.sigmoid(self.raw_alpha_rrkm)
-        a_wr = 0.05 + 0.40 * torch.sigmoid(self.raw_a_wr)
+        # Step A Fix: tighten a_wr in [0.02, 0.14] & alpha_rrkm in [0.12, 0.55] + smooth threshold gate to restore true kinetic shift!
+        alpha = 0.12 + 0.43 * torch.sigmoid(self.raw_alpha_rrkm)
+        a_wr = 0.02 + 0.12 * torch.sigmoid(self.raw_a_wr)
         gamma_ker = torch.sigmoid(self.raw_gamma_ker)
         de_off = self.de_shift.clamp(-0.3, 0.8)
         k_tof = self.log_k_tof_fixed
@@ -633,7 +642,9 @@ class RingAwarePhase25MasterEq(nn.Module):
             e_z = 0.05 * src_dof
             a_ez = (a_wr * e_z).unsqueeze(1)
             excess = F.softplus((eg_e - ea.unsqueeze(1)) * 4.0) / 4.0
-            sub_pen = -20.0 * F.relu(ea.unsqueeze(1) - eg_e)
+            # Smooth threshold gate sigmoid((E - Ea)/0.25) + sub-threshold cutoff restores physical kinetic shift!
+            thr_gate = torch.log10(torch.sigmoid((eg_e - ea.unsqueeze(1)) / 0.25).clamp(min=1e-6))
+            sub_pen = -20.0 * F.relu(ea.unsqueeze(1) - eg_e) + thr_gate
             ratio_log10 = torch.log10((excess + a_ez + 1e-4) / (eg_e + a_ez + 1e-4))
             s_eff = alpha * (src_dof - 1.0).clamp(min=1.0).unsqueeze(1)
             logk = log_a_e.unsqueeze(1) + s_eff * ratio_log10 + sub_pen
@@ -679,17 +690,18 @@ class RingAwarePhase25MasterEq(nn.Module):
         c1 = float(F.softplus(self.raw_c1).clamp(0.005, 0.35))
         gsz = float(0.4 + 0.8 * torch.sigmoid(self.raw_gamma_sz))
         eb = {}
-        for rc_i, rc_name in enumerate(("loose_1b", "ring56", "ring34", "ring7p")):
+        for rc_i, rc_name in enumerate(("loose_1b", "ring56", "ring4", "ring3", "ring7p")):
             lo, hi = RING_CLASS_LO[rc_i], RING_CLASS_HI[rc_i]
-            pi = 1 if rc_i == 0 else 2
+            pi = 1 if rc_i == 0 else (3 if rc_i == 2 else 2)
             eb[rc_name] = round(float(lo + (hi - lo) * torch.sigmoid(self.eint_logit[pi, rc_i])), 3)
         return {
             "log_k_tof_FIXED": 5.0,
             "mu_E_small(s0=30)": round(c0 + c1 * (30.0 ** gsz), 2),
             "mu_E_THCO(s0=168)": round(c0 + c1 * (168.0 ** gsz), 2),
             "w_low_base": round(float(0.45 * torch.sigmoid(self.raw_w_low)), 3),
-            "alpha_rrkm": round(float(0.04 + 0.51 * torch.sigmoid(self.raw_alpha_rrkm)), 3),
-            "a_wr_ZPE": round(float(0.05 + 0.40 * torch.sigmoid(self.raw_a_wr)), 3),
+            "alpha_rrkm": round(float(0.12 + 0.43 * torch.sigmoid(self.raw_alpha_rrkm)), 3),
+            "a_wr_ZPE": round(float(0.02 + 0.12 * torch.sigmoid(self.raw_a_wr)), 3),
+            "iso_pen_eV": round(float(F.softplus(self.raw_iso_pen).clamp(0.15, 2.0)), 3),
             "gamma_ker": round(float(torch.sigmoid(self.raw_gamma_ker)), 3),
             "de_shift_eV": round(float(self.de_shift.clamp(-0.3, 0.8)), 3),
             "e_int_base_eV": eb,
