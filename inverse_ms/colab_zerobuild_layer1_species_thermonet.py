@@ -46,8 +46,12 @@ if os.name == "nt":
     _mo.dftd3_energy = None
     sys.modules["aimnet.modules.ops"] = _mo
 
-import yaml
-from aimnet.config import build_module
+try:
+    import yaml
+    from aimnet.config import build_module
+except ImportError:
+    yaml = None
+    build_module = None
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import colab_productgraph_cascade_v3 as v3

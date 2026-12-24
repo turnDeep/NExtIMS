@@ -355,40 +355,44 @@ def enumerate_depth0_isomers(sp: LightSpecies, max_cands: int = 18) -> List[Ligh
     return out
 
 
-def enumerate_primitives(sp: LightSpecies, max_edges: int = 400) -> List[Tuple[str, LightSpecies, LightSpecies, List[int], List[int]]]:
+def enumerate_primitives(sp: LightSpecies, max_edges: int = 400) -> List[Tuple[str, LightSpecies, LightSpecies, List[int], List[int], int, Optional[str], Optional[str]]]:
     """
     Apply ONLY the 5 minimal universal physical primitives to LightSpecies `sp` (charge +1):
-      1. `simple_1b`
-      2. `hshift_intra` & `hshift_inter` (1,2..1,6 H-shift + bond cleavage -> covers McLafferty & allylic shifts!)
-      3. `ring_2b` (concerted 2-bond non-aromatic ring cleavage -> covers RDA!)
-      4. `ring_2b_H` (2-bond ring cleavage + 1 H-transfer)
-      5. `elim_4c` (4-center concerted neutral elimination of small molecules: H2O, CH2CO, HCl, C2H4, etc.)
-    Returns list of `(prim_type, ion_species_plus1, neutral_species_0, rc_src_atoms, rc_ion_atoms)`.
+      1. `simple_1b` (ts_ring_size = 0)
+      2. `hshift_intra` & `hshift_inter` (ts_ring_size = dm[acc, don] + 2 -> 3..7 membered TS!)
+      3. `ring_2b` (ts_ring_size = 6, concerted RDA!)
+      4. `ring_2b_H` (ts_ring_size = dm[acc, don] + 2)
+      5. `elim_4c` (ts_ring_size = 4, 4-center concerted elimination!)
+    Returns list of `(prim_type, ion_species_plus1, neutral_species_0, rc_src_atoms, rc_ion_atoms, ts_ring_size, opp_ion_key, opp_neut_key)`.
     """
     V = len(sp.z)
     if V < 3:
         return []
     in_r, _, r_edges = _fast_ring_info(sp.adj)
     dm = _all_pairs_dist(sp.adj, max_d=5)
-    cands: List[Tuple[str, LightSpecies, LightSpecies, List[int], List[int]]] = []
+    cands: List[Tuple[str, LightSpecies, LightSpecies, List[int], List[int], int, Optional[str], Optional[str]]] = []
     seen_pairs = set()
 
-    def _push(ptype: str, comp_a: List[int], comp_b: List[int], h_mod: np.ndarray, adj_mod: np.ndarray, cuts: List[int]):
+    def _push(ptype: str, comp_a: List[int], comp_b: List[int], h_mod: np.ndarray, adj_mod: np.ndarray, cuts: List[int], ts_ring: int):
         if not comp_a or not comp_b:
             return
         rc_src = sorted(set(cuts))
         sa_p, ci_a = _slice_species(sp, comp_a, h_mod, adj_mod, chrg=1, cut_ends=cuts)
         sb_0, _ = _slice_species(sp, comp_b, h_mod, adj_mod, chrg=0, cut_ends=cuts)
-        if _is_valid_species(sa_p, is_ion=True) and _is_valid_species(sb_0, is_ion=False) and sb_0.mass >= 14:
-            k1 = (ptype, sa_p.wl_key, sb_0.wl_key)
-            if k1 not in seen_pairs:
-                seen_pairs.add(k1); cands.append((ptype, sa_p, sb_0, rc_src, ci_a))
         sa_0, _ = _slice_species(sp, comp_a, h_mod, adj_mod, chrg=0, cut_ends=cuts)
         sb_p, ci_b = _slice_species(sp, comp_b, h_mod, adj_mod, chrg=1, cut_ends=cuts)
-        if _is_valid_species(sb_p, is_ion=True) and _is_valid_species(sa_0, is_ion=False) and sa_0.mass >= 14:
+        ok1 = _is_valid_species(sa_p, is_ion=True) and _is_valid_species(sb_0, is_ion=False) and sb_0.mass >= 14
+        ok2 = _is_valid_species(sb_p, is_ion=True) and _is_valid_species(sa_0, is_ion=False) and sa_0.mass >= 14
+        if ok1:
+            k1 = (ptype, sa_p.wl_key, sb_0.wl_key)
+            if k1 not in seen_pairs:
+                seen_pairs.add(k1)
+                cands.append((ptype, sa_p, sb_0, rc_src, ci_a, ts_ring, sb_p.wl_key if ok2 else None, sa_0.wl_key if ok2 else None))
+        if ok2:
             k2 = (ptype, sb_p.wl_key, sa_0.wl_key)
             if k2 not in seen_pairs:
-                seen_pairs.add(k2); cands.append((ptype, sb_p, sa_0, rc_src, ci_b))
+                seen_pairs.add(k2)
+                cands.append((ptype, sb_p, sa_0, rc_src, ci_b, ts_ring, sa_p.wl_key if ok1 else None, sb_0.wl_key if ok1 else None))
 
     # --- Primitives 1 & 2: Acyclic single-bond cleavage + intra/inter H-shift ---
     acyc_bonds = []
@@ -407,8 +411,8 @@ def enumerate_primitives(sp: LightSpecies, max_edges: int = 400) -> List[Tuple[s
         if u not in ca:
             ca, cb = cb, ca
         ca_set, cb_set = set(ca), set(cb)
-        # (1) simple_1b
-        _push("simple_1b", ca, cb, sp.h, adj_cut, [u, v])
+        # (1) simple_1b (loose acyclic TS -> ts_ring = 0)
+        _push("simple_1b", ca, cb, sp.h, adj_cut, [u, v], ts_ring=0)
 
         # (2a) hshift_intra: donor in same fragment (dist 1..4 from cut end) -> cut end!
         for end, fset in ((u, ca_set), (v, cb_set)):
@@ -424,9 +428,9 @@ def enumerate_primitives(sp: LightSpecies, max_edges: int = 400) -> List[Tuple[s
                         continue
                     best_dons.append((0 if is_act else 1, int(dm[end, w]), w))
             best_dons.sort()
-            for _, _, w in best_dons[:3]:
+            for _, dist_ew, w in best_dons[:3]:
                 hm = hm_acc.copy(); hm[w] -= 1
-                _push("hshift_intra", ca, cb, hm, am_acc, [u, v, w])
+                _push("hshift_intra", ca, cb, hm, am_acc, [u, v, w], ts_ring=min(7, dist_ew + 2))
 
         # (2b) hshift_inter (McLafferty 1,5-H + beta cleavage & 1,2/1,4 H-transfer across cut!)
         for src_set, dst_set, dst_end in ((ca_set, cb_set, v), (cb_set, ca_set, u)):
@@ -440,7 +444,7 @@ def enumerate_primitives(sp: LightSpecies, max_edges: int = 400) -> List[Tuple[s
                 for don in src_set:
                     if sp.h[don] > 0 and sp.arom[don] == 0 and (1 <= dm[acc, don] <= 4):
                         hm = hm_acc.copy(); hm[don] -= 1
-                        _push("hshift_inter", ca, cb, hm, am_acc, [u, v, don, acc])
+                        _push("hshift_inter", ca, cb, hm, am_acc, [u, v, don, acc], ts_ring=min(7, int(dm[acc, don]) + 2))
                         added_inter += 1
                         if added_inter >= 2:
                             break
@@ -467,7 +471,7 @@ def enumerate_primitives(sp: LightSpecies, max_edges: int = 400) -> List[Tuple[s
             if len(comps) != 2:
                 continue
             ca, cb = comps[0], comps[1]
-            _push("ring_2b", ca, cb, sp.h, adj_cut, [u1, v1, u2, v2])
+            _push("ring_2b", ca, cb, sp.h, adj_cut, [u1, v1, u2, v2], ts_ring=6)
             ca_set, cb_set = set(ca), set(cb)
             for s_set, d_set in ((ca_set, cb_set), (cb_set, ca_set)):
                 dons = [w for w in s_set if sp.h[w] > 0 and sp.arom[w] == 0 and any(dm[w, ce] <= 2 for ce in (u1, v1, u2, v2))]
@@ -477,7 +481,8 @@ def enumerate_primitives(sp: LightSpecies, max_edges: int = 400) -> List[Tuple[s
                     if res_acc is not None:
                         am_acc, hm_acc = res_acc
                         hm = hm_acc.copy(); hm[dons[0]] -= 1
-                        _push("ring_2b_H", ca, cb, hm, am_acc, [u1, v1, u2, v2])
+                        tsr = min(7, max(3, int(dm[dons[0], accs[0]]) + 2))
+                        _push("ring_2b_H", ca, cb, hm, am_acc, [u1, v1, u2, v2], ts_ring=tsr)
             ring_added += 1
             if ring_added >= 40:
                 break
@@ -502,7 +507,7 @@ def enumerate_primitives(sp: LightSpecies, max_edges: int = 400) -> List[Tuple[s
                         hm = sp.h.copy(); hm[w] -= 1; hm[u] += 1
                         comps = _connected_components(adj_cut)
                         if len(comps) == 2:
-                            _push("elim_4c", comps[0], comps[1], hm, adj_cut, [u, v, w])
+                            _push("elim_4c", comps[0], comps[1], hm, adj_cut, [u, v, w], ts_ring=4)
                             break
 
     return cands[:max_edges]
@@ -667,27 +672,33 @@ def build_pruned_dag_for_molecule(
             d0_edges.append((0, nid_i, float(de_iso)))
     d0_nids = [n["nid"] for n in nodes if n["depth"] == 0]
 
+    def _ie_diff(s_ion_key: str, s_neut_key: str, opp_ion_key: Optional[str], opp_neut_key: Optional[str]) -> float:
+        """Stevenson's rule charge-competition margin: (E(opp_ion+) + E(opp_neut0)) - (E(ion+) + E(neut0)) (>0 means ion wins!)."""
+        if opp_ion_key is not None and opp_neut_key is not None and opp_ion_key in e_cache and opp_neut_key in e_cache:
+            return float((e_cache[opp_ion_key] + e_cache[opp_neut_key]) - (e_cache[s_ion_key] + e_cache[s_neut_key]))
+        return 2.0
+
     # --- Depth 0 -> 1: Expand ALL Depth-0 Nodes (ZERO dead-end M+• traps!) ---
     dag_edges: List[dict] = []
     d1_raw = []
     for src_nid in d0_nids:
         s_src = sp_by_nid[src_nid]
         prims = enumerate_primitives(s_src, max_edges=400)
-        for ptype, s_ion, s_neut, rc_src, rc_ion in prims:
-            d1_raw.append((src_nid, ptype, s_ion, s_neut, rc_src, rc_ion))
+        for ptype, s_ion, s_neut, rc_src, rc_ion, ts_ring, oik, onk in prims:
+            d1_raw.append((src_nid, ptype, s_ion, s_neut, rc_src, rc_ion, ts_ring, oik, onk))
     _score_species([x[2] for x in d1_raw] + [x[3] for x in d1_raw])
 
     d1_scored = []
-    for src_nid, ptype, s_ion, s_neut, rc_src, rc_ion in d1_raw:
+    for src_nid, ptype, s_ion, s_neut, rc_src, rc_ion, ts_ring, oik, onk in d1_raw:
         de = e_cache[s_ion.wl_key] + e_cache[s_neut.wl_key] - nodes[src_nid]["e_theta"]
         if -0.25 <= de <= de_cap_d1:
-            d1_scored.append((float(de), src_nid, ptype, s_ion, s_neut, rc_src, rc_ion))
+            d1_scored.append((float(de), src_nid, ptype, s_ion, s_neut, rc_src, rc_ion, ts_ring, oik, onk))
     d1_scored.sort(key=lambda x: x[0])
 
     kept_d1_nids = []
     seen_e = set()
     mass_cnt_d1: Dict[int, int] = defaultdict(int)
-    for de, src_nid, ptype, s_ion, s_neut, rc_src, rc_ion in d1_scored:
+    for de, src_nid, ptype, s_ion, s_neut, rc_src, rc_ion, ts_ring, oik, onk in d1_scored:
         if mass_cnt_d1[s_ion.mass] >= 2:
             continue
         dst_nid = _reg_node(s_ion, depth=1)
@@ -698,7 +709,9 @@ def build_pruned_dag_for_molecule(
         mass_cnt_d1[s_ion.mass] += 1
         dag_edges.append({
             "src": src_nid, "dst": dst_nid, "ptype": ptype, "pidx": PRIM_IDX[ptype],
-            "de": de, "neut_atoms": s_neut.n_atoms_tot, "depth": 0,
+            "ts_ring_size": int(ts_ring),
+            "de": de, "ie_diff": _ie_diff(s_ion.wl_key, s_neut.wl_key, oik, onk),
+            "neut_atoms": s_neut.n_atoms_tot, "depth": 0,
             "rc_emb": _make_rc_emb(sp_by_nid[src_nid], s_ion, rc_src, rc_ion),
         })
         if dst_nid not in kept_d1_nids and nodes[dst_nid]["depth"] == 1:
@@ -717,16 +730,16 @@ def build_pruned_dag_for_molecule(
             continue
         _score_species([x[1] for x in prims2] + [x[2] for x in prims2])
         sc2 = []
-        for ptype, s_ion, s_neut, rc_src, rc_ion in prims2:
+        for ptype, s_ion, s_neut, rc_src, rc_ion, ts_ring, oik, onk in prims2:
             if s_ion.mass >= s_src.mass:
                 continue
             de2 = e_cache[s_ion.wl_key] + e_cache[s_neut.wl_key] - nodes[src_nid]["e_theta"]
             if -0.25 <= de2 <= de_cap_d2:
-                sc2.append((float(de2), ptype, s_ion, s_neut, rc_src, rc_ion))
+                sc2.append((float(de2), ptype, s_ion, s_neut, rc_src, rc_ion, ts_ring, oik, onk))
         sc2.sort(key=lambda x: x[0])
         added = 0
         m_seen2 = set()
-        for de2, ptype, s_ion, s_neut, rc_src, rc_ion in sc2:
+        for de2, ptype, s_ion, s_neut, rc_src, rc_ion, ts_ring, oik, onk in sc2:
             if s_ion.mass in m_seen2:
                 continue
             dst_nid = _reg_node(s_ion, depth=2)
@@ -738,7 +751,9 @@ def build_pruned_dag_for_molecule(
             seen_e.add(ek); m_seen2.add(s_ion.mass)
             dag_edges.append({
                 "src": src_nid, "dst": dst_nid, "ptype": ptype, "pidx": PRIM_IDX[ptype],
-                "de": de2, "neut_atoms": s_neut.n_atoms_tot, "depth": 1,
+                "ts_ring_size": int(ts_ring),
+                "de": de2, "ie_diff": _ie_diff(s_ion.wl_key, s_neut.wl_key, oik, onk),
+                "neut_atoms": s_neut.n_atoms_tot, "depth": 1,
                 "rc_emb": _make_rc_emb(s_src, s_ion, rc_src, rc_ion),
             })
             if dst_nid not in d2_nids and nodes[dst_nid]["depth"] == 2:
@@ -757,16 +772,16 @@ def build_pruned_dag_for_molecule(
             continue
         _score_species([x[1] for x in prims3] + [x[2] for x in prims3])
         sc3 = []
-        for ptype, s_ion, s_neut, rc_src, rc_ion in prims3:
+        for ptype, s_ion, s_neut, rc_src, rc_ion, ts_ring, oik, onk in prims3:
             if s_ion.mass >= s_src.mass:
                 continue
             de3 = e_cache[s_ion.wl_key] + e_cache[s_neut.wl_key] - nodes[src_nid]["e_theta"]
             if -0.25 <= de3 <= de_cap_d2:
-                sc3.append((float(de3), ptype, s_ion, s_neut, rc_src, rc_ion))
+                sc3.append((float(de3), ptype, s_ion, s_neut, rc_src, rc_ion, ts_ring, oik, onk))
         sc3.sort(key=lambda x: x[0])
         added = 0
         m_seen3 = set()
-        for de3, ptype, s_ion, s_neut, rc_src, rc_ion in sc3:
+        for de3, ptype, s_ion, s_neut, rc_src, rc_ion, ts_ring, oik, onk in sc3:
             if s_ion.mass in m_seen3:
                 continue
             dst_nid = _reg_node(s_ion, depth=3)
@@ -778,7 +793,9 @@ def build_pruned_dag_for_molecule(
             seen_e.add(ek); m_seen3.add(s_ion.mass)
             dag_edges.append({
                 "src": src_nid, "dst": dst_nid, "ptype": ptype, "pidx": PRIM_IDX[ptype],
-                "de": de3, "neut_atoms": s_neut.n_atoms_tot, "depth": 2,
+                "ts_ring_size": int(ts_ring),
+                "de": de3, "ie_diff": _ie_diff(s_ion.wl_key, s_neut.wl_key, oik, onk),
+                "neut_atoms": s_neut.n_atoms_tot, "depth": 2,
                 "rc_emb": _make_rc_emb(s_src, s_ion, rc_src, rc_ion),
             })
             added += 1
@@ -787,6 +804,7 @@ def build_pruned_dag_for_molecule(
 
     return {
         "id": mol_id, "smi": smi, "m0_mass": root_sp.mass,
+        "s0": float(max(3 * root_sp.n_atoms_tot - 6, 3)),
         "nodes": nodes, "d0_edges": d0_edges, "dag_edges": dag_edges,
     }
 
