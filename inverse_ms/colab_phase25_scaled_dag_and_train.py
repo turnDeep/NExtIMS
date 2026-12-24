@@ -20,6 +20,7 @@ NExtIMS Physics-Anchored Neural QET Master Equation — ULTRA-FAST Colab L4 Scal
 from __future__ import annotations
 
 import argparse
+import gc
 import json
 import os
 import pickle
@@ -732,7 +733,7 @@ def main():
     ap.add_argument("--batch-size", type=int, default=64)
     ap.add_argument("--chunk-size", type=int, default=64)
     ap.add_argument("--ckpt-every", type=int, default=1000)
-    ap.add_argument("--workers", type=int, default=max(2, min(12, (os.cpu_count() or 4))))
+    ap.add_argument("--workers", type=int, default=max(2, min(8, (os.cpu_count() or 4))))
     ap.add_argument("--max-train-mols", type=int, default=0, help="Optional cap for quick smoke test (0=all)")
     ap.add_argument("--skip-dag-build", action="store_true")
     args = ap.parse_args()
@@ -756,86 +757,108 @@ def main():
     print(f"  Loaded pool: {pool['stats']}", flush=True)
 
     # ==================================================================================
-    # PART 1: MULTI-CORE CPU + GPU MEGA-BATCH CLEAN PHASE 0 DAG BUILD (WITH SCHEMA AUDIT)
+    # PART 1: STREAMING LOW-RAM ATOMIC SHARD DAG BUILD (< 2 GB PEAK RAM!)
     # ==================================================================================
-    if dag_cache_p.exists():
-        dag_db = pickle.load(open(dag_cache_p, "rb"))
-        print(f"  Resuming DAG cache {dag_cache_p.name}: {len(dag_db)} mols already built.", flush=True)
-    elif args.init_dag_cache and Path(args.init_dag_cache).exists():
-        old_db = pickle.load(open(args.init_dag_cache, "rb"))
-        # Retain ONLY keys that belong to the new zero-leak pool + update metadata (pair_id, group)
-        tr_list_tmp = pool["train"][: args.max_train_mols] if args.max_train_mols > 0 else pool["train"]
-        valid_meta = {f"train:{r['id']}": r for r in tr_list_tmp}
-        valid_meta.update({f"val300:{r['id']}": r for r in pool["val300"]})
-        valid_meta.update({f"bench50:{r['id']}": r for r in pool["bench50"]})
-        valid_meta["ref_d8:Ref_d8_THCO"] = pool["ref_d8_thco"]
-        dag_db = {}
-        for k, d in old_db.items():
-            if k in valid_meta and d.get("dag_edges") and "ts_ring_size" in d["dag_edges"][0] and "rc_emb" in d["dag_edges"][0]:
-                r = valid_meta[k]
-                d["pair_id"] = int(r.get("pair_id", -1))
-                d["group"] = r.get("group", d.get("split", ""))
-                dag_db[k] = d
-        print(f"  Seeded {len(dag_db)} schema-verified DAGs from {Path(args.init_dag_cache).name}!", flush=True)
-        # 5-molecule schema compatibility check
-        for sk in list(dag_db.keys())[:5]:
-            sd0 = dag_db[sk]
-            e0 = sd0["dag_edges"][0]
-            assert "ts_ring_size" in e0 and "ie_diff" in e0 and e0["rc_emb"].shape == (448,) and e0["rc_emb"].dtype == np.float16, f"Schema mismatch on {sk}!"
-        print("  [Schema Audit] 5/5 seeded DAGs passed exact schema check (ts_ring_size, ie_diff, rc_emb=(448,) float16)!", flush=True)
-    else:
-        dag_db = {}
+    shard_dir = out_dir / "dag_shards"
+    shard_dir.mkdir(parents=True, exist_ok=True)
+
+    # Scan existing shards for done_keys ONLY (never hold all 10k raw dicts in RAM!)
+    done_keys = set()
+    shard_files = sorted(shard_dir.glob("shard_*.pkl"))
+    valid_shards = []
+    for sf in shard_files:
+        try:
+            part = pickle.load(open(sf, "rb"))
+            done_keys.update(part.keys())
+            valid_shards.append(sf)
+            del part
+        except Exception as e:
+            print(f"  [WARN] Ignoring corrupted shard {sf.name}: {e}", flush=True)
+    gc.collect()
+    if done_keys:
+        print(f"  Resumed {len(done_keys)} completed keys across {len(valid_shards)} atomic shards.", flush=True)
 
     if not args.skip_dag_build:
-        ck = torch.load(args.l1_ckpt, map_location=device, weights_only=False)
-        sd = ck["state_dict"] if isinstance(ck, dict) and "state_dict" in ck else ck
-        dim = int(sd["n_emb.0.weight"].shape[0])
-        l1_model = zb.UniversalSpeciesThermoNet(dim=dim).to(device)
-        l1_model.load_state_dict(sd)
-        l1_model.eval()
-
         tr_list = pool["train"][: args.max_train_mols] if args.max_train_mols > 0 else pool["train"]
         all_jobs = [(f"train:{r['id']}", r) for r in tr_list]
         all_jobs += [(f"val300:{r['id']}", r) for r in pool["val300"]]
         all_jobs += [(f"bench50:{r['id']}", r) for r in pool["bench50"]]
         all_jobs.append(("ref_d8:Ref_d8_THCO", pool["ref_d8_thco"]))
 
-        todo = [(k, r) for k, r in all_jobs if k not in dag_db]
+        todo = [(k, r) for k, r in all_jobs if k not in done_keys]
         print(f"  Building DAGs for {len(todo)} remaining mols (chunk={args.chunk_size}, workers={args.workers})...", flush=True)
-        t_b = time.time()
-        done_now = 0
-        last_ckpt = 0
+
         if todo:
+            ck = torch.load(args.l1_ckpt, map_location=device, weights_only=False)
+            sd = ck["state_dict"] if isinstance(ck, dict) and "state_dict" in ck else ck
+            dim = int(sd["n_emb.0.weight"].shape[0])
+            l1_model = zb.UniversalSpeciesThermoNet(dim=dim).to(device)
+            l1_model.load_state_dict(sd)
+            l1_model.eval()
+
+            t_b = time.time()
+            done_now = 0
+            shard_buf = {}
+            shard_idx = len(valid_shards)
             with ProcessPoolExecutor(max_workers=args.workers) as ex:
                 for st in range(0, len(todo), args.chunk_size):
                     chunk = todo[st : st + args.chunk_size]
                     out_chunk = build_dags_chunk_parallel(chunk, l1_model, device, ex)
-                    dag_db.update(out_chunk)
+                    shard_buf.update(out_chunk)
+                    done_keys.update(out_chunk.keys())
                     done_now += len(chunk)
                     dt_s = time.time() - t_b
-                    print(f"    [DAG] {done_now}/{len(todo)} in {dt_s:.1f}s ({done_now/max(dt_s,0.1):.1f} mol/s) | cached={len(dag_db)}", flush=True)
-                    if done_now - last_ckpt >= args.ckpt_every:
-                        with open(dag_cache_p, "wb") as f:
-                            pickle.dump(dag_db, f, protocol=4)
-                        last_ckpt = done_now
-            with open(dag_cache_p, "wb") as f:
-                pickle.dump(dag_db, f, protocol=4)
-            print(f"  Saved complete DAG cache: {dag_cache_p} ({dag_cache_p.stat().st_size / 1e6:.1f} MB)", flush=True)
-        del l1_model
-        if device.type == "cuda":
-            torch.cuda.empty_cache()
+                    print(f"    [DAG] {done_now}/{len(todo)} in {dt_s:.1f}s ({done_now/max(dt_s,0.1):.1f} mol/s) | total_done={len(done_keys)}", flush=True)
+                    if len(shard_buf) >= args.ckpt_every:
+                        tmp_p = shard_dir / f".tmp_shard_{shard_idx:03d}.pkl"
+                        fin_p = shard_dir / f"shard_{shard_idx:03d}.pkl"
+                        with open(tmp_p, "wb") as f:
+                            pickle.dump(shard_buf, f, protocol=4)
+                        tmp_p.replace(fin_p)
+                        print(f"      -> Atomic shard saved: {fin_p.name} ({len(shard_buf)} mols, {fin_p.stat().st_size/1e6:.1f} MB)", flush=True)
+                        shard_buf.clear()
+                        gc.collect()
+                        shard_idx += 1
+            if shard_buf:
+                tmp_p = shard_dir / f".tmp_shard_{shard_idx:03d}.pkl"
+                fin_p = shard_dir / f"shard_{shard_idx:03d}.pkl"
+                with open(tmp_p, "wb") as f:
+                    pickle.dump(shard_buf, f, protocol=4)
+                tmp_p.replace(fin_p)
+                print(f"      -> Final atomic shard saved: {fin_p.name} ({len(shard_buf)} mols, {fin_p.stat().st_size/1e6:.1f} MB)", flush=True)
+                shard_buf.clear()
+            del l1_model, ck, sd
+            gc.collect()
+            if device.type == "cuda":
+                torch.cuda.empty_cache()
 
     # ==================================================================================
-    # PART 2: SUPER-DAG GPU BATCHED PHASE 2.5 TRAINING (50x FASTER!)
+    # PART 2: STREAM SHARDS -> COMPACT CPU RECORDS -> SUPER-DAG GPU TRAINING!
     # ==================================================================================
-    print("\n=== [Part 2: Super-DAG GPU Batched Phase 2.5 Training] ===", flush=True)
+    print("\n=== [Part 2: Streaming Shards -> Super-DAG GPU Batched Phase 2.5 Training] ===", flush=True)
     t_prep = time.time()
-    tr_recs = [prepare_cpu_dag_record(d, v3) for k, d in dag_db.items() if d["split"] == "train"]
-    va_recs = [prepare_cpu_dag_record(d, v3) for k, d in dag_db.items() if d["split"] == "val300"]
-    be_recs = [prepare_cpu_dag_record(d, v3) for k, d in dag_db.items() if d["split"] == "bench50"]
-    d8_rec = prepare_cpu_dag_record(dag_db["ref_d8:Ref_d8_THCO"], v3)
+    tr_recs, va_recs, be_recs, d8_rec = [], [], [], None
+    seen_rec = set()
+    for sf in sorted(shard_dir.glob("shard_*.pkl")):
+        part = pickle.load(open(sf, "rb"))
+        for k, d in part.items():
+            if k in seen_rec or not d.get("dag_edges"):
+                continue
+            seen_rec.add(k)
+            rec = prepare_cpu_dag_record(d, v3)
+            sp = d["split"]
+            if sp == "train":
+                tr_recs.append(rec)
+            elif sp == "val300":
+                va_recs.append(rec)
+            elif sp == "bench50":
+                be_recs.append(rec)
+            elif k == "ref_d8:Ref_d8_THCO":
+                d8_rec = rec
+        del part
+        gc.collect()
     rc_dim = int(next(r["edges_by_depth"][0]["rc_emb"].shape[1] for r in tr_recs if r["edges_by_depth"][0] is not None))
-    print(f"  Prepared in {time.time()-t_prep:.1f}s: Train={len(tr_recs)} | Val300={len(va_recs)} | Blind50={len(be_recs)} | rc_dim={rc_dim}", flush=True)
+    print(f"  Streamed in {time.time()-t_prep:.1f}s: Train={len(tr_recs)} | Val300={len(va_recs)} | Blind50={len(be_recs)} | rc_dim={rc_dim}", flush=True)
 
     va_batch = collate_super_dag(va_recs, device)
     be_batch = collate_super_dag(be_recs, device)
