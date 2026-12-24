@@ -55,7 +55,10 @@ except ImportError:
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import colab_productgraph_cascade_v3 as v3
-import colab_r2_90_hess_topo_sp as p90
+try:
+    import colab_r2_90_hess_topo_sp as p90
+except ImportError:
+    p90 = None
 
 
 def load_aimnet2_nse(ckpt_path: str, device: torch.device):
