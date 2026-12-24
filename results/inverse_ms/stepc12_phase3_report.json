@@ -1,0 +1,418 @@
+{
+  "n_train": 9674,
+  "n_train_pairs": 850,
+  "n_val_pairs": 150,
+  "n_val300": 300,
+  "n_blind50": 50,
+  "stages": {
+    "StepB_10k_Base": {
+      "disable_residual": true,
+      "unseen300_mean_raw": 0.5557,
+      "unseen300_median_raw": 0.5481,
+      "unseen300_mean_wcos": 0.6306,
+      "unseen300_bp": 90,
+      "blind50_mean_raw": 0.6457,
+      "blind50_median_raw": 0.6847,
+      "blind50_mean_wcos": 0.6804,
+      "blind50_bp": 18,
+      "val150_pair_acc_pct": 80.67,
+      "val150_pair_mean_margin": 0.1239,
+      "real_d9_thco": {
+        "id": "Real_d9_THCO",
+        "raw": 0.5711,
+        "wcos": 0.5049,
+        "p297": 13.5,
+        "p314": 2.3,
+        "p356": 45.1,
+        "p315": 0.3,
+        "p260": 0.1,
+        "top5": [
+          [
+            43,
+            100.0
+          ],
+          [
+            356,
+            45.1
+          ],
+          [
+            135,
+            22.0
+          ],
+          [
+            57,
+            19.7
+          ],
+          [
+            55,
+            13.7
+          ]
+        ]
+      },
+      "real_hhch": {
+        "id": "Real_HHCH",
+        "raw": 0.4697,
+        "wcos": 0.5697,
+        "p297": 1.7,
+        "p314": 4.5,
+        "p356": 0.0,
+        "p315": 29.6,
+        "p260": 1.8,
+        "top5": [
+          [
+            330,
+            100.0
+          ],
+          [
+            315,
+            29.6
+          ],
+          [
+            43,
+            26.5
+          ],
+          [
+            331,
+            23.8
+          ],
+          [
+            137,
+            21.2
+          ]
+        ]
+      },
+      "d9_297_314": 5.87,
+      "d8_297_314": 3.117,
+      "d8_top5": [
+        [
+          43,
+          100.0
+        ],
+        [
+          356,
+          42.7
+        ],
+        [
+          68,
+          18.9
+        ],
+        [
+          57,
+          18.1
+        ],
+        [
+          357,
+          10.6
+        ]
+      ],
+      "contrast": 1.88,
+      "res_stats": {
+        "mean_abs_eV": 0.0,
+        "p95_abs_eV": 0.0,
+        "sat_gt_045_pct": 0.0
+      },
+      "log_a_loose_minus_tight": 0.148,
+      "ke_crossover": true,
+      "physics_summary": {
+        "log_k_tof_FIXED": 5.0,
+        "mu_E_small(s0=30)": 5.04,
+        "mu_E_THCO(s0=168)": 19.95,
+        "w_low_base": 0.011,
+        "alpha_rrkm": 0.158,
+        "a_wr_ZPE": 0.135,
+        "iso_pen_eV": 1.424,
+        "gamma_ker": 0.004,
+        "de_shift_eV": -0.3,
+        "e_int_base_eV": {
+          "loose_1b": 0.345,
+          "ring56": 1.011,
+          "ring4": 1.382,
+          "ring3": 1.266,
+          "ring7p": 0.886
+        },
+        "log_a_1b_vs_hshift": [
+          6.36,
+          6.18,
+          6.23
+        ]
+      }
+    },
+    "StepC1_BoundedResidual": {
+      "disable_residual": false,
+      "unseen300_mean_raw": 0.5596,
+      "unseen300_median_raw": 0.5573,
+      "unseen300_mean_wcos": 0.6323,
+      "unseen300_bp": 90,
+      "blind50_mean_raw": 0.6528,
+      "blind50_median_raw": 0.6972,
+      "blind50_mean_wcos": 0.6835,
+      "blind50_bp": 18,
+      "val150_pair_acc_pct": 80.67,
+      "val150_pair_mean_margin": 0.1246,
+      "real_d9_thco": {
+        "id": "Real_d9_THCO",
+        "raw": 0.5532,
+        "wcos": 0.5083,
+        "p297": 18.7,
+        "p314": 4.0,
+        "p356": 66.1,
+        "p315": 0.7,
+        "p260": 0.2,
+        "top5": [
+          [
+            43,
+            100.0
+          ],
+          [
+            356,
+            66.1
+          ],
+          [
+            57,
+            27.0
+          ],
+          [
+            135,
+            25.1
+          ],
+          [
+            297,
+            18.7
+          ]
+        ]
+      },
+      "real_hhch": {
+        "id": "Real_HHCH",
+        "raw": 0.4816,
+        "wcos": 0.5779,
+        "p297": 1.4,
+        "p314": 4.6,
+        "p356": 0.0,
+        "p315": 31.3,
+        "p260": 2.2,
+        "top5": [
+          [
+            330,
+            100.0
+          ],
+          [
+            315,
+            31.3
+          ],
+          [
+            43,
+            29.0
+          ],
+          [
+            331,
+            23.8
+          ],
+          [
+            137,
+            20.3
+          ]
+        ]
+      },
+      "d9_297_314": 4.675,
+      "d8_297_314": 2.468,
+      "d8_top5": [
+        [
+          43,
+          100.0
+        ],
+        [
+          356,
+          66.0
+        ],
+        [
+          68,
+          30.4
+        ],
+        [
+          57,
+          25.4
+        ],
+        [
+          288,
+          18.2
+        ]
+      ],
+      "contrast": 1.89,
+      "res_stats": {
+        "mean_abs_eV": 0.031,
+        "p95_abs_eV": 0.0813,
+        "sat_gt_045_pct": 0.0
+      },
+      "log_a_loose_minus_tight": 0.168,
+      "ke_crossover": true,
+      "physics_summary": {
+        "log_k_tof_FIXED": 5.0,
+        "mu_E_small(s0=30)": 5.01,
+        "mu_E_THCO(s0=168)": 19.73,
+        "w_low_base": 0.009,
+        "alpha_rrkm": 0.152,
+        "a_wr_ZPE": 0.136,
+        "iso_pen_eV": 1.432,
+        "gamma_ker": 0.001,
+        "de_shift_eV": -0.3,
+        "e_int_base_eV": {
+          "loose_1b": 0.354,
+          "ring56": 1.009,
+          "ring4": 1.358,
+          "ring3": 1.29,
+          "ring7p": 0.888
+        },
+        "log_a_1b_vs_hshift": [
+          6.31,
+          6.13,
+          6.16
+        ]
+      }
+    },
+    "StepC1_BoundedResidual_ZeroResCheck": {
+      "unseen300_mean_raw": 0.5598,
+      "blind50_mean_raw": 0.6508,
+      "blind50_bp": 18,
+      "val150_pair_acc_pct": 81.33
+    },
+    "StepC2_Residual_IsomerContrast": {
+      "disable_residual": false,
+      "unseen300_mean_raw": 0.5604,
+      "unseen300_median_raw": 0.5511,
+      "unseen300_mean_wcos": 0.6319,
+      "unseen300_bp": 91,
+      "blind50_mean_raw": 0.6503,
+      "blind50_median_raw": 0.7024,
+      "blind50_mean_wcos": 0.6826,
+      "blind50_bp": 19,
+      "val150_pair_acc_pct": 79.33,
+      "val150_pair_mean_margin": 0.1257,
+      "real_d9_thco": {
+        "id": "Real_d9_THCO",
+        "raw": 0.5621,
+        "wcos": 0.5088,
+        "p297": 18.5,
+        "p314": 3.6,
+        "p356": 59.2,
+        "p315": 0.6,
+        "p260": 0.2,
+        "top5": [
+          [
+            43,
+            100.0
+          ],
+          [
+            356,
+            59.2
+          ],
+          [
+            57,
+            27.3
+          ],
+          [
+            135,
+            26.5
+          ],
+          [
+            55,
+            20.6
+          ]
+        ]
+      },
+      "real_hhch": {
+        "id": "Real_HHCH",
+        "raw": 0.4779,
+        "wcos": 0.5747,
+        "p297": 1.7,
+        "p314": 4.7,
+        "p356": 0.0,
+        "p315": 32.6,
+        "p260": 2.1,
+        "top5": [
+          [
+            330,
+            100.0
+          ],
+          [
+            315,
+            32.6
+          ],
+          [
+            43,
+            28.4
+          ],
+          [
+            331,
+            23.8
+          ],
+          [
+            137,
+            22.8
+          ]
+        ]
+      },
+      "d9_297_314": 5.139,
+      "d8_297_314": 2.569,
+      "d8_top5": [
+        [
+          43,
+          100.0
+        ],
+        [
+          356,
+          58.4
+        ],
+        [
+          68,
+          27.0
+        ],
+        [
+          57,
+          24.2
+        ],
+        [
+          288,
+          18.2
+        ]
+      ],
+      "contrast": 2.0,
+      "res_stats": {
+        "mean_abs_eV": 0.0162,
+        "p95_abs_eV": 0.0444,
+        "sat_gt_045_pct": 0.0
+      },
+      "log_a_loose_minus_tight": 0.152,
+      "ke_crossover": true,
+      "physics_summary": {
+        "log_k_tof_FIXED": 5.0,
+        "mu_E_small(s0=30)": 4.98,
+        "mu_E_THCO(s0=168)": 19.6,
+        "w_low_base": 0.009,
+        "alpha_rrkm": 0.152,
+        "a_wr_ZPE": 0.136,
+        "iso_pen_eV": 1.394,
+        "gamma_ker": 0.001,
+        "de_shift_eV": -0.3,
+        "e_int_base_eV": {
+          "loose_1b": 0.351,
+          "ring56": 1.01,
+          "ring4": 1.365,
+          "ring3": 1.293,
+          "ring7p": 0.888
+        },
+        "log_a_1b_vs_hshift": [
+          6.31,
+          6.14,
+          6.17
+        ]
+      }
+    },
+    "StepC2_Residual_IsomerContrast_ZeroResCheck": {
+      "unseen300_mean_raw": 0.5605,
+      "blind50_mean_raw": 0.6489,
+      "blind50_bp": 19,
+      "val150_pair_acc_pct": 79.33
+    }
+  },
+  "wall_sec": 735.1
+}
