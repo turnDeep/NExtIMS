@@ -424,25 +424,31 @@ def build_decoupled_batch(
 
     s2_in = []
     for key, st in states.items():
-        sc1_all, sc1_ring = [], []
+        sc1_all, sc1_ro_xc, sc1_ro_cc = [], [], []
         for src_nid, ptype, s_ion, s_neut, rc_src, rc_ion, ts_ring, oik, onk in raw1_by_k[key]:
             de = e_glb[s_ion.wl_key] + e_glb[s_neut.wl_key] - st["node_e"][src_nid]
             if -0.25 <= de <= de_cap_d1:
                 tup = (float(de), src_nid, ptype, s_ion, s_neut, rc_src, rc_ion, ts_ring, oik, onk)
                 sc1_all.append(tup)
-                if ptype in ("ring_2b", "ring_2b_H"):
-                    sc1_ring.append(tup)
+                subt = st["nodes"][src_nid]["d0_subtype"]
+                if subt == 2:
+                    sc1_ro_xc.append(tup)
+                elif subt == 3:
+                    sc1_ro_cc.append(tup)
         sc1_all.sort(key=lambda x: x[0])
-        sc1_ring.sort(key=lambda x: x[0])
-        # Deterministic 2-stage quota: first up to (k_d1_nodes - 14) lowest-dE overall, then up to 14 lowest-dE ring_2b/ring_2b_H!
-        kept_d1, seen_m_src = [], defaultdict(set)
-        q_main = max(1, k_d1_nodes - 14)
+        sc1_ro_xc.sort(key=lambda x: x[0])
+        sc1_ro_cc.sort(key=lambda x: x[0])
+        # Deterministic quota: up to (k_d1_nodes - 12) lowest-dE overall + up to 6 from ring_open_XC + up to 6 from ring_open_CC!
+        kept_d1, seen_m_src, seen_m_global = [], defaultdict(set), set()
+        q_main = max(1, k_d1_nodes - 12)
 
-        def _consume_sc1(cand_list, cap_nodes):
+        def _consume_sc1(cand_list, cap_nodes, new_mass_only: bool = False):
             for de, src_nid, ptype, s_ion, s_neut, rc_src, rc_ion, ts_ring, oik, onk in cand_list:
                 if len(kept_d1) >= cap_nodes:
                     break
                 if s_ion.mass in seen_m_src[src_nid]:
+                    continue
+                if new_mass_only and (s_ion.mass in seen_m_global):
                     continue
                 dst_nid = _reg(st, s_ion, depth=1)
                 if dst_nid < 0 or dst_nid == src_nid:
@@ -450,7 +456,7 @@ def build_decoupled_batch(
                 ek = (src_nid, dst_nid, ptype)
                 if ek in st["seen_e"]:
                     continue
-                st["seen_e"].add(ek); seen_m_src[src_nid].add(s_ion.mass)
+                st["seen_e"].add(ek); seen_m_src[src_nid].add(s_ion.mass); seen_m_global.add(s_ion.mass)
                 ez_n, seff_n = compute_harmonic_zpe_and_dof(s_neut)
                 if s_neut.wl_key not in st["species_used"] and s_neut.wl_key in all_l1_dicts:
                     st["species_used"][s_neut.wl_key] = all_l1_dicts[s_neut.wl_key]
@@ -467,9 +473,10 @@ def build_decoupled_batch(
                 if dst_nid not in kept_d1 and st["nodes"][dst_nid]["depth"] == 1:
                     kept_d1.append(dst_nid)
 
-        _consume_sc1(sc1_all, q_main)
-        _consume_sc1(sc1_ring, k_d1_nodes)
-        _consume_sc1(sc1_all, k_d1_nodes)
+        _consume_sc1(sc1_all, q_main, new_mass_only=False)
+        _consume_sc1(sc1_ro_xc, min(k_d1_nodes, len(kept_d1) + 6), new_mass_only=True)
+        _consume_sc1(sc1_ro_cc, min(k_d1_nodes, len(kept_d1) + 6), new_mass_only=True)
+        _consume_sc1(sc1_all, k_d1_nodes, new_mass_only=False)
         st["kept_d1"] = kept_d1
         d1_items = [(nid, st["sp_by_nid"][nid]) for nid in kept_d1[:k_d2_parents]]
         s2_in.append((key, d1_items, 200, st["known_keys"]))
