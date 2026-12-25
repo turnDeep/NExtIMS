@@ -1,0 +1,64 @@
+{
+  "schema_version": "v2_D0RO_SelD3_Decoupled",
+  "real_key_peaks": {
+    "Real_HHCH": {
+      "N": 186,
+      "E": 320,
+      "d0_subtypes": [
+        0,
+        1,
+        1,
+        2,
+        3
+      ],
+      "peaks": {
+        "330": true,
+        "315": true,
+        "287": true,
+        "260": true,
+        "207": false,
+        "193": true,
+        "136": false,
+        "123": false
+      }
+    },
+    "Real_d9_THCO": {
+      "N": 199,
+      "E": 299,
+      "d0_subtypes": [
+        0,
+        1,
+        1,
+        2,
+        3
+      ],
+      "peaks": {
+        "356": true,
+        "314": true,
+        "297": true,
+        "243": true,
+        "231": true,
+        "193": true,
+        "43": true,
+        "41": true
+      }
+    }
+  },
+  "blind50": {
+    "n": 50,
+    "bp_hit": 48,
+    "bp_pct": 96.0,
+    "mean_tic": 0.8069,
+    "mean_oracle_rawcos": 0.9481,
+    "mean_N": 120.0,
+    "p90_N": 182.0
+  },
+  "du400_gate1_dilution_check": {
+    "n_in_pool": 250,
+    "truth_bp_missing_pct": 6.0,
+    "truth_top3_any_missing_pct": 28.0,
+    "mean_truth_tic": 0.7202,
+    "mean_decoy_tic": 0.6931,
+    "truth_minus_decoy_tic": 0.0271
+  }
+}
