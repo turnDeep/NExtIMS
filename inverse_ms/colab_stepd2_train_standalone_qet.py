@@ -383,9 +383,9 @@ class StepD2StandaloneHarmonicQET(nn.Module):
         pop.index_add_(0, bt["d0_idx"][valid_d0], pop_d0[valid_d0])
 
         alpha = 0.12 + 0.43 * torch.sigmoid(self.raw_alpha_rrkm)
-        a_wr = 0.01 + 0.07 * torch.sigmoid(self.raw_a_wr)  # Recalibrated for true harmonic ZPE (~0.11-0.14 eV/mode)
+        a_wr = 0.01 + 0.24 * torch.sigmoid(self.raw_a_wr)  # [0.01, 0.25] matching true harmonic ZPE (~13.6 eV on THCO!)
         gamma_ker = 0.02 + 0.38 * torch.sigmoid(self.raw_gamma_ker)
-        de_off = self.de_shift.clamp(-0.3, 0.8)
+        de_off = self.de_shift.clamp(-0.3, 0.5)
         k_tof = self.log_k_tof_fixed
 
         survived = torch.zeros((N_tot, G), device=device, dtype=torch.float32)
@@ -481,11 +481,11 @@ class StepD2StandaloneHarmonicQET(nn.Module):
             "mu_E_THCO(s0=168)": round(c0 + c1 * (168.0 ** gsz), 2),
             "w_low_base": round(float(0.45 * torch.sigmoid(self.raw_w_low)), 3),
             "alpha_rrkm": round(float(0.12 + 0.43 * torch.sigmoid(self.raw_alpha_rrkm)), 3),
-            "a_wr_harmZPE": round(float(0.01 + 0.07 * torch.sigmoid(self.raw_a_wr)), 4),
+            "a_wr_harmZPE": round(float(0.01 + 0.24 * torch.sigmoid(self.raw_a_wr)), 4),
             "iso_pen_hshift_roXC_roCC": [round(float(x), 3) for x in pens],
             "strain_34_relief_eV": round(float(F.softplus(self.raw_strain_34).clamp(0.0, 1.2)), 3),
             "gamma_ker": round(float(0.02 + 0.38 * torch.sigmoid(self.raw_gamma_ker)), 3),
-            "de_shift_eV": round(float(self.de_shift.clamp(-0.3, 0.8)), 3),
+            "de_shift_eV": round(float(self.de_shift.clamp(-0.3, 0.5)), 3),
             "log_a_1b_vs_hshift": [round(float(self.log_a[1]), 2), round(float(self.log_a[2]), 2), round(float(self.log_a[3]), 2)],
         }
 
@@ -650,59 +650,72 @@ def main():
             "real_d9_p297": round(float(p9[296]), 1), "real_d9_p314": round(float(p9[313]), 1),
             "real_d9_p231": round(float(p9[230]), 1), "d9_d8_contrast": round(d9_rat / max(d8_rat, 1e-6), 2),
             "real_hhch_raw": round(float(br[hh_i]), 4), "real_hhch_wcos": round(float(bw[hh_i]), 4),
-            "real_hhch_p330": round(float(ph[329]), 1), "real_hhch_p287": round(float(ph[286]), 1),
-            "real_hhch_p260": round(float(ph[259]), 1), "real_hhch_p207": round(float(ph[206]), 1),
+            "real_hhch_p330": round(float(ph[329]), 1), "real_hhch_p315": round(float(ph[314]), 1),
+            "real_hhch_p287": round(float(ph[286]), 1), "real_hhch_p260": round(float(ph[259]), 1),
+            "real_hhch_p193": round(float(ph[192]), 1), "real_hhch_p207": round(float(ph[206]), 1),
         }
 
-    # Cache in RAM if <= 4 shards (Gate 2: 10k fits comfortably in ~2 GB), else stream shard-by-shard!
-    in_ram_shards = None
-    if len(train_shard_files) <= 4:
-        in_ram_shards = []
-        for tf in train_shard_files:
-            recs, _ = load_shard_pair(tf, v3)
-            in_ram_shards.append([r for r in recs if r["pair_id"] not in val_pids])
-        print(f"  Gate 2 fast mode: cached {sum(len(x) for x in in_ram_shards):,} train mols in RAM", flush=True)
+    # Global cross-shard pair ring buffer (works for BOTH Gate 2 10k AND Full 50k!)
+    # Guarantees EVERY batch in EVERY epoch has `pairs_per_batch` pairs + zero leak with `val_pids`!
+    global_pair_map = defaultdict(list)
+    global_singles = []
+    in_ram_mode = (len(train_shard_files) <= 4)
+    for tf in train_shard_files:
+        recs, _ = load_shard_pair(tf, v3)
+        for r in recs:
+            pid = r["pair_id"]
+            if pid in val_pids:
+                continue
+            if pid >= 0:
+                global_pair_map[pid].append(r)
+            elif in_ram_mode:
+                global_singles.append(r)
+        del recs
+    gc.collect()
+    global_pairs = [tuple(v) for v in global_pair_map.values() if len(v) == 2]
+    tr_pair_ids = {pid for pid, v in global_pair_map.items() if len(v) == 2}
+    assert len(tr_pair_ids & val_pids) == 0, "LEAK between train pairs and val_pids!"
+    print(f"  Global Pair Pool: train_pairs={len(global_pairs):,} | val_pairs={len(val_pids):,} (0 overlap verified) | in_ram={in_ram_mode} (singles={len(global_singles):,})", flush=True)
+    train500_recs = (global_singles[:500] if in_ram_mode else [r for p in global_pairs[:250] for r in p])
 
     best_val, best_sd = -1.0, None
     t_tr = time.time()
     rng_ep = random.Random(args.seed)
+    np_b = min(args.pairs_per_batch, len(global_pairs)) if global_pairs else 0
+    n_s_b = args.batch_size - 2 * np_b
     for ep in range(1, args.epochs + 1):
         mdl.train()
-        shard_order = list(range(len(train_shard_files)))
-        rng_ep.shuffle(shard_order)
+        rng_ep.shuffle(global_pairs)
+        p_ptr = 0
         acc_m, acc_i, n_steps = 0.0, 0.0, 0
-        for s_idx in shard_order:
-            if in_ram_shards is not None:
-                s_recs = in_ram_shards[s_idx]
-            else:
-                raw_r, _ = load_shard_pair(train_shard_files[s_idx], v3)
-                s_recs = [r for r in raw_r if r["pair_id"] not in val_pids]
-            pid_m = defaultdict(list)
-            singles = []
-            for ii, r in enumerate(s_recs):
-                if r["pair_id"] >= 0:
-                    pid_m[r["pair_id"]].append(ii)
-                else:
-                    singles.append(ii)
-            pairs = [tuple(v) for v in pid_m.values() if len(v) == 2]
-            rng_ep.shuffle(pairs); rng_ep.shuffle(singles)
 
-            np_b = min(args.pairs_per_batch, max(1, len(pairs))) if pairs else 0
-            n_s_b = args.batch_size - 2 * np_b
-            p_ptr, s_ptr = 0, 0
-            n_b = max(1, len(s_recs) // args.batch_size)
+        if in_ram_mode:
+            shard_batches_src = [global_singles]
+        else:
+            s_ord = list(range(len(train_shard_files)))
+            rng_ep.shuffle(s_ord)
+            shard_batches_src = s_ord
+
+        for src_item in shard_batches_src:
+            if in_ram_mode:
+                s_singles = list(src_item)
+            else:
+                raw_r, _ = load_shard_pair(train_shard_files[src_item], v3)
+                s_singles = [r for r in raw_r if r["pair_id"] < 0]
+            rng_ep.shuffle(s_singles)
+            s_ptr = 0
+            n_b = max(1, len(s_singles) // max(1, n_s_b))
             for _ in range(n_b):
-                b_idxs = []
-                if np_b > 0 and len(pairs) > 0:
+                batch_recs = []
+                if np_b > 0:
                     for _ in range(np_b):
-                        pa, pb = pairs[p_ptr % len(pairs)]
-                        b_idxs.extend([pa, pb]); p_ptr += 1
+                        pa, pb = global_pairs[p_ptr % len(global_pairs)]
+                        batch_recs.extend([pa, pb]); p_ptr += 1
                 for _ in range(n_s_b):
-                    if singles:
-                        b_idxs.append(singles[s_ptr % len(singles)]); s_ptr += 1
-                if not b_idxs:
+                    if s_singles:
+                        batch_recs.append(s_singles[s_ptr % len(s_singles)]); s_ptr += 1
+                if not batch_recs:
                     continue
-                batch_recs = [s_recs[i] for i in b_idxs]
                 w_vec = torch.tensor([_scaf_w(r["_scaf"]) for r in batch_recs], dtype=torch.float32, device=device)
                 w_norm = w_vec / w_vec.mean().clamp(min=1e-6)
                 bt = collate_super_dag_v2(batch_recs, device)
@@ -713,7 +726,7 @@ def main():
                 l_main = 0.50 * l_wc + 0.50 * l_rc
 
                 l_iso = torch.tensor(0.0, device=device)
-                if np_b > 0 and len(pairs) > 0:
+                if np_b > 0:
                     w_pair = 0.5 * (w_vec[0 : 2 * np_b : 2] + w_vec[1 : 2 * np_b : 2])
                     w_pair = w_pair / w_pair.mean().clamp(min=1e-6)
                     P_a, P_b = pr[0 : 2 * np_b : 2], pr[1 : 2 * np_b : 2]
@@ -737,8 +750,8 @@ def main():
                 torch.nn.utils.clip_grad_norm_(mdl.parameters(), 2.0)
                 opt.step()
                 acc_m += float(l_main.item()); acc_i += float(l_iso.item()); n_steps += 1
-            if in_ram_shards is None:
-                del s_recs; gc.collect()
+            if not in_ram_mode:
+                del s_singles; gc.collect()
         sched.step()
         if ep % 4 == 0 or ep == args.epochs:
             b10 = eval_val_bench()
@@ -807,18 +820,35 @@ def main():
         "blind50": eval_slices_on_split(be_recs, be_batch),
     }
 
+    # Train-500 vs Unseen-300 generalization gap check
+    with torch.no_grad():
+        tr_r, tr_w, tr_bp = [], [], 0
+        for st in range(0, len(train500_recs), 128):
+            bt = collate_super_dag_v2(train500_recs[st : st + 128], device)
+            pr = mdl.forward_super_dag(bt)[0]
+            tr_r.append(s3.batch_rawcos(pr, bt["obs"]).cpu().numpy())
+            tr_w.append(s3.batch_wcos(pr, bt["obs"], mz_t).cpu().numpy())
+            tr_bp += int((pr.argmax(dim=1) == bt["obs"].argmax(dim=1)).sum().item())
+        tr_r = np.concatenate(tr_r); tr_w = np.concatenate(tr_w)
+    train500_stat = {
+        "n": len(train500_recs),
+        "raw": round(float(tr_r.mean()), 4), "wcos": round(float(tr_w.mean()), 4),
+        "bp_pct": round(100.0 * tr_bp / max(1, len(train500_recs)), 1),
+    }
+
     ps = mdl.get_summary()
-    print(f"\n=== [STEP D-2 STANDALONE FINAL ({args.tag}, scaf_alpha={args.scaf_alpha}, {time.time()-t0:.1f}s)] ===", flush=True)
+    print(f"\n=== [STEP D-2 STANDALONE FINAL ({args.tag}, scaf_alpha={args.scaf_alpha}, disable_global={args.disable_global_ctx}, {time.time()-t0:.1f}s)] ===", flush=True)
     print(f"  DU400 Standalone : WCos Top-1={du_standalone['wcos_top1']}/400 ({du_standalone['wcos_top1_pct']}%) | Top3={du_standalone['wcos_top3']} Top5={du_standalone['wcos_top5']} | VarWCos={du_standalone['var_wcos_top1']} | QET_only_wins={du_standalone['qet_wins_where_dual_missed']}", flush=True)
-    print(f"  Blind50 / Val300 : Blind50 Raw={b10_fin['blind50_raw']:.4f} (WCos {b10_fin['blind50_wcos']:.4f}, BP {b10_fin['blind50_bp']}/50) | Val300={b10_fin['unseen300_raw']:.4f} (BP {b10_fin['unseen300_bp']}/300) | Val150={b10_fin['val150_pair_acc_pct']:.1f}%", flush=True)
+    print(f"  Gap (Tr500/Va300): Train500 Raw={train500_stat['raw']:.4f} WCos={train500_stat['wcos']:.4f} BP={train500_stat['bp_pct']}% | Val300 Raw={b10_fin['unseen300_raw']:.4f} WCos={b10_fin['unseen300_wcos']:.4f} BP={b10_fin['unseen300_bp']}/300 | Blind50 Raw={b10_fin['blind50_raw']:.4f} (WCos {b10_fin['blind50_wcos']:.4f}, BP {b10_fin['blind50_bp']}/50)", flush=True)
     print(f"  Unseen300 Slices : { {k: (v['n'], v['wcos'], v['bp_pct']) for k, v in rare_slices['unseen300'].items()} }", flush=True)
-    print(f"  Real2 Standalone : {du_standalone['real2_standalone']} | d9 p297={b10_fin['real_d9_p297']} p231={b10_fin['real_d9_p231']} d9/d8={b10_fin['d9_d8_contrast']}x | HHCH p207={b10_fin['real_hhch_p207']} p260={b10_fin['real_hhch_p260']}", flush=True)
+    print(f"  Real2 Standalone : {du_standalone['real2_standalone']} | d9 p356={b10_fin['real_d9_p356']} p297={b10_fin['real_d9_p297']} p231={b10_fin['real_d9_p231']} d9/d8={b10_fin['d9_d8_contrast']}x | HHCH p330={b10_fin['real_hhch_p330']} p315={b10_fin['real_hhch_p315']} p287={b10_fin['real_hhch_p287']} p260={b10_fin['real_hhch_p260']} p193={b10_fin['real_hhch_p193']}", flush=True)
     print(f"  Physics Summary  : {ps}", flush=True)
 
     rep = {
         "tag": args.tag, "max_train_shards": args.max_train_shards, "scaf_alpha": args.scaf_alpha,
-        "n_params": sum(p.numel() for p in mdl.parameters()),
-        "final_physics": ps, "bench": b10_fin, "rare_slices": rare_slices, "du400_standalone": du_standalone,
+        "disable_global_ctx": args.disable_global_ctx, "n_params": sum(p.numel() for p in mdl.parameters()),
+        "train500_stat": train500_stat, "final_physics": ps, "bench": b10_fin,
+        "rare_slices": rare_slices, "du400_standalone": du_standalone,
         "wall_sec": round(time.time() - t0, 1),
     }
     rep_p = out_dir / f"stepd2_standalone_{args.tag}_report.json"
