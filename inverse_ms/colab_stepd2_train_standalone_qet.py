@@ -23,6 +23,7 @@ import json
 import math
 import pickle
 import random
+import resource
 import sys
 import time
 from collections import Counter, defaultdict
@@ -753,6 +754,9 @@ def main():
             if not in_ram_mode:
                 del s_singles; gc.collect()
         sched.step()
+        if ep == 1:
+            rss_gb = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / (1024.0 * 1024.0)
+            print(f"  [Ep 01 Safety Check] peak_host_RAM={rss_gb:.2f} GB | steps/ep={n_steps} | np_b={np_b} pairs/batch across ALL shards", flush=True)
         if ep % 4 == 0 or ep == args.epochs:
             b10 = eval_val_bench()
             vsc = 0.5 * (b10["unseen300_raw"] + b10["unseen300_wcos"]) + 0.05 * (b10["val150_pair_acc_pct"] / 100.0)
