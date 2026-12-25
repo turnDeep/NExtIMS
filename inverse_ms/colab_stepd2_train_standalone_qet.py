@@ -25,7 +25,7 @@ import pickle
 import random
 import sys
 import time
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Dict, List, Tuple
 
@@ -33,6 +33,54 @@ import numpy as np
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
+from rdkit import Chem, RDLogger
+from rdkit.Chem.Scaffolds import MurckoScaffold
+
+RDLogger.DisableLog("rdApp.*")
+
+_SCAF_CACHE: Dict[str, Tuple[str, List[str]]] = {}
+
+
+def get_scaf_and_slices(smi: str) -> Tuple[str, List[str]]:
+    """Cached Murcko scaffold + rare/structural slice tags for balancing & rare-slice evaluation."""
+    if smi in _SCAF_CACHE:
+        return _SCAF_CACHE[smi]
+    m = Chem.MolFromSmiles(smi) if smi else None
+    if m is None:
+        _SCAF_CACHE[smi] = ("INVALID", [])
+        return "INVALID", []
+    try:
+        sc = MurckoScaffold.MurckoScaffoldSmiles(mol=m, includeChirality=False)
+    except Exception:
+        sc = ""
+    if not sc:
+        zs_h = sorted(set(a.GetAtomicNum() for a in m.GetAtoms() if a.GetAtomicNum() != 6))
+        sc = f"ACYC_{zs_h}_{m.GetNumHeavyAtoms() // 4}"
+    zs = set(a.GetAtomicNum() for a in m.GetAtoms())
+    ri = m.GetRingInfo()
+    arings = ri.AtomRings()
+    sl = []
+    if (zs <= {6, 8}) and len(arings) >= 2:
+        sl.append("CHO_polycyclic")
+    if any(len(rg) in (3, 4) for rg in arings):
+        sl.append("ring_3_4")
+    is_bs = False
+    for i in range(len(arings)):
+        si = set(arings[i])
+        for j in range(i + 1, len(arings)):
+            ov = len(si & set(arings[j]))
+            if ov == 1 or ov >= 3:
+                is_bs = True; break
+        if is_bs:
+            break
+    if is_bs:
+        sl.append("bridged_spiro")
+    if zs & {16, 17}:
+        sl.append("S_Cl")
+    if zs & {15, 14, 5, 35, 53}:
+        sl.append("P_Si_B_Br_I")
+    _SCAF_CACHE[smi] = (sc, sl)
+    return sc, sl
 
 _THIS_DIR = Path(__file__).resolve().parent
 for _p in (str(_THIS_DIR), str(_THIS_DIR.parent)):
@@ -267,7 +315,9 @@ class StepD2StandaloneHarmonicQET(nn.Module):
         self.raw_gamma_ker = nn.Parameter(torch.tensor(-0.5))
         self.raw_iso_temp = nn.Parameter(torch.tensor(0.0))
         # Independent Depth-0 penalties for [hshift, ring_open_XC, ring_open_CC] (root=0 fixed!)
+        # + physical strain-relief bonus for 3-4 membered ring opening (prevents 5-6 rings from crushing strained rings!)
         self.raw_iso_pen_3 = nn.Parameter(torch.tensor([0.3, -0.8, -0.4], dtype=torch.float32))
+        self.raw_strain_34 = nn.Parameter(torch.tensor(-0.5))
         self.de_shift = nn.Parameter(torch.tensor(0.10))
 
         self.raw_c0 = nn.Parameter(torch.tensor(1.5))
@@ -278,7 +328,8 @@ class StepD2StandaloneHarmonicQET(nn.Module):
         self.raw_low_scale = nn.Parameter(torch.tensor(-0.2))
 
         self.rc_proj = nn.Sequential(nn.LayerNorm(rc_dim), nn.Linear(rc_dim, 64), nn.SiLU(), nn.Dropout(0.20))
-        self.diff_proj = nn.Sequential(nn.LayerNorm(rc_dim), nn.Linear(rc_dim, 64), nn.SiLU(), nn.Dropout(0.20))
+        # Stronger Dropout (0.35) on global_emb diff branch to prevent majority-scaffold memorization!
+        self.diff_proj = nn.Sequential(nn.LayerNorm(rc_dim), nn.Linear(rc_dim, 64), nn.SiLU(), nn.Dropout(0.35))
         in_ts = 31 + 64 + 64
 
         self.ts_eint_mlp = nn.Sequential(
@@ -320,7 +371,9 @@ class StepD2StandaloneHarmonicQET(nn.Module):
             torch.zeros(1, device=device, dtype=torch.float32),
             F.softplus(self.raw_iso_pen_3).clamp(0.0, 2.0),
         ], dim=0)  # [0.0, pen_hshift, pen_ro_XC, pen_ro_CC]
-        d0_de_eff = bt["d0_de"] + pen_table[bt["d0_subt"].clamp(0, 3)]
+        strain_34 = F.softplus(self.raw_strain_34).clamp(0.0, 1.2)
+        is_br34 = ((bt["d0_br"] >= 2.5) & (bt["d0_br"] <= 4.5)).float()
+        d0_de_eff = bt["d0_de"] + pen_table[bt["d0_subt"].clamp(0, 3)] - strain_34 * is_br34
         logits_d0 = -d0_de_eff.unsqueeze(2) / t_iso.unsqueeze(1)
         logits_d0 = logits_d0.masked_fill(bt["d0_mask"].unsqueeze(2) < 0.5, -1e9)
         w_d0 = torch.softmax(logits_d0, dim=1) * bt["d0_mask"].unsqueeze(2)
@@ -426,6 +479,7 @@ class StepD2StandaloneHarmonicQET(nn.Module):
             "alpha_rrkm": round(float(0.12 + 0.43 * torch.sigmoid(self.raw_alpha_rrkm)), 3),
             "a_wr_harmZPE": round(float(0.01 + 0.07 * torch.sigmoid(self.raw_a_wr)), 4),
             "iso_pen_hshift_roXC_roCC": [round(float(x), 3) for x in pens],
+            "strain_34_relief_eV": round(float(F.softplus(self.raw_strain_34).clamp(0.0, 1.2)), 3),
             "gamma_ker": round(float(0.02 + 0.38 * torch.sigmoid(self.raw_gamma_ker)), 3),
             "de_shift_eV": round(float(self.de_shift.clamp(-0.3, 0.8)), 3),
             "log_a_1b_vs_hshift": [round(float(self.log_a[1]), 2), round(float(self.log_a[2]), 2), round(float(self.log_a[3]), 2)],
@@ -445,6 +499,10 @@ def load_shard_pair(topo_path: Path, v3_mod) -> Tuple[List[dict], dict]:
         r = prepare_cpu_record_v2(td, ed, v3_mod)
         r["_key"] = k
         r["_split"] = td.get("split", "")
+        r["_smi"] = td.get("smi", "")
+        sc, sl = get_scaf_and_slices(r["_smi"])
+        r["_scaf"] = sc
+        r["_slices"] = sl
         recs.append(r)
         meta[td["id"]] = (set(int(nd["mass"]) for nd in td["nodes"]), int(td["m0_mass"]))
     del t_part, e_part
@@ -463,6 +521,7 @@ def main():
     ap.add_argument("--batch-size", type=int, default=64)
     ap.add_argument("--pairs-per-batch", type=int, default=8)
     ap.add_argument("--iso-weight", type=float, default=0.35)
+    ap.add_argument("--scaf-alpha", type=float, default=0.5, help="0.0=uniform, 0.5=sqrt inverse Murcko scaffold weight (clip 0.3..3.0)")
     ap.add_argument("--tag", type=str, default="gate2_10k")
     ap.add_argument("--seed", type=int, default=42)
     args = ap.parse_args()
@@ -505,9 +564,28 @@ def main():
     du400, real2 = pack["du400"], pack["real2"]
     print(f"  Loaded Eval: Val300={len(va_recs)} Blind50={len(be_recs)} DU400_cands={len(uids_ordered)}", flush=True)
 
-    # 2. Index Train Shards (streaming shard-by-shard -> < 4 GB RAM even at 50k!)
+    # 2. Index Train Shards & compute Murcko scaffold frequency counts (fast topo-only pass!)
     train_shard_files = sorted(Path(args.train_shard_dir).glob("shard_*_topo.pkl"))[: args.max_train_shards]
     assert len(train_shard_files) > 0, "No train shards found!"
+    train_scaf_cnt = Counter()
+    for tf in train_shard_files:
+        tp = pickle.load(open(tf, "rb"))
+        for td in tp.values():
+            if td.get("edges"):
+                sc, _ = get_scaf_and_slices(td.get("smi", ""))
+                train_scaf_cnt[sc] += 1
+        del tp
+    gc.collect()
+    all_c_per_mol = [c for c in train_scaf_cnt.values() for _ in range(c)]
+    c_med = float(np.median(all_c_per_mol)) if all_c_per_mol else 1.0
+    print(f"  Train scaffolds={len(train_scaf_cnt):,} | median mol c_scaf={c_med:.1f} | scaf_alpha={args.scaf_alpha}", flush=True)
+
+    def _scaf_w(sc: str) -> float:
+        if args.scaf_alpha <= 0.0:
+            return 1.0
+        c = max(1, train_scaf_cnt.get(sc, 1))
+        return float(np.clip((c_med / float(c)) ** args.scaf_alpha, 0.3, 3.0))
+
     # Hold out 150 unseen isomer pairs from shard 000 for consistent Val 150 Pair tracking
     s0_recs, _ = load_shard_pair(train_shard_files[0], v3)
     p_bkt0 = defaultdict(list)
@@ -619,15 +697,20 @@ def main():
                         b_idxs.append(singles[s_ptr % len(singles)]); s_ptr += 1
                 if not b_idxs:
                     continue
-                bt = collate_super_dag_v2([s_recs[i] for i in b_idxs], device)
+                batch_recs = [s_recs[i] for i in b_idxs]
+                w_vec = torch.tensor([_scaf_w(r["_scaf"]) for r in batch_recs], dtype=torch.float32, device=device)
+                w_norm = w_vec / w_vec.mean().clamp(min=1e-6)
+                bt = collate_super_dag_v2(batch_recs, device)
                 opt.zero_grad()
                 pr, zr, l_prior = mdl.forward_super_dag(bt)
-                l_wc = (1.0 - s3.batch_wcos(pr, bt["obs"], mz_t)).mean()
-                l_rc = (1.0 - s3.batch_rawcos(pr, bt["obs"])).mean()
+                l_wc = (w_norm * (1.0 - s3.batch_wcos(pr, bt["obs"], mz_t))).mean()
+                l_rc = (w_norm * (1.0 - s3.batch_rawcos(pr, bt["obs"]))).mean()
                 l_main = 0.50 * l_wc + 0.50 * l_rc
 
                 l_iso = torch.tensor(0.0, device=device)
                 if np_b > 0 and len(pairs) > 0:
+                    w_pair = 0.5 * (w_vec[0 : 2 * np_b : 2] + w_vec[1 : 2 * np_b : 2])
+                    w_pair = w_pair / w_pair.mean().clamp(min=1e-6)
                     P_a, P_b = pr[0 : 2 * np_b : 2], pr[1 : 2 * np_b : 2]
                     O_a, O_b = bt["obs"][0 : 2 * np_b : 2], bt["obs"][1 : 2 * np_b : 2]
                     p_an = (P_a.clamp_min(0.0) / (P_a.max(dim=-1, keepdim=True).values + 1e-8) + 1e-8).sqrt()
@@ -637,10 +720,10 @@ def main():
                     dp, do = p_an - p_bn, o_an - o_bn
                     w_d = (do.abs() + 1e-8).pow(0.5) * (mz_t[None, :] >= 29.0).float()
                     w_d = w_d / (w_d.sum(dim=-1, keepdim=True) + 1e-8)
-                    l_dl1 = (w_d * F.smooth_l1_loss(dp, do, beta=0.05, reduction="none")).sum(dim=-1).mean()
+                    l_dl1 = (w_pair * (w_d * F.smooth_l1_loss(dp, do, beta=0.05, reduction="none")).sum(dim=-1)).mean()
                     l_mar = 0.5 * (
-                        F.relu(0.10 - (s3.batch_wcos(P_a, O_a, mz_t) - s3.batch_wcos(P_a, O_b, mz_t))).mean() +
-                        F.relu(0.10 - (s3.batch_wcos(P_b, O_b, mz_t) - s3.batch_wcos(P_b, O_a, mz_t))).mean()
+                        (w_pair * F.relu(0.10 - (s3.batch_wcos(P_a, O_a, mz_t) - s3.batch_wcos(P_a, O_b, mz_t)))).mean() +
+                        (w_pair * F.relu(0.10 - (s3.batch_wcos(P_b, O_b, mz_t) - s3.batch_wcos(P_b, O_a, mz_t)))).mean()
                     )
                     l_iso = 0.45 * l_dl1 + 0.55 * l_mar
 
@@ -690,17 +773,47 @@ def main():
         "diff_formula_diag": du_all.get("diff_formula_diag", {}),
     }
 
+    # Rare & Scaffold-Frequency Slice Evaluation (catches majority-crowding on Unseen300 / Blind50 / DU400!)
+    @torch.no_grad()
+    def eval_slices_on_split(recs, batch_t):
+        pr = mdl.forward_super_dag(batch_t)[0]
+        rc_np = s3.batch_rawcos(pr, batch_t["obs"]).cpu().numpy()
+        wc_np = s3.batch_wcos(pr, batch_t["obs"], mz_t).cpu().numpy()
+        bp_np = (pr.argmax(dim=1) == batch_t["obs"].argmax(dim=1)).cpu().numpy().astype(np.float32)
+        buckets = defaultdict(list)
+        for i, r in enumerate(recs):
+            c = train_scaf_cnt.get(r["_scaf"], 0)
+            fb = "freq_0x_unseen" if c == 0 else ("freq_1_5x" if c <= 5 else ("freq_6_20x" if c <= 20 else "freq_21p_x"))
+            buckets[fb].append(i)
+            for sl in r["_slices"]:
+                buckets[f"slice_{sl}"].append(i)
+        out_s = {}
+        for bk, idxs in sorted(buckets.items()):
+            out_s[bk] = {
+                "n": len(idxs),
+                "raw": round(float(rc_np[idxs].mean()), 4),
+                "wcos": round(float(wc_np[idxs].mean()), 4),
+                "bp_pct": round(100.0 * float(bp_np[idxs].mean()), 1),
+            }
+        return out_s
+
+    rare_slices = {
+        "unseen300": eval_slices_on_split(va_recs, va_batch),
+        "blind50": eval_slices_on_split(be_recs, be_batch),
+    }
+
     ps = mdl.get_summary()
-    print(f"\n=== [STEP D-2 STANDALONE FINAL ({args.tag}, {time.time()-t0:.1f}s)] ===", flush=True)
+    print(f"\n=== [STEP D-2 STANDALONE FINAL ({args.tag}, scaf_alpha={args.scaf_alpha}, {time.time()-t0:.1f}s)] ===", flush=True)
     print(f"  DU400 Standalone : WCos Top-1={du_standalone['wcos_top1']}/400 ({du_standalone['wcos_top1_pct']}%) | Top3={du_standalone['wcos_top3']} Top5={du_standalone['wcos_top5']} | VarWCos={du_standalone['var_wcos_top1']} | QET_only_wins={du_standalone['qet_wins_where_dual_missed']}", flush=True)
     print(f"  Blind50 / Val300 : Blind50 Raw={b10_fin['blind50_raw']:.4f} (WCos {b10_fin['blind50_wcos']:.4f}, BP {b10_fin['blind50_bp']}/50) | Val300={b10_fin['unseen300_raw']:.4f} (BP {b10_fin['unseen300_bp']}/300) | Val150={b10_fin['val150_pair_acc_pct']:.1f}%", flush=True)
+    print(f"  Unseen300 Slices : { {k: (v['n'], v['wcos'], v['bp_pct']) for k, v in rare_slices['unseen300'].items()} }", flush=True)
     print(f"  Real2 Standalone : {du_standalone['real2_standalone']} | d9 p297={b10_fin['real_d9_p297']} p231={b10_fin['real_d9_p231']} d9/d8={b10_fin['d9_d8_contrast']}x | HHCH p207={b10_fin['real_hhch_p207']} p260={b10_fin['real_hhch_p260']}", flush=True)
     print(f"  Physics Summary  : {ps}", flush=True)
 
     rep = {
-        "tag": args.tag, "max_train_shards": args.max_train_shards,
+        "tag": args.tag, "max_train_shards": args.max_train_shards, "scaf_alpha": args.scaf_alpha,
         "n_params": sum(p.numel() for p in mdl.parameters()),
-        "final_physics": ps, "bench": b10_fin, "du400_standalone": du_standalone,
+        "final_physics": ps, "bench": b10_fin, "rare_slices": rare_slices, "du400_standalone": du_standalone,
         "wall_sec": round(time.time() - t0, 1),
     }
     rep_p = out_dir / f"stepd2_standalone_{args.tag}_report.json"
