@@ -291,10 +291,11 @@ class StepD2StandaloneHarmonicQET(nn.Module):
       - Per-edge physical DeltaS‡ (`ln_g`, `d_nrot`, `p_topo`) + Global E_theta context diff (`[h_ion-h_src, h_ion-mol_ctx]`)
     """
 
-    def __init__(self, n_grid: int = 32, rc_dim: int = 448):
+    def __init__(self, n_grid: int = 32, rc_dim: int = 448, disable_global_ctx: bool = False):
         super().__init__()
         self.n_grid = n_grid
         self.half_dim = rc_dim // 2
+        self.disable_global_ctx = disable_global_ctx
         self.register_buffer("u_grid", torch.linspace(0.02, 1.0, n_grid))
         self.du_grid = (1.0 - 0.02) / (n_grid - 1)
         self.register_buffer("log_k_tof_fixed", torch.tensor(5.0, dtype=torch.float32))
@@ -405,7 +406,10 @@ class StepD2StandaloneHarmonicQET(nn.Module):
 
             rc = eb["rc_emb"]
             h_src, h_ion = rc[:, :H], rc[:, H:]
-            h_diff_pair = torch.cat([h_ion - h_src, h_ion - mol_ctx_b[emol]], dim=-1)
+            if self.disable_global_ctx:
+                h_diff_pair = torch.cat([h_ion - h_src, torch.zeros_like(h_ion)], dim=-1)
+            else:
+                h_diff_pair = torch.cat([h_ion - h_src, h_ion - mol_ctx_b[emol]], dim=-1)
             fts = torch.cat([eb["floc_d1"], self.rc_proj(rc), self.diff_proj(h_diff_pair)], dim=-1)
 
             lo, hi = self.rc_lo[rcls], self.rc_hi[rcls]
@@ -522,6 +526,7 @@ def main():
     ap.add_argument("--pairs-per-batch", type=int, default=8)
     ap.add_argument("--iso-weight", type=float, default=0.35)
     ap.add_argument("--scaf-alpha", type=float, default=0.5, help="0.0=uniform, 0.5=sqrt inverse Murcko scaffold weight (clip 0.3..3.0)")
+    ap.add_argument("--disable-global-ctx", action="store_true", help="Ablation: zero out mol_global_ctx diff branch")
     ap.add_argument("--tag", type=str, default="gate2_10k")
     ap.add_argument("--seed", type=int, default=42)
     args = ap.parse_args()
@@ -604,7 +609,7 @@ def main():
     val_pair_batch = collate_super_dag_v2(val_pair_flat, device)
 
     torch.manual_seed(args.seed); np.random.seed(args.seed); random.seed(args.seed)
-    mdl = StepD2StandaloneHarmonicQET(n_grid=32, rc_dim=448).to(device)
+    mdl = StepD2StandaloneHarmonicQET(n_grid=32, rc_dim=448, disable_global_ctx=args.disable_global_ctx).to(device)
     print(f"  Model Params: {sum(p.numel() for p in mdl.parameters()):,} | Train shards: {len(train_shard_files)}", flush=True)
 
     opt = torch.optim.AdamW(mdl.parameters(), lr=0.010, weight_decay=4e-3)
