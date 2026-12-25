@@ -1,0 +1,324 @@
+r"""
+Build 100% Zero-Leak Step D-2 50,000-Mol Stratified + High-SNR Structural Isomer-Pair Pool:
+  - Strict InChIKey-14 (ik14) exclusion across ALL eval & calibration sets:
+      1) NIST17 val/test splits + is_ref60k_test (includes v3.1 1,000-mol calibration set from val)
+      2) Unseen 300 (adiab_val300.pkl)
+      3) Blind 50 + Real_d9_THCO + Real_HHCH (adiab_bench51.pkl)
+      4) Double-Unseen 400 (all SMILES in du400_top10_embs.pkl + du400_top15_eval_pack.pkl)
+      5) NExtIMS v3.1 fit (200) / gate (150) / test (400) / real (2) truth + candidate ik14 (v31_pools_cache.pkl)
+      6) Ref_d8_THCO
+    -> Explicit `assert len(train_ik14 & excl_ik14) == 0`!
+  - Builds 50,000 Train mols ordered for 2-Stage Stop & Go:
+      * First 10,000 mols (Gate 2 = Shards 000..003, 2,500 mols/shard):
+          1,000 Informative Isomer Pairs (2,000 mols) + 3,000 Large/Polycyclic (MW>=250) + 5,000 General Diverse
+      * Next 40,000 mols (Full 50k = Shards 004..019, 2,500 mols/shard):
+          3,500 Informative Isomer Pairs (7,000 mols) + 12,000 Large/Polycyclic (MW>=250) + 21,000 General Diverse
+      -> Total: 4,500 High-SNR Isomer Pairs (9,000 mols, 18%) + 15,000 Large/Polycyclic (30%) + 26,000 General (52%)
+  - Bundles Fixed Eval Sets (Unseen 300 + Blind 50 + Ref_d8_THCO = 351 mols) + SHA-256 `pool_hash`.
+  - Saves `D:\NExtIMS_scale\exp_orthoqet\stepd2_pool_50351mols.pkl`.
+"""
+from __future__ import annotations
+
+import hashlib
+import pickle
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+PYLIBS = r"D:\NExtIMS_scale\pylibs"
+if Path(PYLIBS).exists() and PYLIBS not in sys.path:
+    sys.path.insert(0, PYLIBS)
+
+from rdkit import Chem, DataStructs, RDLogger
+from rdkit.Chem import AllChem
+
+RDLogger.DisableLog("rdApp.*")
+
+ALLOWED_Z = {1, 5, 6, 7, 8, 9, 14, 15, 16, 17, 35, 53}
+
+
+def smi_to_ik14(smi: str) -> str:
+    m = Chem.MolFromSmiles(smi)
+    if m is None:
+        return ""
+    try:
+        return Chem.MolToInchiKey(m)[:14]
+    except Exception:
+        return ""
+
+
+def valid_organic_mol(smi: str, max_heavy: int = 44):
+    m = Chem.MolFromSmiles(smi)
+    if m is None or "." in smi:
+        return None
+    n_h = m.GetNumHeavyAtoms()
+    if n_h < 5 or n_h > max_heavy:
+        return None
+    for a in m.GetAtoms():
+        if a.GetAtomicNum() not in ALLOWED_Z:
+            return None
+    return m
+
+
+def raw_cos(a: np.ndarray, b: np.ndarray) -> float:
+    na = float(np.linalg.norm(a))
+    nb = float(np.linalg.norm(b))
+    if na < 1e-8 or nb < 1e-8:
+        return 0.0
+    return float(np.dot(a, b) / (na * nb))
+
+
+def main():
+    t0 = time.time()
+    rng = np.random.default_rng(2099)
+    exp_dir = Path(r"D:\NExtIMS_scale\exp_orthoqet")
+    cache_dir = Path(r"D:\NExtIMS_scale\cache_full")
+
+    print("=== [Build Zero-Leak Step D-2 50,000-Mol Stratified + High-SNR Isomer-Pair Pool] ===", flush=True)
+    df = pd.read_parquet(cache_dir / "meta.parquet")
+    sp_npz = np.load(cache_dir / "spectra.npz")
+    sp_ptr, sp_mz, sp_int = sp_npz["indptr"], sp_npz["mz"], sp_npz["intensity"]
+
+    def _get_spec(row_idx: int) -> np.ndarray:
+        v = np.zeros(1000, dtype=np.float32)
+        s0, s1 = int(sp_ptr[row_idx]), int(sp_ptr[row_idx + 1])
+        mzs = sp_mz[s0:s1]
+        ints = sp_int[s0:s1].astype(np.float32)
+        ok = (mzs >= 1) & (mzs <= 1000)
+        if ok.any():
+            np.add.at(v, mzs[ok].astype(np.int64) - 1, ints[ok])
+        if v.max() > 0:
+            v = v / v.max()
+        return v
+
+    def _row_to_rec(row_idx: int, row, group: str, pair_id: int = -1, spec_v: np.ndarray = None, pair_meta: dict = None) -> dict:
+        v = spec_v if spec_v is not None else _get_spec(row_idx)
+        rec = {
+            "id": str(row["id"]),
+            "smi": str(row["smiles"]),
+            "ik14": str(row["ik14"]),
+            "formula": str(row["formula"]),
+            "mw": float(row["mw"]),
+            "group": group,
+            "pair_id": int(pair_id),
+            "obs_f16": v.astype(np.float16),
+        }
+        if pair_meta:
+            rec.update(pair_meta)
+        return rec
+
+    # 1. Strict ik14 exclusion across ALL eval + v3.1 calibration/BT/gate/test sets
+    excl_ik14 = set(df.loc[(df["split"] != "train") | (df["is_ref60k_test"] == True), "ik14"].dropna().astype(str))
+    va300 = pickle.load(open(exp_dir / "adiab_val300.pkl", "rb"))
+    be51 = pickle.load(open(exp_dir / "adiab_bench51.pkl", "rb"))
+    du400_old = pickle.load(open(exp_dir / "du400_top10_embs.pkl", "rb"))
+    du400_pack = pickle.load(open(exp_dir / "du400_top15_eval_pack.pkl", "rb"))
+    v31 = pickle.load(open(r"D:\NExtIMS_scale\exp_nextims_v31\v31_pools_cache.pkl", "rb"))
+
+    for d in list(va300.values()) + list(be51.values()):
+        ik = smi_to_ik14(d["smi"])
+        if ik:
+            excl_ik14.add(ik)
+    for smi in du400_old.keys():
+        ik = smi_to_ik14(smi)
+        if ik:
+            excl_ik14.add(ik)
+    for r in du400_pack["du400"] + du400_pack["real2"]:
+        if r.get("truth_ik"):
+            excl_ik14.add(str(r["truth_ik"])[:14])
+        for c in r.get("cands", []):
+            if c.get("ik14"):
+                excl_ik14.add(str(c["ik14"])[:14])
+    for key in ("fit_records", "gate_records", "test_records", "real_records"):
+        for r in v31[key]:
+            tik = str(r.get("truth_ik", ""))[:14]
+            if tik:
+                excl_ik14.add(tik)
+            for c in r.get("cands", [])[:20]:
+                cik = str(c.get("ik14", ""))[:14]
+                if cik:
+                    excl_ik14.add(cik)
+    d8_smi = "CCCCCc1cc(OC(C)=O)c2c(c1)OC(C)(C)[C@@H]1CC=C(C)C[C@@H]21"
+    excl_ik14.add(smi_to_ik14(d8_smi))
+    print(f"  Strict ik14 exclusion set size: {len(excl_ik14):,}", flush=True)
+
+    # 2. Candidate NIST17 Train rows (deduplicated by ik14)
+    tr_df = df[(df["split"] == "train") & (df["is_ref60k_test"] == False) & (~df["ik14"].isin(excl_ik14))].copy()
+    tr_df = tr_df[(tr_df["mw"] >= 70.0) & (tr_df["mw"] <= 500.0) & (tr_df["num_peaks"] >= 10)].copy()
+    tr_df = tr_df.drop_duplicates(subset=["ik14"], keep="first")
+    print(f"  Clean zero-leak NIST17 Train candidates: {len(tr_df):,}", flush=True)
+
+    used_ik14 = set()
+    pair_recs = []
+
+    # 3A. Mine 4,500 Informative Structural Isomer Pairs (9,000 mols, 18%):
+    #     same formula, distinct ik14, Morgan Tanimoto in [0.60, 0.92], obs RawCos < 0.85
+    print("  [1/3] Mining 4,500 informative structural isomer pairs (Tan 0.60..0.92 & obs RawCos < 0.85)...", flush=True)
+    iso_df = tr_df[(tr_df["mw"] >= 115.0) & (tr_df["mw"] <= 460.0)]
+    f_groups = iso_df.groupby("formula").groups
+    multi_forms = [f for f, idxs in f_groups.items() if len(idxs) >= 2]
+    rng.shuffle(multi_forms)
+
+    pair_cnt = 0
+    pair_cos_list, pair_tan_list = [], []
+    for f in multi_forms:
+        if pair_cnt >= 4500:
+            break
+        idxs = list(f_groups[f])
+        rng.shuffle(idxs)
+        fps = []
+        for idx in idxs[:48]:
+            row = df.loc[idx]
+            if row["ik14"] in used_ik14:
+                continue
+            m = valid_organic_mol(str(row["smiles"]), max_heavy=40)
+            if m is None:
+                continue
+            fp = AllChem.GetMorganFingerprintAsBitVect(m, 2, nBits=1024)
+            fps.append((idx, row, fp, None))
+        if len(fps) < 2:
+            continue
+        pairs_here = 0
+        used_local = set()
+        for i in range(len(fps)):
+            if i in used_local or pairs_here >= 5 or pair_cnt >= 4500:
+                continue
+            for j in range(i + 1, len(fps)):
+                if j in used_local:
+                    continue
+                sim = DataStructs.TanimotoSimilarity(fps[i][2], fps[j][2])
+                if not (0.60 <= sim <= 0.92):
+                    continue
+                if fps[i][3] is None:
+                    fps[i] = (fps[i][0], fps[i][1], fps[i][2], _get_spec(fps[i][0]))
+                if fps[j][3] is None:
+                    fps[j] = (fps[j][0], fps[j][1], fps[j][2], _get_spec(fps[j][0]))
+                rc = raw_cos(fps[i][3], fps[j][3])
+                if rc >= 0.85:
+                    continue
+                meta = {"pair_tan": round(float(sim), 3), "pair_obs_cos": round(float(rc), 3)}
+                pair_recs.append(_row_to_rec(fps[i][0], fps[i][1], "isomer_pair", pair_id=pair_cnt, spec_v=fps[i][3], pair_meta=meta))
+                pair_recs.append(_row_to_rec(fps[j][0], fps[j][1], "isomer_pair", pair_id=pair_cnt, spec_v=fps[j][3], pair_meta=meta))
+                used_ik14.add(str(fps[i][1]["ik14"]))
+                used_ik14.add(str(fps[j][1]["ik14"]))
+                used_local.add(i); used_local.add(j)
+                pair_cos_list.append(rc); pair_tan_list.append(sim)
+                pair_cnt += 1; pairs_here += 1
+                break
+    print(f"    Mined {pair_cnt} pairs ({len(pair_recs)} mols) | mean Tan={np.mean(pair_tan_list):.3f}, mean obs RawCos={np.mean(pair_cos_list):.3f}", flush=True)
+
+    # 3B. Sample 15,000 Large / Polycyclic molecules (MW 250..500, num_rings >= 2 or MW >= 300)
+    print("  [2/3] Sampling 15,000 large / polycyclic molecules (MW 250..500)...", flush=True)
+    large_df = tr_df[(tr_df["mw"] >= 250.0) & (~tr_df["ik14"].isin(used_ik14))]
+    large_idxs = list(large_df.index)
+    rng.shuffle(large_idxs)
+    large_recs = []
+    for idx in large_idxs:
+        if len(large_recs) >= 15000:
+            break
+        row = df.loc[idx]
+        ik = str(row["ik14"])
+        if ik in used_ik14:
+            continue
+        m = valid_organic_mol(str(row["smiles"]), max_heavy=44)
+        if m is None:
+            continue
+        if m.GetRingInfo().NumRings() < 2 and float(row["mw"]) < 300.0:
+            continue
+        used_ik14.add(ik)
+        large_recs.append(_row_to_rec(idx, row, "large_poly", pair_id=-1))
+    print(f"    Sampled {len(large_recs)} large/polycyclic mols", flush=True)
+
+    # 3C. Sample remaining up to 50,000 General Diverse molecules (MW 70..300)
+    n_gen_target = 50000 - len(pair_recs) - len(large_recs)
+    print(f"  [3/3] Sampling {n_gen_target:,} general diverse molecules...", flush=True)
+    gen_df = tr_df[~tr_df["ik14"].isin(used_ik14)]
+    gen_idxs = list(gen_df.index)
+    rng.shuffle(gen_idxs)
+    gen_recs = []
+    for idx in gen_idxs:
+        if len(gen_recs) >= n_gen_target:
+            break
+        row = df.loc[idx]
+        ik = str(row["ik14"])
+        if ik in used_ik14:
+            continue
+        m = valid_organic_mol(str(row["smiles"]), max_heavy=40)
+        if m is None:
+            continue
+        used_ik14.add(ik)
+        gen_recs.append(_row_to_rec(idx, row, "general", pair_id=-1))
+    print(f"    Sampled {len(gen_recs)} general mols", flush=True)
+
+    # Order Train list cleanly for 2-Stage Stop & Go:
+    #   First 10,000 mols (Gate 2: Shards 000..003): 1,000 pairs (2,000) + 3,000 large_poly + 5,000 general
+    #   Next  40,000 mols (Full 50k: Shards 004..019): remaining pairs + large_poly + general
+    n_p_g2 = min(2000, len(pair_recs) - (len(pair_recs) % 2))
+    n_l_g2 = min(3000, len(large_recs))
+    n_g_g2 = 10000 - n_p_g2 - n_l_g2
+    gate2_block = pair_recs[:n_p_g2] + large_recs[:n_l_g2] + gen_recs[:n_g_g2]
+    rest_block = pair_recs[n_p_g2:] + large_recs[n_l_g2:] + gen_recs[n_g_g2:]
+    train_recs = gate2_block + rest_block
+
+    # STRICT ZERO-LEAK ASSERT!
+    train_ik14 = {r["ik14"] for r in train_recs}
+    overlap = train_ik14 & excl_ik14
+    assert len(overlap) == 0, f"LEAK DETECTED! {len(overlap)} overlapping ik14!"
+    assert len(train_recs) == len(train_ik14), f"Duplicate ik14 inside train_recs!"
+
+    # Fixed Eval sets (Unseen 300 + Blind 50 + Ref_d8_THCO)
+    val300_recs = []
+    for mid, d in va300.items():
+        v = np.asarray(d["obs"], dtype=np.float32)
+        if v.max() > 0:
+            v = v / v.max()
+        val300_recs.append({"id": str(mid), "smi": str(d["smi"]), "obs_f16": v.astype(np.float16)})
+
+    bench50_recs = []
+    for mid, d in be51.items():
+        if str(mid) == "Ref_d8_THCO":
+            continue
+        v = np.asarray(d["obs"], dtype=np.float32)
+        if v.max() > 0:
+            v = v / v.max()
+        bench50_recs.append({"id": str(mid), "smi": str(d["smi"]), "obs_f16": v.astype(np.float16)})
+
+    ref_d8_rec = {"id": "Ref_d8_THCO", "smi": d8_smi, "obs_f16": np.zeros(1000, dtype=np.float16)}
+
+    h = hashlib.sha256()
+    for r in train_recs:
+        h.update(r["ik14"].encode("utf-8"))
+    pool_hash = h.hexdigest()[:16]
+
+    summary = {
+        "n_train": len(train_recs),
+        "n_gate2_block": len(gate2_block),
+        "n_isomer_pairs": pair_cnt,
+        "pair_mean_tanimoto": round(float(np.mean(pair_tan_list)), 3),
+        "pair_mean_obs_rawcos": round(float(np.mean(pair_cos_list)), 3),
+        "n_large_poly": len(large_recs),
+        "n_general": len(gen_recs),
+        "n_val300": len(val300_recs),
+        "n_bench50": len(bench50_recs),
+        "zero_leak_ik14_excl_size": len(excl_ik14),
+        "zero_leak_verified": True,
+        "pool_hash": pool_hash,
+    }
+    out_p = exp_dir / "stepd2_pool_50351mols.pkl"
+    with open(out_p, "wb") as f:
+        pickle.dump({
+            "summary": summary,
+            "train": train_recs,
+            "val300": val300_recs,
+            "bench50": bench50_recs,
+            "ref_d8": ref_d8_rec,
+        }, f, protocol=pickle.HIGHEST_PROTOCOL)
+    print(f"\n=== Saved {out_p} ({out_p.stat().st_size / 1e6:.1f} MB) in {time.time() - t0:.1f}s ===", flush=True)
+    print("  Summary:", summary, flush=True)
+
+
+if __name__ == "__main__":
+    main()
