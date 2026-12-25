@@ -1,0 +1,33 @@
+{
+  "v1_du400_n250": {
+    "n_in_pool": 250,
+    "mean_truth_nodes": 108.1,
+    "p90_truth_nodes": 164.2,
+    "hit_max_nodes_cap_pct": 0.0,
+    "hit_max_nodes_cap_on_top3_miss_pct": 0.0,
+    "truth_bp_missing_pct": 7.6,
+    "truth_top3_any_missing_pct": 30.8,
+    "mean_truth_tic": 0.6981,
+    "mean_all_decoy_tic": 0.6743,
+    "truth_minus_all_decoy_tic": 0.0237,
+    "n_with_same_formula_decoys": 237,
+    "mean_same_formula_decoy_tic": 0.6844,
+    "truth_minus_same_formula_decoy_tic": 0.0082
+  },
+  "v2_du400_n250": {
+    "n_in_pool": 250,
+    "mean_truth_nodes": 141.1,
+    "p90_truth_nodes": 206.2,
+    "hit_max_nodes_cap_pct": 0.0,
+    "hit_max_nodes_cap_on_top3_miss_pct": 0.0,
+    "truth_bp_missing_pct": 6.0,
+    "truth_top3_any_missing_pct": 28.0,
+    "mean_truth_tic": 0.7202,
+    "mean_all_decoy_tic": 0.6931,
+    "truth_minus_all_decoy_tic": 0.0271,
+    "n_with_same_formula_decoys": 237,
+    "mean_same_formula_decoy_tic": 0.7042,
+    "truth_minus_same_formula_decoy_tic": 0.0089
+  },
+  "wall_sec": 34.5
+}
