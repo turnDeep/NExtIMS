@@ -124,12 +124,13 @@ def relax_batch_aimnet2_gpu(
     batch_items: List[Tuple[str, np.ndarray, np.ndarray, int, int]],
     device: torch.device,
     fmax: float = 0.05,
-    max_steps: int = 60,
-    max_disp: float = 0.12,
+    max_steps: int = 160,
+    max_disp: float = 0.08,
 ) -> Dict[str, Tuple[float, float, int]]:
     """
-    Batched GPU AIMNet2-NSE (wB97M-D3) coordinate relaxation using per-molecule damped gradient descent
-    (Barzilai-Borwein / adaptive step with max displacement clip and early convergence freeze).
+    Batched GPU AIMNet2-NSE (wB97M-D3) coordinate relaxation using true FIRE
+    (Fast Inertial Relaxation Engine) with per-molecule adaptive dt/alpha,
+    strict max displacement clip, and early convergence freeze.
     Input: list of `(wl_key, numbers, coords_3d, chrg, uhf)`.
     Returns: `{wl_key: (relaxed_energy_eV, final_fmax, n_steps)}`.
     """
@@ -154,6 +155,8 @@ def relax_batch_aimnet2_gpu(
 
     vel = torch.zeros_like(coord_t)
     dt = torch.full((B, 1, 1), 0.08, dtype=torch.float32, device=device)
+    alpha = torch.full((B, 1, 1), 0.15, dtype=torch.float32, device=device)
+    n_pos = torch.zeros((B, 1, 1), dtype=torch.long, device=device)
     active = torch.ones((B,), dtype=torch.bool, device=device)
     best_e = torch.full((B,), float("inf"), dtype=torch.float32, device=device)
     best_fmax = torch.full((B,), float("inf"), dtype=torch.float32, device=device)
@@ -169,24 +172,36 @@ def relax_batch_aimnet2_gpu(
         with torch.no_grad():
             f_norm = forces.norm(dim=-1)  # (B, N_max)
             cur_fmax = f_norm.max(dim=-1).values  # (B,)
-            finite_ok = torch.isfinite(e_vec) & torch.isfinite(cur_fmax) & (cur_fmax < 50.0)
+            finite_ok = torch.isfinite(e_vec) & torch.isfinite(cur_fmax)
 
             improved = finite_ok & (e_vec < best_e)
             best_e = torch.where(improved, e_vec, best_e)
             best_fmax = torch.where(improved, cur_fmax, best_fmax)
             steps_done = torch.where(active, torch.full_like(steps_done, st), steps_done)
 
-            # Freeze converged or diverging molecules
+            # Freeze converged or non-finite molecules
             converged = (cur_fmax <= fmax) | (~finite_ok)
             active = active & (~converged)
             if not active.any():
                 break
 
-            # FIRE-like damped velocity update with strict max displacement cap
+            # True FIRE with C-H stretch stability bound (dt_max=0.16 < sqrt(2/k_CH))
+            vel = vel + forces * dt
             p_dot = (vel * forces).sum(dim=(1, 2), keepdim=True)
-            vel = torch.where(p_dot > 0, 0.85 * vel + 0.15 * forces * dt, torch.zeros_like(vel))
-            dt = torch.where(p_dot > 0, (dt * 1.05).clamp(max=0.18), (dt * 0.6).clamp(min=0.015))
-            disp = (vel + forces * dt) * mask_t
+            pos_mask = p_dot > 0
+
+            v_norm = vel.flatten(1).norm(dim=-1).view(B, 1, 1).clamp(min=1e-8)
+            f_tot_norm = forces.flatten(1).norm(dim=-1).view(B, 1, 1).clamp(min=1e-8)
+            vel_fire = (1.0 - alpha) * vel + alpha * (v_norm / f_tot_norm) * forces
+
+            n_pos = torch.where(pos_mask, n_pos + 1, torch.zeros_like(n_pos))
+            dt = torch.where(pos_mask & (n_pos > 3), (dt * 1.08).clamp(max=0.16), dt)
+            dt = torch.where(~pos_mask, (dt * 0.5).clamp(min=0.015), dt)
+            alpha = torch.where(pos_mask & (n_pos > 3), (alpha * 0.99).clamp(min=0.02), alpha)
+            alpha = torch.where(~pos_mask, torch.full_like(alpha, 0.15), alpha)
+            vel = torch.where(pos_mask, vel_fire, torch.zeros_like(vel))
+
+            disp = (vel * dt) * mask_t
             d_norm = disp.norm(dim=-1, keepdim=True).clamp(min=1e-8)
             disp = disp * (max_disp / d_norm).clamp(max=1.0)
             coord_t = coord_t + disp * active.view(B, 1, 1).float()
@@ -196,7 +211,7 @@ def relax_batch_aimnet2_gpu(
     bf_np = best_fmax.detach().cpu().numpy()
     st_np = steps_done.detach().cpu().numpy()
     for i, (wk, _, _, _, _) in enumerate(batch_items):
-        if np.isfinite(be_np[i]) and bf_np[i] < 10.0:
+        if np.isfinite(be_np[i]) and bf_np[i] < 1.0:
             res[wk] = (float(be_np[i]), float(bf_np[i]), int(st_np[i]))
     return res
 
@@ -253,7 +268,7 @@ def main():
     ap.add_argument("--n-ring2bh", type=int, default=2500)
     ap.add_argument("--batch-size", type=int, default=32)
     ap.add_argument("--fmax", type=float, default=0.05)
-    ap.add_argument("--max-steps", type=int, default=60)
+    ap.add_argument("--max-steps", type=int, default=160)
     ap.add_argument("--resume", action="store_true")
     args = ap.parse_args()
 
@@ -285,11 +300,13 @@ def main():
             done.update(relax_batch_aimnet2_gpu(aimnet, items[st : st + args.batch_size], device, fmax=args.fmax, max_steps=args.max_steps))
         rel_s = time.time() - t_rel
         conv = sum(1 for v in done.values() if v[1] <= args.fmax)
+        conv15 = sum(1 for v in done.values() if v[1] <= 0.15)
+        med_f = float(np.median([v[1] for v in done.values()])) if done else 99.0
         avg_st = float(np.mean([v[2] for v in done.values()])) if done else 0.0
         tot_s = emb_s + rel_s
         sp_per_sec = len(done) / max(tot_s, 1e-6)
         eta_15k_min = (15000.0 / max(sp_per_sec, 1e-6)) / 60.0
-        print(f"  [BENCH-100] embedded={len(items)}/100 ({emb_s:.1f}s) | relaxed={len(done)} ({rel_s:.1f}s) | converged(<={args.fmax})={conv}/{len(done)} | avg_steps={avg_st:.1f}", flush=True)
+        print(f"  [BENCH-100] embedded={len(items)}/100 ({emb_s:.1f}s) | relaxed={len(done)} ({rel_s:.1f}s) | conv(<={args.fmax})={conv}/{len(done)} (<=0.15: {conv15}/{len(done)}, med_fmax={med_f:.4f}) | avg_steps={avg_st:.1f}", flush=True)
         print(f"  [BENCH-100] throughput={sp_per_sec:.2f} species/sec -> 15,000 species ETA ~ {eta_15k_min:.1f} min on GTX 1650 Ti!", flush=True)
         return
 
