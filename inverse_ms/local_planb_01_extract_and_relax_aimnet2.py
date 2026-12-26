@@ -58,7 +58,30 @@ import phase0_lightweight_dag_gate as p0
 RDLogger.DisableLog("rdApp.*")
 
 AIMNET_ALLOWED_Z = {1, 5, 6, 7, 8, 9, 14, 15, 16, 17, 33, 34, 35, 53}
+COV_RADII = {
+    1: 0.31, 5: 0.84, 6: 0.76, 7: 0.71, 8: 0.66, 9: 0.57,
+    14: 1.11, 15: 1.07, 16: 1.05, 17: 1.02, 33: 1.19, 34: 1.20, 35: 1.20, 53: 1.39,
+}
 TARGET_PRIMS = ("elim_4c", "ring_2b", "ring_2b_H")
+
+
+def check_topology_changed(nums: np.ndarray, c_init: np.ndarray, c_final: np.ndarray, scale: float = 1.30) -> Tuple[bool, bool]:
+    """Compare covalent bond graph before vs after AIMNet2 relaxation.
+    Returns `(any_topo_changed, heavy_topo_changed)`."""
+    n = len(nums)
+    if n <= 1:
+        return False, False
+    rad = np.array([COV_RADII.get(int(z), 0.77) for z in nums], dtype=np.float32)
+    thresh = scale * (rad[:, None] + rad[None, :])
+    d0 = np.linalg.norm(c_init[:, None, :] - c_init[None, :, :], axis=-1)
+    d1 = np.linalg.norm(c_final[:, None, :] - c_final[None, :, :], axis=-1)
+    eye = np.eye(n, dtype=bool)
+    b0 = (d0 <= thresh) & (~eye)
+    b1 = (d1 <= thresh) & (~eye)
+    any_chg = bool(np.any(b0 != b1))
+    hv = nums > 1
+    hv_chg = bool(np.any(b0[np.ix_(hv, hv)] != b1[np.ix_(hv, hv)])) if hv.sum() > 1 else False
+    return any_chg, hv_chg
 
 
 def load_aimnet2_nse(ckpt_path: str, device: torch.device):
@@ -124,15 +147,15 @@ def relax_batch_aimnet2_gpu(
     batch_items: List[Tuple[str, np.ndarray, np.ndarray, int, int]],
     device: torch.device,
     fmax: float = 0.05,
-    max_steps: int = 160,
+    max_steps: int = 200,
     max_disp: float = 0.08,
-) -> Dict[str, Tuple[float, float, int]]:
+) -> Dict[str, dict]:
     """
     Batched GPU AIMNet2-NSE (wB97M-D3) coordinate relaxation using true FIRE
     (Fast Inertial Relaxation Engine) with per-molecule adaptive dt/alpha,
-    strict max displacement clip, and early convergence freeze.
+    strict max displacement clip, electron-parity assertion, and topology-change detection.
     Input: list of `(wl_key, numbers, coords_3d, chrg, uhf)`.
-    Returns: `{wl_key: (relaxed_energy_eV, final_fmax, n_steps)}`.
+    Returns: `{wl_key: {energy_eV, final_fmax, n_steps, topology_changed, heavy_topo_changed, relaxed_coords_f16}}`.
     """
     if not batch_items:
         return {}
@@ -145,13 +168,18 @@ def relax_batch_aimnet2_gpu(
     chrg_t = torch.zeros((B,), dtype=torch.float32, device=device)
     mult_t = torch.zeros((B,), dtype=torch.float32, device=device)
 
-    for i, (_, nums, coords, chrg, uhf) in enumerate(batch_items):
+    for i, (wk, nums, coords, chrg, uhf) in enumerate(batch_items):
+        n_elec = int(nums.sum()) - int(chrg)
+        mult = int(uhf) + 1
+        assert (n_elec % 2) == ((mult - 1) % 2), (
+            f"Electron parity mismatch for {wk}: sum(Z)={int(nums.sum())}, chrg={chrg}, mult={mult}"
+        )
         ni = len(nums)
         nums_t[i, :ni] = torch.from_numpy(nums)
         coord_t[i, :ni] = torch.from_numpy(coords)
         mask_t[i, :ni, 0] = 1.0
         chrg_t[i] = float(chrg)
-        mult_t[i] = float(uhf + 1)
+        mult_t[i] = float(mult)
 
     vel = torch.zeros_like(coord_t)
     dt = torch.full((B, 1, 1), 0.08, dtype=torch.float32, device=device)
@@ -160,6 +188,7 @@ def relax_batch_aimnet2_gpu(
     active = torch.ones((B,), dtype=torch.bool, device=device)
     best_e = torch.full((B,), float("inf"), dtype=torch.float32, device=device)
     best_fmax = torch.full((B,), float("inf"), dtype=torch.float32, device=device)
+    best_coord = coord_t.clone()
     steps_done = torch.zeros((B,), dtype=torch.long, device=device)
 
     for st in range(1, max_steps + 1):
@@ -177,6 +206,7 @@ def relax_batch_aimnet2_gpu(
             improved = finite_ok & (e_vec < best_e)
             best_e = torch.where(improved, e_vec, best_e)
             best_fmax = torch.where(improved, cur_fmax, best_fmax)
+            best_coord = torch.where(improved.view(B, 1, 1), coord_t, best_coord)
             steps_done = torch.where(active, torch.full_like(steps_done, st), steps_done)
 
             # Freeze converged or non-finite molecules
@@ -209,10 +239,21 @@ def relax_batch_aimnet2_gpu(
     res = {}
     be_np = best_e.detach().cpu().numpy()
     bf_np = best_fmax.detach().cpu().numpy()
+    bc_np = best_coord.detach().cpu().numpy()
     st_np = steps_done.detach().cpu().numpy()
-    for i, (wk, _, _, _, _) in enumerate(batch_items):
+    for i, (wk, nums, c_init, _, _) in enumerate(batch_items):
         if np.isfinite(be_np[i]) and bf_np[i] < 1.0:
-            res[wk] = (float(be_np[i]), float(bf_np[i]), int(st_np[i]))
+            ni = len(nums)
+            c_fin = bc_np[i, :ni]
+            any_chg, hv_chg = check_topology_changed(nums, c_init, c_fin)
+            res[wk] = {
+                "energy_eV": float(be_np[i]),
+                "final_fmax": float(bf_np[i]),
+                "n_steps": int(st_np[i]),
+                "topology_changed": any_chg,
+                "heavy_topo_changed": hv_chg,
+                "relaxed_coords_f16": c_fin.astype(np.float16),
+            }
     return res
 
 
@@ -268,7 +309,7 @@ def main():
     ap.add_argument("--n-ring2bh", type=int, default=2500)
     ap.add_argument("--batch-size", type=int, default=32)
     ap.add_argument("--fmax", type=float, default=0.05)
-    ap.add_argument("--max-steps", type=int, default=160)
+    ap.add_argument("--max-steps", type=int, default=200)
     ap.add_argument("--resume", action="store_true")
     args = ap.parse_args()
 
@@ -299,14 +340,18 @@ def main():
         for st in range(0, len(items), args.batch_size):
             done.update(relax_batch_aimnet2_gpu(aimnet, items[st : st + args.batch_size], device, fmax=args.fmax, max_steps=args.max_steps))
         rel_s = time.time() - t_rel
-        conv = sum(1 for v in done.values() if v[1] <= args.fmax)
-        conv15 = sum(1 for v in done.values() if v[1] <= 0.15)
-        med_f = float(np.median([v[1] for v in done.values()])) if done else 99.0
-        avg_st = float(np.mean([v[2] for v in done.values()])) if done else 0.0
+        conv = sum(1 for v in done.values() if v["final_fmax"] <= args.fmax)
+        conv15 = sum(1 for v in done.values() if v["final_fmax"] <= 0.15)
+        clean15 = sum(1 for v in done.values() if v["final_fmax"] <= 0.15 and not v["topology_changed"])
+        topo_chg = sum(1 for v in done.values() if v["topology_changed"])
+        hv_chg = sum(1 for v in done.values() if v["heavy_topo_changed"])
+        med_f = float(np.median([v["final_fmax"] for v in done.values()])) if done else 99.0
+        avg_st = float(np.mean([v["n_steps"] for v in done.values()])) if done else 0.0
         tot_s = emb_s + rel_s
         sp_per_sec = len(done) / max(tot_s, 1e-6)
         eta_15k_min = (15000.0 / max(sp_per_sec, 1e-6)) / 60.0
-        print(f"  [BENCH-100] embedded={len(items)}/100 ({emb_s:.1f}s) | relaxed={len(done)} ({rel_s:.1f}s) | conv(<={args.fmax})={conv}/{len(done)} (<=0.15: {conv15}/{len(done)}, med_fmax={med_f:.4f}) | avg_steps={avg_st:.1f}", flush=True)
+        print(f"  [BENCH-100] embedded={len(items)}/100 ({emb_s:.1f}s) | relaxed={len(done)} ({rel_s:.1f}s) | parity_assert=100% OK", flush=True)
+        print(f"  [BENCH-100] conv(<={args.fmax})={conv}/{len(done)} | <=0.15: {conv15}/{len(done)} | clean(<=0.15 & !topo_chg)={clean15}/{len(done)} | topo_chg={topo_chg} (heavy={hv_chg}) | med_fmax={med_f:.4f} | avg_steps={avg_st:.1f}", flush=True)
         print(f"  [BENCH-100] throughput={sp_per_sec:.2f} species/sec -> 15,000 species ETA ~ {eta_15k_min:.1f} min on GTX 1650 Ti!", flush=True)
         return
 
@@ -357,18 +402,27 @@ def main():
             pk, ik, nk = r["parent_key"], r["ion_key"], r["neut_key"]
             if pk not in e_done or ik not in e_done or nk not in e_done:
                 continue
-            de = e_done[ik][0] + e_done[nk][0] - e_done[pk][0]
+            de = e_done[ik]["energy_eV"] + e_done[nk]["energy_eV"] - e_done[pk]["energy_eV"]
             if not (-2.0 <= de <= 10.0):
                 continue
             for wk in (pk, ik, nk):
                 if wk not in k2i:
                     k2i[wk] = len(sp_list)
                     d_l1 = dict(all_sp[wk][1])
-                    d_l1["y_eV"] = e_done[wk][0]
+                    rec_e = e_done[wk]
+                    d_l1["y_eV"] = rec_e["energy_eV"]
+                    d_l1["final_fmax"] = rec_e["final_fmax"]
+                    d_l1["n_steps"] = rec_e["n_steps"]
+                    d_l1["topology_changed"] = rec_e["topology_changed"]
+                    d_l1["heavy_topo_changed"] = rec_e["heavy_topo_changed"]
+                    d_l1["relaxed_coords_f16"] = rec_e["relaxed_coords_f16"]
                     sp_list.append(d_l1)
             out_r.append({
                 "mol_id": r["mol_id"], "mech": r["mech"], "is_sec": 0,
                 "parent": k2i[pk], "ion": k2i[ik], "neut": k2i[nk], "de": float(de),
+                "max_fmax": float(max(e_done[pk]["final_fmax"], e_done[ik]["final_fmax"], e_done[nk]["final_fmax"])),
+                "any_topo_changed": bool(e_done[pk]["topology_changed"] or e_done[ik]["topology_changed"] or e_done[nk]["topology_changed"]),
+                "any_heavy_topo_changed": bool(e_done[pk]["heavy_topo_changed"] or e_done[ik]["heavy_topo_changed"] or e_done[nk]["heavy_topo_changed"]),
             })
         return sp_list, out_r
 
