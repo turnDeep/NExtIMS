@@ -23,7 +23,10 @@ import json
 import math
 import pickle
 import random
-import resource
+try:
+    import resource
+except ImportError:
+    resource = None
 import sys
 import time
 from collections import Counter, defaultdict
