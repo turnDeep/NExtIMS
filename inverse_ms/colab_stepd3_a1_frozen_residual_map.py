@@ -444,6 +444,9 @@ def main():
         for s_idx in s_ord:
             raw_r, _ = d2.load_shard_pair(train_shard_files[s_idx], v3)
             s_singles = [r for r in raw_r if r["pair_id"] < 0]
+            if not s_singles:
+                del raw_r, s_singles; gc.collect()
+                continue
             rng_ep.shuffle(s_singles)
             s_ptr = 0
             n_b = max(1, len(s_singles) // max(1, n_s_b))
