@@ -70,10 +70,11 @@ class StepD3A2PurePhysics320k(nn.Module):
       - Soft Gaussian `log_a` prior (`5e-3`) preventing clock collapse without hard walls!
     """
 
-    def __init__(self, n_grid: int = 32, rc_dim: int = 448):
+    def __init__(self, n_grid: int = 32, rc_dim: int = 448, loga_prior_w: float = 1e-3):
         super().__init__()
         self.n_grid = n_grid
         self.half_dim = rc_dim // 2
+        self.loga_prior_w = float(loga_prior_w)
         self.register_buffer("u_grid", torch.linspace(0.02, 1.0, n_grid))
         self.du_grid = (1.0 - 0.02) / (n_grid - 1)
         self.register_buffer("log_k_tof_fixed", torch.tensor(5.0, dtype=torch.float32))
@@ -114,11 +115,11 @@ class StepD3A2PurePhysics320k(nn.Module):
 
         self.ts_eint_mlp = nn.Sequential(
             nn.LayerNorm(in_ts), nn.Linear(in_ts, 256), nn.SiLU(), nn.Dropout(0.20),
-            nn.Linear(256, 128), nn.SiLU(), nn.Dropout(0.15), nn.Linear(128, 1),
+            nn.Linear(256, 128), nn.SiLU(), nn.Linear(128, 1),
         )
         self.ts_ent_mlp = nn.Sequential(
             nn.LayerNorm(in_ts), nn.Linear(in_ts, 256), nn.SiLU(), nn.Dropout(0.20),
-            nn.Linear(256, 128), nn.SiLU(), nn.Dropout(0.15), nn.Linear(128, 1),
+            nn.Linear(256, 128), nn.SiLU(), nn.Linear(128, 1),
         )
         nn.init.zeros_(self.ts_eint_mlp[-1].weight); nn.init.zeros_(self.ts_eint_mlp[-1].bias)
         nn.init.zeros_(self.ts_ent_mlp[-1].weight); nn.init.zeros_(self.ts_ent_mlp[-1].bias)
@@ -250,8 +251,8 @@ class StepD3A2PurePhysics320k(nn.Module):
         spec_flat.index_add_(0, bt["iso_flat"], final_node_int[bt["iso_n"]] * bt["iso_w"])
         spec = spec_flat.view(B, 1000)
         spec = spec / spec.max(dim=1, keepdim=True).values.clamp(min=1e-6)
-        # Soft Gaussian prior on log_a (5e-3) + gentle 0-centered prior on depth de_shifts (5e-3)
-        prior_loss = 5e-3 * (self.log_a - self.log_a_prior).pow(2).mean() + 5e-3 * (self.de_shift_d0.pow(2) + self.de_shift_d12.pow(2))
+        # Soft Gaussian prior on log_a (default 1e-3 matching full_50k_a0, avoids alpha_rrkm wall!) + gentle 0-centered prior on depth de_shifts
+        prior_loss = self.loga_prior_w * (self.log_a - self.log_a_prior).pow(2).mean() + 5e-3 * (self.de_shift_d0.pow(2) + self.de_shift_d12.pow(2))
         if return_d1_diag:
             return spec, z_reg, prior_loss, d1_mean_e_ev
         return spec, z_reg, prior_loss
@@ -289,8 +290,9 @@ def main():
     ap.add_argument("--accum-steps", type=int, default=2, help="2 -> exact effective batch_size=64")
     ap.add_argument("--pairs-per-micro", type=int, default=4, help="4 x 2 = exact 8 pairs per optimizer step")
     ap.add_argument("--iso-weight", type=float, default=0.35)
-    ap.add_argument("--lr", type=float, default=8e-3)
-    ap.add_argument("--tag", type=str, default="a2_320k_depthshift_50k")
+    ap.add_argument("--lr", type=float, default=1e-2)
+    ap.add_argument("--loga-prior-w", type=float, default=1e-3)
+    ap.add_argument("--tag", type=str, default="a2b_270k_depthshift_loga1e3_50k")
     ap.add_argument("--resume", action="store_true")
     ap.add_argument("--seed", type=int, default=42)
     args = ap.parse_args()
@@ -362,7 +364,7 @@ def main():
 
     # 3. Init Model, Optimizer, Scheduler (+ Resume Support)
     torch.manual_seed(args.seed); np.random.seed(args.seed); random.seed(args.seed)
-    mdl = StepD3A2PurePhysics320k(n_grid=32, rc_dim=448).to(device)
+    mdl = StepD3A2PurePhysics320k(n_grid=32, rc_dim=448, loga_prior_w=args.loga_prior_w).to(device)
     n_params = sum(p.numel() for p in mdl.parameters())
     print(f"  Model Params: {n_params:,} (rc_proj=128, diff_proj=64[Drop 0.35], MLP 223->256->128->1)", flush=True)
 
