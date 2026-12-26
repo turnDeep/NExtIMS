@@ -57,7 +57,7 @@ def _reconstruct_mol_species(task: Tuple[str, str, List[dict], List[dict]]) -> T
     # Depth-0 isomers (if any non-root Depth-0 nodes exist)
     d0_needed = {nd["wl_key"]: nid for nid, nd in enumerate(nodes) if nid > 0 and nd["depth"] == 0}
     if d0_needed:
-        isos = b2.enumerate_depth0_isomers_v2(root, max_hshift=4, max_ro=8)
+        isos = b2.enumerate_depth0_isomers_v2(root, max_hshift=12, max_ro=14)
         for iso, _, _ in isos:
             if iso.wl_key in d0_needed:
                 nid = d0_needed[iso.wl_key]
