@@ -46,13 +46,19 @@ import local_planb_02_retrain_etheta_v2 as pb2
 
 def normalize_species_to_exact_2d_dag_mode(sp_list: List[dict]):
     """
-    In-place convert `ea[:, 4]` and `ea[:, 6]` (and node `x[:, 23]`) to match `LightSpecies.to_l1_dict()` bit-for-bit!
-      - `ea[:, 0..3]` are [single, double, triple, aromatic]
-      - `to_l1_dict()` sets `ea[:, 4] = (bo >= 2)` (i.e. double | triple | aromatic)
-      - `to_l1_dict()` sets `ea[:, 6] = (canon_d - 1.45) / 0.35` where canon_d = {1:1.50, 2:1.34, 3:1.20, 4:1.40}
+    In-place convert `x[:, 23]`, `ea[:, 4]`, and `ea[:, 6]` to match `LightSpecies.to_l1_dict()` BIT-FOR-BIT!
+      - `x[:, 23]`: RDKit marks conjugated single-bonded ester/ether O & amide N as SP2 (1.0), whereas
+        `to_l1_dict()` sets `x[i, 23] = 0.5 if has_trp else (1.0 if (has_dbl or arom) else 0.0)`!
+      - `ea[:, 4]`: `to_l1_dict()` sets `ea[:, 4] = (bo >= 2)` (double | triple | aromatic)
+      - `ea[:, 6]`: `to_l1_dict()` sets `ea[:, 6] = (canon_d - 1.45) / 0.35` where canon_d = {1:1.50, 2:1.34, 3:1.20, 4:1.40}
     """
     for s in sp_list:
+        x = s["x"]
+        ei = s["ei"]
         ea = s["ea"]
+        V = len(x)
+        has_dbl = x[:, 18] > 0.5
+        has_trp = np.zeros(V, dtype=bool)
         if len(ea) > 0:
             is_dbl = ea[:, 1] > 0.5
             is_trp = ea[:, 2] > 0.5
@@ -60,6 +66,10 @@ def normalize_species_to_exact_2d_dag_mode(sp_list: List[dict]):
             ea[:, 4] = (is_dbl | is_trp | is_aro).astype(np.float32)
             canon_d = np.where(is_aro, 1.40, np.where(is_trp, 1.20, np.where(is_dbl, 1.34, 1.50)))
             ea[:, 6] = ((canon_d - 1.45) / 0.35).astype(np.float32)
+            u = ei[0]
+            np.logical_or.at(has_dbl, u, is_dbl | is_aro)
+            np.logical_or.at(has_trp, u, is_trp)
+        x[:, 23] = np.where(has_trp, 0.5, np.where(has_dbl, 1.0, 0.0)).astype(np.float32)
 
 
 @torch.no_grad()
@@ -83,6 +93,7 @@ def audit_real_analyte_key_edges(l1_v1: torch.nn.Module, l1_v21: torch.nn.Module
             m21 = {wk: float(v) for wk, v in zip(keys, e21)}
             nodes = td["nodes"]
             best_by_m = {}
+            root_43 = None
             for e in td["edges"]:
                 sk, ik, nk = nodes[e["src"]]["wl_key"], nodes[e["dst"]]["wl_key"], e["neut_wl_key"]
                 if sk in m1 and ik in m1 and nk in m1:
@@ -90,16 +101,22 @@ def audit_real_analyte_key_edges(l1_v1: torch.nn.Module, l1_v21: torch.nn.Module
                     de21 = m21[ik] + m21[nk] - m21[sk]
                     mz = int(nodes[e["dst"]]["mass"])
                     pt = rev_prim.get(int(e["pidx"]), str(e["pidx"]))
+                    rec_e = {
+                        "src_nid": int(e["src"]),
+                        "de_v1": round(de1, 3),
+                        "de_v21": round(de21, 3),
+                        "diff": round(de21 - de1, 3),
+                        "prim": pt,
+                        "depth": int(e["depth"]),
+                    }
+                    if td["id"] == "Real_d9_THCO" and int(e["src"]) == 0 and mz == 43:
+                        root_43 = rec_e
                     if mz not in best_by_m or de21 < best_by_m[mz]["de_v21"]:
-                        best_by_m[mz] = {
-                            "de_v1": round(de1, 3),
-                            "de_v21": round(de21, 3),
-                            "diff": round(de21 - de1, 3),
-                            "prim": pt,
-                            "depth": int(e["depth"]),
-                        }
+                        best_by_m[mz] = rec_e
             targets = (297, 314, 243, 231, 193, 43) if td["id"] == "Real_d9_THCO" else (315, 287, 260, 193)
             out_audit[td["id"]] = {str(m): best_by_m.get(m, "MISSING") for m in targets}
+            if root_43 is not None:
+                out_audit[td["id"]]["43_from_root_nid0_(DFT=+0.141)"] = root_43
         del tp
     return out_audit
 
@@ -226,8 +243,8 @@ def main():
     v21_pb_va = pb2.eval_rxn_split(net, pb["va_sp"], pb_va_clean, device)
 
     real_audit = audit_real_analyte_key_edges(net_v1, net, device)
-    d9_43 = real_audit.get("Real_d9_THCO", {}).get("43", {})
-    m43_ok = isinstance(d9_43, dict) and (d9_43["de_v21"] > -0.15) and (abs(d9_43["diff"]) < 0.45)
+    d9_43 = real_audit.get("Real_d9_THCO", {}).get("43_from_root_nid0_(DFT=+0.141)", {})
+    m43_ok = isinstance(d9_43, dict) and (abs(d9_43["de_v21"] - 0.141) < 0.35)
 
     Path(args.out_ckpt).parent.mkdir(parents=True, exist_ok=True)
     torch.save({"state_dict": best_sd, "atomic_ref": ref}, args.out_ckpt)
