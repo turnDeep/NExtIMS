@@ -1,0 +1,115 @@
+{
+  "baseline_v2_on_etheta_v21": {
+    "schema_version": "v2.2_Stratified_Exotherm_ROH_McL1",
+    "blind50": {
+      "n": 50,
+      "bp_hit": 48,
+      "bp_pct": 96.0,
+      "mean_tic": 0.8175,
+      "mean_oracle_rawcos": 0.9515,
+      "mean_N": 122.8,
+      "mean_E": 223.7
+    },
+    "real_key_peaks": {
+      "Real_HHCH": {
+        "N": 196,
+        "E": 328,
+        "n_hit_of_8": 6,
+        "peaks": {
+          "330": true,
+          "315": true,
+          "287": true,
+          "260": true,
+          "207": false,
+          "193": true,
+          "136": true,
+          "123": false
+        }
+      },
+      "Real_d9_THCO": {
+        "N": 205,
+        "E": 314,
+        "n_hit_of_8": 7,
+        "peaks": {
+          "356": true,
+          "314": true,
+          "297": true,
+          "243": true,
+          "231": false,
+          "193": true,
+          "43": true,
+          "41": true
+        }
+      }
+    },
+    "du400_n250": {
+      "n_in_pool": 250,
+      "max_nodes_260_cap_hit_pct": 0.4,
+      "bp_missing_raw_M_M1_pct": 7.2,
+      "top3_missing_raw_M_M1_pct": 29.2,
+      "bp_missing_true_iso2_pct": 6.4,
+      "top3_missing_true_iso2_pct": 24.4,
+      "n_same_formula_pools": 237,
+      "mean_truth_tic": 0.719,
+      "mean_same_formula_decoy_tic": 0.7025,
+      "truth_minus_same_formula_decoy_tic": 0.01026
+    }
+  },
+  "upgraded_v22_on_etheta_v21": {
+    "schema_version": "v2.2_Stratified_Exotherm_ROH_McL1",
+    "blind50": {
+      "n": 50,
+      "bp_hit": 48,
+      "bp_pct": 96.0,
+      "mean_tic": 0.8245,
+      "mean_oracle_rawcos": 0.9537,
+      "mean_N": 131.8,
+      "mean_E": 249.0
+    },
+    "real_key_peaks": {
+      "Real_HHCH": {
+        "N": 199,
+        "E": 322,
+        "n_hit_of_8": 5,
+        "peaks": {
+          "330": true,
+          "315": true,
+          "287": true,
+          "260": true,
+          "207": false,
+          "193": true,
+          "136": false,
+          "123": false
+        }
+      },
+      "Real_d9_THCO": {
+        "N": 208,
+        "E": 346,
+        "n_hit_of_8": 8,
+        "peaks": {
+          "356": true,
+          "314": true,
+          "297": true,
+          "243": true,
+          "231": true,
+          "193": true,
+          "43": true,
+          "41": true
+        }
+      }
+    },
+    "du400_n250": {
+      "n_in_pool": 250,
+      "max_nodes_260_cap_hit_pct": 0.4,
+      "bp_missing_raw_M_M1_pct": 5.2,
+      "top3_missing_raw_M_M1_pct": 23.6,
+      "bp_missing_true_iso2_pct": 4.4,
+      "top3_missing_true_iso2_pct": 19.2,
+      "n_same_formula_pools": 237,
+      "mean_truth_tic": 0.7477,
+      "mean_same_formula_decoy_tic": 0.7298,
+      "truth_minus_same_formula_decoy_tic": 0.01168
+    }
+  },
+  "wall_sec": 1177.0
+}
