@@ -1,0 +1,187 @@
+{
+  "model": "StepD3_A2_a2b_270k_depthshift_loga1e3_50k_best (E_theta v1, pure physics)",
+  "du400_scoring_comparison": {
+    "S0_WCos": {
+      "top1": 56,
+      "top1_pct": 14.0,
+      "top3": 126,
+      "top5": 171
+    },
+    "S1_MassCons_WCos": {
+      "top1": 56,
+      "top1_pct": 14.0,
+      "top3": 126,
+      "top5": 171
+    },
+    "S2_SoftVar_WCos": {
+      "top1": 49,
+      "top1_pct": 12.25,
+      "top3": 129,
+      "top5": 167
+    },
+    "S3_PoolIDF_WCos": {
+      "top1": 48,
+      "top1_pct": 12.0,
+      "top3": 127,
+      "top5": 162
+    },
+    "S4_FullPhys_Fixed": {
+      "top1": 50,
+      "top1_pct": 12.5,
+      "top3": 128,
+      "top5": 164
+    }
+  },
+  "shared_instrument_temperature_blindspot3": {
+    "taus_tested": [
+      0.75,
+      0.88,
+      1.0,
+      1.12,
+      1.25
+    ],
+    "chosen_tau_hist": {
+      "0.75": 136,
+      "0.88": 46,
+      "1.0": 43,
+      "1.12": 95,
+      "1.25": 80
+    },
+    "deployable_selfcal_WCos_top1": 57,
+    "deployable_selfcal_S4_top1": 57,
+    "oracle_shared_tau_WCos_ceiling": 69
+  },
+  "real2_ranks_by_scorer": {
+    "Real_d9_THCO": {
+      "S0_WCos": 10,
+      "S1_MassCons_WCos": 10,
+      "S2_SoftVar_WCos": 11,
+      "S3_PoolIDF_WCos": 11,
+      "S4_FullPhys_Fixed": 12
+    },
+    "Real_HHCH": {
+      "S0_WCos": 23,
+      "S1_MassCons_WCos": 23,
+      "S2_SoftVar_WCos": 23,
+      "S3_PoolIDF_WCos": 26,
+      "S4_FullPhys_Fixed": 24
+    }
+  },
+  "nearmiss_rank2to5_115": {
+    "n": 115,
+    "same_formula_pct": 75.7,
+    "med_wcos_gap": 0.0188,
+    "primary_categories": {
+      "A_dag_map_miss": {
+        "count": 30,
+        "pct": 26.1
+      },
+      "C_instrument_temp_shift": {
+        "count": 13,
+        "pct": 11.3
+      },
+      "D1_scoring_flip_zero_train": {
+        "count": 11,
+        "pct": 9.6
+      },
+      "D2_kinetics_or_hidden_station": {
+        "count": 61,
+        "pct": 53.0
+      }
+    },
+    "non_exclusive_flags": {
+      "A_map_miss": {
+        "count": 30,
+        "pct": 26.1
+      },
+      "C_temp_or_M_shift": {
+        "count": 22,
+        "pct": 19.1
+      },
+      "D1_scoring_flips": {
+        "count": 13,
+        "pct": 11.3
+      },
+      "miss_top3_pk": {
+        "count": 24,
+        "pct": 20.9
+      },
+      "tau_oracle_flips": {
+        "count": 13,
+        "pct": 11.3
+      },
+      "tic_gap_w_minus_t": {
+        "count": 95,
+        "pct": 82.6
+      }
+    },
+    "D2_hidden_station_motifs": {
+      "heteroatom_N_S_P_Hal_Si": 49,
+      "carbonyl_ester_amide": 47,
+      "aromatic_nonbenzylic": 24,
+      "acyclic": 15,
+      "benzylic_tropylium_cand": 14,
+      "monocyclic_aliphatic": 11,
+      "polycyclic_aliphatic": 7
+    }
+  },
+  "all_inpool_losses_194": {
+    "n": 194,
+    "same_formula_pct": 72.7,
+    "med_wcos_gap": 0.0336,
+    "primary_categories": {
+      "A_dag_map_miss": {
+        "count": 69,
+        "pct": 35.6
+      },
+      "C_instrument_temp_shift": {
+        "count": 19,
+        "pct": 9.8
+      },
+      "D1_scoring_flip_zero_train": {
+        "count": 11,
+        "pct": 5.7
+      },
+      "D2_kinetics_or_hidden_station": {
+        "count": 95,
+        "pct": 49.0
+      }
+    },
+    "non_exclusive_flags": {
+      "A_map_miss": {
+        "count": 69,
+        "pct": 35.6
+      },
+      "C_temp_or_M_shift": {
+        "count": 36,
+        "pct": 18.6
+      },
+      "D1_scoring_flips": {
+        "count": 13,
+        "pct": 6.7
+      },
+      "miss_top3_pk": {
+        "count": 46,
+        "pct": 23.7
+      },
+      "tau_oracle_flips": {
+        "count": 13,
+        "pct": 6.7
+      },
+      "tic_gap_w_minus_t": {
+        "count": 171,
+        "pct": 88.1
+      }
+    },
+    "D2_hidden_station_motifs": {
+      "carbonyl_ester_amide": 72,
+      "heteroatom_N_S_P_Hal_Si": 71,
+      "aromatic_nonbenzylic": 33,
+      "acyclic": 25,
+      "benzylic_tropylium_cand": 24,
+      "monocyclic_aliphatic": 17,
+      "polycyclic_aliphatic": 10
+    }
+  },
+  "wall_sec": 87.9
+}
