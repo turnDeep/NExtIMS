@@ -1,0 +1,14 @@
+{
+  "a2b_v1_top1": 56,
+  "step3b_v22_tau1_top1": 63,
+  "step3b_v22_selfcal_tau_top1": 61,
+  "step3b_v22_oracle_shared_tau_ceiling": 69,
+  "mcnemar_vs_a2b": {
+    "both_win": 27,
+    "v22_newly_won": 36,
+    "a2b_only_won": 29,
+    "net_gain": 7,
+    "p_value": 0.457,
+    "union_pure_physics_oracle": 92
+  }
+}
