@@ -1,0 +1,14 @@
+{
+  "step4a_tau1_top1": 62,
+  "step4a_m_ratio_selfcal_tau_top1": 62,
+  "step4a_oracle_shared_tau_ceiling": 73,
+  "mcnemar_vs_step3b": {
+    "step3b_top1": 63,
+    "both_win": 43,
+    "step4a_newly_won": 19,
+    "step3b_only_won": 20,
+    "net_gain": -1,
+    "p_value": 1.0,
+    "union_oracle": 82
+  }
+}
