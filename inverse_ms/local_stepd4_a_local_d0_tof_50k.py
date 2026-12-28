@@ -98,6 +98,12 @@ def load_shard_pair_step4a(topo_path: Path, v3_mod) -> Tuple[List[dict], dict]:
             continue
         r = d2.prepare_cpu_record_v2(td, ed, v3_mod)
         r = attach_d0_local_features(r, td, ed)
+        r["_key"] = k
+        r["_split"] = td.get("split", "")
+        r["_smi"] = td.get("smi", "")
+        sc, sl = d2.get_scaf_and_slices(r["_smi"])
+        r["_scaf"] = sc
+        r["_slices"] = sl
         recs.append(r)
         meta[td["id"]] = (set(int(nd["mass"]) for nd in td["nodes"]), int(td["m0_mass"]))
     del topo_db, et_db
