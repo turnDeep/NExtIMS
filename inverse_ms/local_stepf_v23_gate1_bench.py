@@ -297,10 +297,10 @@ def build_v23_masses_batch(
     de_min: float = -1.80,
     de_cap_d1: float = 5.8,
     de_cap_d2: float = 5.2,
-    k_d1_nodes: int = 60,
-    k_d2_parents: int = 24,
+    k_d1_nodes: int = 56,
+    k_d2_parents: int = 22,
     k_d2_per_parent: int = 10,
-    k_d3_parents: int = 16,
+    k_d3_parents: int = 14,
     k_d3_per_parent: int = 8,
     max_nodes: int = 280,
 ) -> Dict[str, dict]:
