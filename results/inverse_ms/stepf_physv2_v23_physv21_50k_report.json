@@ -1,0 +1,266 @@
+{
+  "tag": "v23_physv21_50k",
+  "n_params": 133683,
+  "train500_stat": {
+    "n": 500,
+    "raw": 0.6462,
+    "wcos": 0.6747,
+    "bp_pct": 47.8
+  },
+  "bp_gap_pt": 13.8,
+  "final_physics": {
+    "log_k_tof_FIXED": 5.0,
+    "mu_E_small(s0=30)": 4.84,
+    "mu_E_THCO(s0=168)": 18.4,
+    "alpha_rrkm": 0.165,
+    "a_wr_harmZPE": 0.0732,
+    "iso_eint_hshift_roXC_roCC_eV": [
+      0.695,
+      0.629,
+      0.566
+    ],
+    "strain_34_relief_eV": 0.409,
+    "gamma_ker": 0.02,
+    "de_shift_d0_eV": 0.034,
+    "de_shift_d12_eV": 0.121,
+    "log_a_iso_1b_hintra_hinter_r2b_e4c": [
+      7.92,
+      8.22,
+      7.47,
+      7.56,
+      7.92,
+      7.65
+    ],
+    "pe_wlow_elec_bias_ar_het_sp3_rot": [
+      -2.688,
+      0.034,
+      -0.017,
+      -0.037,
+      -0.024
+    ]
+  },
+  "xray_saturation": {
+    "train_300": {
+      "delta_eint_mean": 0.113,
+      "delta_eint_sat_pct": 0.6,
+      "delta_loga_mean": 0.484,
+      "delta_loga_p95": 1.117,
+      "delta_loga_sat_pct": 7.0,
+      "delta_d0_mean": 0.334,
+      "delta_d0_sat_pct": 24.0
+    },
+    "unseen_300": {
+      "delta_eint_mean": 0.109,
+      "delta_eint_sat_pct": 0.4,
+      "delta_loga_mean": 0.481,
+      "delta_loga_p95": 1.103,
+      "delta_loga_sat_pct": 6.2,
+      "delta_d0_mean": 0.317,
+      "delta_d0_sat_pct": 19.3
+    }
+  },
+  "bench": {
+    "unseen300_raw": 0.6107,
+    "unseen300_wcos": 0.6863,
+    "unseen300_bp": 102,
+    "blind50_raw": 0.7084,
+    "blind50_med_raw": 0.7507,
+    "blind50_wcos": 0.7413,
+    "blind50_bp": 22,
+    "val150_pair_acc_pct": 87.33,
+    "d1_mean_residual_E_eV": 5.69,
+    "d1_mean_tau_rem": 0.981,
+    "real_d9_raw": 0.5477,
+    "real_d9_p356": 3.2,
+    "real_d9_p297": 1.9,
+    "real_d9_p314": 1.7,
+    "d9_d8_contrast": 5.48,
+    "real_hhch_raw": 0.4664,
+    "real_hhch_wcos": 0.5868,
+    "real_hhch_p330": 100.0,
+    "real_hhch_p315": 15.0,
+    "real_hhch_p287": 5.3,
+    "real_hhch_p260": 2.3,
+    "real_hhch_p193": 0.9
+  },
+  "rare_slices": {
+    "unseen300": {
+      "freq_0x_unseen": {
+        "n": 63,
+        "raw": 0.5069,
+        "wcos": 0.6331,
+        "bp_pct": 15.9
+      },
+      "freq_1_5x": {
+        "n": 57,
+        "raw": 0.5298,
+        "wcos": 0.6343,
+        "bp_pct": 21.1
+      },
+      "freq_21p_x": {
+        "n": 146,
+        "raw": 0.6995,
+        "wcos": 0.7384,
+        "bp_pct": 48.6
+      },
+      "freq_6_20x": {
+        "n": 34,
+        "raw": 0.5573,
+        "wcos": 0.6486,
+        "bp_pct": 26.5
+      },
+      "slice_CHO_polycyclic": {
+        "n": 28,
+        "raw": 0.5606,
+        "wcos": 0.6302,
+        "bp_pct": 32.1
+      },
+      "slice_P_Si_B_Br_I": {
+        "n": 22,
+        "raw": 0.6016,
+        "wcos": 0.6862,
+        "bp_pct": 22.7
+      },
+      "slice_S_Cl": {
+        "n": 91,
+        "raw": 0.6141,
+        "wcos": 0.6901,
+        "bp_pct": 37.4
+      },
+      "slice_bridged_spiro": {
+        "n": 23,
+        "raw": 0.4505,
+        "wcos": 0.5828,
+        "bp_pct": 21.7
+      },
+      "slice_ring_3_4": {
+        "n": 10,
+        "raw": 0.453,
+        "wcos": 0.6076,
+        "bp_pct": 10.0
+      }
+    },
+    "blind50": {
+      "freq_0x_unseen": {
+        "n": 7,
+        "raw": 0.5379,
+        "wcos": 0.6449,
+        "bp_pct": 14.3
+      },
+      "freq_1_5x": {
+        "n": 6,
+        "raw": 0.5228,
+        "wcos": 0.6361,
+        "bp_pct": 16.7
+      },
+      "freq_21p_x": {
+        "n": 30,
+        "raw": 0.7746,
+        "wcos": 0.7784,
+        "bp_pct": 50.0
+      },
+      "freq_6_20x": {
+        "n": 7,
+        "raw": 0.754,
+        "wcos": 0.7692,
+        "bp_pct": 71.4
+      },
+      "slice_CHO_polycyclic": {
+        "n": 7,
+        "raw": 0.7738,
+        "wcos": 0.7161,
+        "bp_pct": 57.1
+      },
+      "slice_S_Cl": {
+        "n": 10,
+        "raw": 0.6936,
+        "wcos": 0.737,
+        "bp_pct": 50.0
+      },
+      "slice_bridged_spiro": {
+        "n": 3,
+        "raw": 0.7556,
+        "wcos": 0.7253,
+        "bp_pct": 33.3
+      }
+    }
+  },
+  "du400_standalone": {
+    "wcos_top1": 62,
+    "wcos_top1_pct": 15.5,
+    "wcos_top3": 128,
+    "wcos_top5": 174,
+    "var_wcos_top1": 44,
+    "var_wcos_top1_pct": 11.0,
+    "dispersion": {
+      "mean_var_V": 0.000295,
+      "mean_pair_cos_dist": 0.2703,
+      "top12_margin": 0.0205
+    },
+    "loss_counts": {
+      "same_formula": 143,
+      "diff_formula": 45
+    },
+    "qet_wins_where_dual_missed": 14,
+    "real2_standalone": [
+      {
+        "name": "Real_d9_THCO",
+        "rank_wcos": 11,
+        "rank_var_wcos": 17
+      },
+      {
+        "name": "Real_HHCH",
+        "rank_wcos": 20,
+        "rank_var_wcos": 21
+      }
+    ],
+    "diff_formula_diag": {
+      "n": 45,
+      "heavier_win_rate": 0.3333,
+      "mean": {
+        "dM": -0.3778,
+        "is_heavier_win": 0.3333,
+        "obs_M_true_bp": 0.0974,
+        "true_M_err": 0.2079,
+        "win_M_err": 0.0894,
+        "true_iso_err": 0.0418,
+        "win_iso_err": 0.0693,
+        "tic_gap_w_minus_t": 0.011,
+        "wcos_gap_low": 0.0189,
+        "wcos_gap_mid": 0.0308,
+        "wcos_gap_high": 0.0157,
+        "wcos_gap_mol_iso": -0.0115,
+        "wcos_gap_total": 0.0539
+      },
+      "median": {
+        "dM": 0.0,
+        "is_heavier_win": 0.0,
+        "obs_M_true_bp": 0.011,
+        "true_M_err": 0.134,
+        "win_M_err": 0.013,
+        "true_iso_err": 0.0253,
+        "win_iso_err": 0.006,
+        "tic_gap_w_minus_t": 0.0052,
+        "wcos_gap_low": 0.0016,
+        "wcos_gap_mid": 0.0187,
+        "wcos_gap_high": 0.0,
+        "wcos_gap_mol_iso": -0.0034,
+        "wcos_gap_total": 0.0398
+      },
+      "obs_M_near_zero_rate": 0.6889,
+      "true_M_overpred_win_better_rate": 0.4889,
+      "tic_win_higher_rate": 0.2
+    }
+  },
+  "mcnemar_vs_r2_66": {
+    "r2_66_top1": 66,
+    "phys_v2_top1": 62,
+    "both_win": 44,
+    "newly_won": 18,
+    "lost_vs_r2": 22,
+    "net_gain": -4,
+    "p_value": 0.6358,
+    "union": 84
+  },
+  "wall_sec": 3952.9
+}
