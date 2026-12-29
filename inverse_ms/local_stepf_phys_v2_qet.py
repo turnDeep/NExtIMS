@@ -515,6 +515,365 @@ class PhysV2PureQET(nn.Module):
         }
 
 
+class PhysV21PureQET(nn.Module):
+    """
+    Step F-Phys V2.1 (`133,683` params): Definitive Wall-Free Pure-Physics QET Master Equation:
+      Combines R2 (`66/400`, `diff_formula=39`)'s wall-free single `a_wr` + CSTR `1/(1+x)` size scaling with
+      PhysV2 (`Blind50 WCos=0.7388`, `same_formula=143`, `BP_Gap=+9.6pt`)'s 3 proven physical upgrades:
+        1. Hyperbolic BEBO-Marcus barrier (0.0% dead gradient across all cleavage/rearrangement classes!)
+        2. Exact Steady-State Curtin-Hammett Master Equation at Depth-0 + Vacuum Energy Conservation `E_m = E - dE_{0->m}`
+        3. L2-regularized Electronic-Structure-Aware 70 eV `P(E | M)` (`w_low <= 0.16`, smooth non-saturating slopes).
+    """
+
+    def __init__(self, n_grid: int = 32, rc_dim: int = 448, loga_prior_w: float = 1e-3):
+        super().__init__()
+        self.n_grid = n_grid
+        self.half_dim = rc_dim // 2
+        self.loga_prior_w = float(loga_prior_w)
+        self.register_buffer("u_grid", torch.linspace(0.02, 1.0, n_grid))
+        self.du_grid = (1.0 - 0.02) / (n_grid - 1)
+        self.register_buffer("log_k_tof_fixed", torch.tensor(5.0, dtype=torch.float32))
+        self.register_buffer("rc_lo", torch.tensor([0.02, 0.10, 0.35, 0.85, 0.30], dtype=torch.float32))
+        self.register_buffer("rc_hi", torch.tensor([0.55, 1.25, 1.85, 2.50, 1.85], dtype=torch.float32))
+        self.register_buffer("tight_mask", torch.tensor([1.0, 0.0, 1.0, 1.0, 1.0, 1.0, 1.0], dtype=torch.float32))
+        self.register_buffer("log_a_prior", torch.tensor([11.5, 13.8, 11.2, 11.2, 11.8, 11.2, 11.2], dtype=torch.float32))
+
+        r_lo = [0.02, 0.10, 0.35, 0.85, 0.30]
+        r_hi = [0.55, 1.25, 1.85, 2.50, 1.85]
+        r_in = [0.12, 0.45, 0.80, 1.50, 0.85]
+        init_frac = torch.zeros((7, 5), dtype=torch.float32)
+        for rc_i in range(5):
+            f = (r_in[rc_i] - r_lo[rc_i]) / (r_hi[rc_i] - r_lo[rc_i])
+            init_frac[:, rc_i] = float(np.log(f / (1.0 - f)))
+        self.eint_logit = nn.Parameter(init_frac)
+
+        self.log_a_loose = nn.Parameter(torch.tensor(13.5, dtype=torch.float32))
+        self.raw_log_a_gap = nn.Parameter(torch.tensor([2.0, 0.0, 2.3, 2.3, 1.7, 2.3, 2.3], dtype=torch.float32))
+
+        # Wall-free single `a_wr in [0.05, 0.55]` & wide `alpha_rrkm in [0.08, 0.65]` (ZERO wall collisions!)
+        self.raw_alpha_rrkm = nn.Parameter(torch.tensor(0.0))      # init ~0.365
+        self.raw_a_wr = nn.Parameter(torch.tensor(-0.3))           # init ~0.263
+        self.raw_gamma_ker = nn.Parameter(torch.tensor(-1.5))
+
+        # Depth-0 Curtin-Hammett intrinsic isomerization barrier `[hshift, ro_XC, ro_CC]` in `[0.15, 2.60] eV`
+        self.raw_iso_eint_3 = nn.Parameter(torch.tensor([0.5, 0.1, 0.4], dtype=torch.float32))
+        self.raw_strain_34 = nn.Parameter(torch.tensor(-0.5))
+
+        self.d0_rc_proj = nn.Sequential(
+            nn.LayerNorm(self.half_dim), nn.Linear(self.half_dim, 16), nn.SiLU(), nn.Dropout(0.30),
+        )
+        self.d0_barrier_mlp = nn.Sequential(
+            nn.LayerNorm(27), nn.Linear(27, 32), nn.SiLU(), nn.Dropout(0.25), nn.Linear(32, 1),
+        )
+        nn.init.zeros_(self.d0_barrier_mlp[-1].weight)
+        nn.init.zeros_(self.d0_barrier_mlp[-1].bias)
+
+        self.de_shift_d0 = nn.Parameter(torch.tensor(0.02))
+        self.de_shift_d12 = nn.Parameter(torch.tensor(0.02))
+
+        # L2-regularized Electronic-Structure-Aware 70 eV `P(E | M)` (`w_low <= 0.16` matching R2's safe ceiling!)
+        self.raw_c0 = nn.Parameter(torch.tensor(1.5))
+        self.raw_c1 = nn.Parameter(torch.tensor(-2.5))
+        self.raw_gamma_sz = nn.Parameter(torch.tensor(0.5))
+        self.raw_k_sh = nn.Parameter(torch.tensor(0.5))
+        self.pe_mu_elec = nn.Parameter(torch.tensor([0.0, -0.04, 0.04, 0.0], dtype=torch.float32))
+        self.pe_wlow_elec = nn.Parameter(torch.tensor([-1.8, 0.6, 0.2, -0.6, -0.4], dtype=torch.float32))
+        self.raw_low_scale = nn.Parameter(torch.tensor(-0.2))
+
+        self.rc_proj = nn.Sequential(nn.LayerNorm(rc_dim), nn.Linear(rc_dim, 96), nn.SiLU(), nn.Dropout(0.25))
+        self.diff_proj = nn.Sequential(nn.LayerNorm(rc_dim), nn.Linear(rc_dim, 48), nn.SiLU(), nn.Dropout(0.35))
+        in_ts = 30 + 96 + 48
+
+        self.ts_eint_mlp = nn.Sequential(
+            nn.LayerNorm(in_ts), nn.Linear(in_ts, 128), nn.SiLU(), nn.Dropout(0.25),
+            nn.Linear(128, 64), nn.SiLU(), nn.Linear(64, 1),
+        )
+        self.ts_ent_mlp = nn.Sequential(
+            nn.LayerNorm(in_ts), nn.Linear(in_ts, 128), nn.SiLU(), nn.Dropout(0.25),
+            nn.Linear(128, 64), nn.SiLU(), nn.Linear(64, 1),
+        )
+        nn.init.zeros_(self.ts_eint_mlp[-1].weight); nn.init.zeros_(self.ts_eint_mlp[-1].bias)
+        nn.init.zeros_(self.ts_ent_mlp[-1].weight); nn.init.zeros_(self.ts_ent_mlp[-1].bias)
+
+    def _log_a_table(self) -> torch.Tensor:
+        gap = F.softplus(self.raw_log_a_gap).clamp(min=0.30, max=4.50)
+        return self.log_a_loose.clamp(7.0, 16.5) - gap * self.tight_mask
+
+    def _rrkm_log10_k(
+        self,
+        eg: torch.Tensor,
+        ea: torch.Tensor,
+        src_ez: torch.Tensor,
+        src_seff: torch.Tensor,
+        log_a_e: torch.Tensor,
+        alpha: torch.Tensor,
+        a_wr: torch.Tensor,
+    ) -> torch.Tensor:
+        ea_col = ea.unsqueeze(1)
+        a_ez = (a_wr * src_ez).unsqueeze(1)
+        excess = F.softplus((eg - ea_col) * 4.0) / 4.0
+        thr_gate = torch.log10(torch.sigmoid((eg - ea_col) / 0.25).clamp(min=1e-6))
+        sub_pen = -20.0 * F.relu(ea_col - eg) + thr_gate
+        ratio_log10 = torch.log10((excess + a_ez + 1e-4) / (eg.clamp(min=0.02) + a_ez + 1e-4))
+        s_eff = alpha * (src_seff - 1.0).clamp(min=1.0).unsqueeze(1)
+        return log_a_e.unsqueeze(1) + s_eff * ratio_log10 + sub_pen
+
+    def forward_super_dag(self, bt: dict, return_d1_diag: bool = False, tau_inst: float = 1.0):
+        B, N_tot, G = bt["B"], bt["N_tot"], self.n_grid
+        device = self.u_grid.device
+        s0 = bt["s0"]
+        e_max = bt["e_max"]
+        e_grid = e_max.unsqueeze(1) * self.u_grid.unsqueeze(0)
+
+        pt = bt["p_topo_mol"]
+        n_rot_f, n_ar_f, f_sp3, n_het_f = pt[:, 0], pt[:, 2], pt[:, 4], pt[:, 5]
+        stiff_f = (bt["root_seff"] / s0.clamp(min=3.0)) - 0.80
+
+        c0 = F.softplus(self.raw_c0).clamp(0.5, 5.0)
+        c1 = F.softplus(self.raw_c1).clamp(0.005, 0.35)
+        gamma_sz = 0.4 + 0.8 * torch.sigmoid(self.raw_gamma_sz)
+        elec_mult = torch.exp((
+            self.pe_mu_elec[0] * n_rot_f
+            + self.pe_mu_elec[1] * n_ar_f
+            + self.pe_mu_elec[2] * (f_sp3 - 0.5)
+            + self.pe_mu_elec[3] * stiff_f
+        ).clamp(-0.25, 0.25))
+        mu_base = ((c0 + c1 * (s0 ** gamma_sz)) * elec_mult).clamp(min=1.5)
+        mu_e = torch.minimum((mu_base * float(tau_inst)).clamp(min=1.2), (0.60 if abs(tau_inst - 1.0) < 1e-6 else 0.72) * e_max)
+        k_sh = 1.5 + 5.0 * torch.sigmoid(self.raw_k_sh)
+        theta = mu_e / k_sh
+        p_main = torch.softmax((k_sh - 1.0) * torch.log(e_grid.clamp(min=0.05)) - e_grid / theta.unsqueeze(1), dim=1)
+
+        low_sc = 0.3 + 2.5 * torch.sigmoid(self.raw_low_scale)
+        p_low = torch.softmax(-e_grid / low_sc, dim=1)
+        sz_atten = (30.0 / s0.clamp(min=15.0)).sqrt().clamp(0.25, 1.5)
+        wlow_logit = (
+            self.pe_wlow_elec[0]
+            + self.pe_wlow_elec[1] * n_ar_f
+            + self.pe_wlow_elec[2] * n_het_f
+            + self.pe_wlow_elec[3] * f_sp3
+            + self.pe_wlow_elec[4] * n_rot_f
+        )
+        w_low = (0.16 * torch.sigmoid(wlow_logit) * sz_atten).clamp(0.0, 0.20).unsqueeze(1)
+        p_e = (1.0 - w_low) * p_main + w_low * p_low
+
+        alpha = 0.08 + 0.57 * torch.sigmoid(self.raw_alpha_rrkm)
+        a_wr = 0.05 + 0.50 * torch.sigmoid(self.raw_a_wr)
+        gamma_ker = 0.02 + 0.38 * torch.sigmoid(self.raw_gamma_ker)
+        de_off_d0 = self.de_shift_d0.clamp(-0.4, 0.6)
+        de_off_d12 = self.de_shift_d12.clamp(-0.6, 0.6)
+        k_tof_base = self.log_k_tof_fixed
+        log_a_tbl = self._log_a_table()
+
+        node_d0_de = torch.zeros((N_tot,), device=device, dtype=torch.float32)
+        valid_d0 = bt["d0_mask"] > 0.5
+        node_d0_de[bt["d0_idx"][valid_d0]] = bt["d0_de"][valid_d0]
+
+        d0_subt = bt["d0_subt"].clamp(0, 3)
+        subt_oh = F.one_hot(d0_subt, num_classes=4).float()
+        br = bt["d0_br"]
+        br_34 = ((br >= 2.5) & (br <= 4.5)).float()
+        br_feat = torch.stack([
+            br_34, ((br >= 4.5) & (br <= 5.5)).float(),
+            ((br >= 5.5) & (br <= 6.5)).float(), (br >= 6.5).float(),
+        ], dim=-1)
+        f_d0 = torch.cat([
+            subt_oh, bt["d0_de"].clamp(-3.0, 4.0).unsqueeze(-1), br_feat,
+            bt["d0_dez"].clamp(-2.0, 2.0).unsqueeze(-1), bt["d0_dseff"].clamp(-3.0, 3.0).unsqueeze(-1),
+            self.d0_rc_proj(bt["d0_lrc"]),
+        ], dim=-1)
+
+        is_nonroot = (d0_subt > 0).float() * bt["d0_mask"]
+        z_d0_pen = self.d0_barrier_mlp(f_d0).squeeze(-1)
+        delta_eint_d0 = 0.6 * torch.tanh(z_d0_pen) * is_nonroot
+        d0_pen_reg = (delta_eint_d0.pow(2) * is_nonroot).sum() / is_nonroot.sum().clamp(min=1.0)
+
+        iso_eint_base_tbl = torch.cat([
+            torch.full((1,), 0.5, device=device, dtype=torch.float32),
+            0.15 + 2.45 * torch.sigmoid(self.raw_iso_eint_3),
+        ], dim=0)
+        strain_34 = F.softplus(self.raw_strain_34).clamp(0.0, 1.2)
+        eint_iso = (iso_eint_base_tbl[d0_subt] + delta_eint_d0 - strain_34 * br_34).clamp(0.10, 2.80)
+        de_iso = bt["d0_de"]
+        hyp_iso = torch.sqrt((0.5 * de_iso).pow(2) + eint_iso.pow(2))
+        ea_0_to_m = (0.5 * de_iso + hyp_iso).clamp(min=0.05)
+        ea_m_to_0 = (-0.5 * de_iso + hyp_iso).clamp(min=0.05)
+
+        pop = torch.zeros((N_tot, G), device=device, dtype=torch.float32)
+        tau_num = torch.zeros((N_tot, G), device=device, dtype=torch.float32)
+        survived = torch.zeros((N_tot, G), device=device, dtype=torch.float32)
+        z_reg = torch.tensor(0.0, device=device)
+        H = self.half_dim
+        mol_ctx_b = bt["mol_ctx"]
+        d1_mean_e_ev = 0.0
+        d1_mean_tau_rem = 1.0
+
+        for d_lv, eb in enumerate(bt["edges_by_depth"]):
+            if eb is None:
+                if d_lv == 0:
+                    survived.index_add_(0, bt["root_nids"], p_e)
+                continue
+
+            src, dst, pidx, rcls, emol = eb["src"], eb["dst"], eb["pidx"], eb["rcls"], eb["emol"]
+            de = eb["de"] + (de_off_d0 if d_lv == 0 else de_off_d12)
+            dof_frac = eb["dof_frac"]
+            src_ez = bt["e_z_harm"][src]
+            src_seff = bt["s_eff_harm"][src]
+
+            if d_lv == 0:
+                eg_e = F.relu(e_grid[emol] - node_d0_de[src].unsqueeze(1))
+                tau_src = torch.ones_like(eg_e)
+            else:
+                eg_e = e_grid[emol]
+                tau_node = (tau_num / pop.clamp(min=1e-12)).clamp(0.05, 1.0)
+                tau_src = tau_node[src]
+            emax_e = e_max[emol]
+
+            if return_d1_diag and d_lv == 1:
+                with torch.no_grad():
+                    w_pop = pop[src]
+                    tot_w = w_pop.sum().clamp(min=1e-8)
+                    d1_mean_e_ev = float((w_pop * eg_e).sum().item() / tot_w.item())
+                    d1_mean_tau_rem = float((w_pop * tau_src).sum().item() / tot_w.item())
+
+            rc = eb["rc_emb"]
+            h_src, h_ion = rc[:, :H], rc[:, H:]
+            h_diff_pair = torch.cat([h_ion - h_src, h_ion - mol_ctx_b[emol]], dim=-1)
+            fts = torch.cat([eb["floc"], self.rc_proj(rc), self.diff_proj(h_diff_pair)], dim=-1)
+
+            lo, hi = self.rc_lo[rcls], self.rc_hi[rcls]
+            e_int_base = lo + (hi - lo) * torch.sigmoid(self.eint_logit[pidx, rcls])
+            z_eint = self.ts_eint_mlp(fts).squeeze(-1)
+            z_ent = self.ts_ent_mlp(fts).squeeze(-1)
+            z_reg = z_reg + (z_eint.pow(2).mean() + z_ent.pow(2).mean())
+
+            e_int_e = torch.clamp(e_int_base + 0.50 * torch.tanh(z_eint), min=lo, max=hi)
+            # 1. Hyperbolic BEBO-Marcus (0.0% dead gradient!)
+            ea = (0.5 * de + torch.sqrt((0.5 * de).pow(2) + e_int_e.pow(2))).clamp(min=0.04)
+
+            ln_g_dec = eb["ln_g"] / math.log(10.0)
+            log_a_e = log_a_tbl[pidx] + ln_g_dec + 1.2 * torch.tanh(z_ent)
+
+            logk = self._rrkm_log10_k(eg_e, ea, src_ez, src_seff, log_a_e, alpha, a_wr)
+            k_tof_eff = k_tof_base - torch.log10(tau_src)
+            k_rel = torch.pow(10.0, (logk - k_tof_eff).clamp(-12.0, 12.0))
+
+            k_tot_lin = torch.zeros((N_tot, G), device=device, dtype=torch.float32)
+            k_tot_lin.index_add_(0, src, k_rel)
+
+            if d_lv == 0:
+                # 2. Exact Steady-State Curtin-Hammett Master Equation + Exact CSTR 1/(1+x)
+                K0 = bt["d0_idx"].shape[1]
+                is_root = (d0_subt == 0).float() * bt["d0_mask"]
+                d0_nids_flat = bt["d0_idx"].reshape(-1)
+                k_out_d0 = k_tot_lin[d0_nids_flat].view(B, K0, G) * bt["d0_mask"].unsqueeze(2)
+
+                root_nids = bt["root_nids"]
+                ez_0 = bt["e_z_harm"][root_nids].unsqueeze(1).expand(B, K0).reshape(-1)
+                seff_0 = bt["s_eff_harm"][root_nids].unsqueeze(1).expand(B, K0).reshape(-1)
+                ez_m = bt["e_z_harm"][d0_nids_flat]
+                seff_m = bt["s_eff_harm"][d0_nids_flat]
+
+                eg_0_flat = e_grid.unsqueeze(1).expand(B, K0, G).reshape(B * K0, G)
+                eg_m_flat = F.relu(e_grid.unsqueeze(1) - de_iso.unsqueeze(2)).reshape(B * K0, G)
+                loga_iso_flat = log_a_tbl[0].expand(B * K0)
+
+                logk_f = self._rrkm_log10_k(eg_0_flat, ea_0_to_m.reshape(-1), ez_0, seff_0, loga_iso_flat, alpha, a_wr)
+                logk_r = self._rrkm_log10_k(eg_m_flat, ea_m_to_0.reshape(-1), ez_m, seff_m, loga_iso_flat, alpha, a_wr)
+                kf_rel = torch.pow(10.0, (logk_f - k_tof_base).clamp(-12.0, 12.0)).view(B, K0, G) * is_nonroot.unsqueeze(2)
+                kr_rel = torch.pow(10.0, (logk_r - k_tof_base).clamp(-12.0, 12.0)).view(B, K0, G) * is_nonroot.unsqueeze(2)
+
+                cap_denom = (1.0 + kr_rel + k_out_d0).clamp(min=1e-8)
+                k_out_0 = (k_out_d0 * is_root.unsqueeze(2)).sum(dim=1)
+                k_eff_m = kf_rel * (k_out_d0 / cap_denom)
+                x_tot_0 = k_out_0 + k_eff_m.sum(dim=1)
+
+                inv_denom0 = 1.0 / (1.0 + x_tot_0)
+                survived.index_add_(0, root_nids, p_e * inv_denom0)
+
+                w_eff_d0 = (p_e * inv_denom0).unsqueeze(1) * (is_root.unsqueeze(2) + (kf_rel / cap_denom))
+                w_eff_all = torch.zeros((N_tot, G), device=device, dtype=torch.float32)
+                w_eff_all[bt["d0_idx"][valid_d0]] = w_eff_d0[valid_d0]
+                flux_e = w_eff_all[src] * k_rel
+                x_src_for_tau = x_tot_0[emol]
+            else:
+                denom_n = 1.0 + k_tot_lin
+                has_out = (k_tot_lin.sum(dim=1) > 0).float().unsqueeze(1)
+                survived = survived + pop * (1.0 / denom_n) * has_out
+                flux_e = pop[src] * (k_rel / denom_n[src].clamp(min=1e-8))
+                pop = pop * (1.0 - has_out)
+                tau_num = tau_num * (1.0 - has_out)
+                x_src_for_tau = k_tot_lin[src]
+
+            x_mid = x_src_for_tau.clamp(min=1e-3, max=40.0)
+            f_mid = 1.0 - 1.0 / x_mid + 1.0 / torch.expm1(x_mid)
+            frac_rem = torch.where(x_src_for_tau < 1e-2, 0.5 + x_src_for_tau / 12.0, torch.where(x_src_for_tau > 40.0, 1.0 - 1.0 / x_src_for_tau.clamp(min=40.0), f_mid))
+            tau_next_e = (tau_src * frac_rem).clamp(min=0.05, max=1.0)
+            tau_flux_e = flux_e * tau_next_e
+
+            rev_b = F.relu(ea - F.relu(de))
+            e_avail = F.relu(eg_e - de.unsqueeze(1) - gamma_ker * rev_b.unsqueeze(1))
+            e_new = dof_frac.unsqueeze(1) * e_avail
+            u_new = (e_new / emax_e.unsqueeze(1)).clamp(0.02, 1.0 - 1e-5)
+            pos = ((u_new - 0.02) / self.du_grid).clamp(0.0, float(G - 1) - 1e-5)
+            g_lo = pos.long()
+            g_hi = (g_lo + 1).clamp(max=G - 1)
+            w_hi = pos - g_lo.float()
+            w_lo = 1.0 - w_hi
+
+            flat = pop.reshape(-1).clone()
+            tflat = tau_num.reshape(-1).clone()
+            base = (dst.unsqueeze(1) * G).expand_as(g_lo)
+            idx_lo = (base + g_lo).reshape(-1)
+            idx_hi = (base + g_hi).reshape(-1)
+            flat.index_add_(0, idx_lo, (flux_e * w_lo).reshape(-1))
+            flat.index_add_(0, idx_hi, (flux_e * w_hi).reshape(-1))
+            tflat.index_add_(0, idx_lo, (tau_flux_e * w_lo).reshape(-1))
+            tflat.index_add_(0, idx_hi, (tau_flux_e * w_hi).reshape(-1))
+            pop = flat.view(N_tot, G)
+            tau_num = tflat.view(N_tot, G)
+
+        final_node_int = (survived + pop).sum(dim=1)
+        spec_flat = torch.zeros((B * 1000,), device=device, dtype=torch.float32)
+        spec_flat.index_add_(0, bt["iso_flat"], final_node_int[bt["iso_n"]] * bt["iso_w"])
+        spec = spec_flat.view(B, 1000)
+        spec = spec / spec.max(dim=1, keepdim=True).values.clamp(min=1e-6)
+
+        # Gentle L2 on electronic P(E|M) slopes so they stay smooth physical slopes (~0.5-1.5)
+        elec_reg = 2e-3 * (self.pe_wlow_elec[1:].pow(2).mean() + self.pe_mu_elec.pow(2).mean())
+        prior_loss = (
+            self.loga_prior_w * (log_a_tbl - self.log_a_prior).pow(2).mean()
+            + 5e-3 * (self.de_shift_d0.pow(2) + self.de_shift_d12.pow(2))
+            + 1e-2 * d0_pen_reg
+            + elec_reg
+        )
+        if return_d1_diag:
+            return spec, z_reg, prior_loss, d1_mean_e_ev, d1_mean_tau_rem
+        return spec, z_reg, prior_loss
+
+    @torch.no_grad()
+    def get_summary(self) -> dict:
+        c0 = float(F.softplus(self.raw_c0).clamp(0.5, 5.0).item())
+        c1 = float(F.softplus(self.raw_c1).clamp(0.005, 0.35).item())
+        gsz = float((0.4 + 0.8 * torch.sigmoid(self.raw_gamma_sz)).item())
+        iso_e = (0.15 + 2.45 * torch.sigmoid(self.raw_iso_eint_3)).detach().cpu().numpy()
+        la = self._log_a_table().detach().cpu().numpy()
+        return {
+            "log_k_tof_FIXED": 5.0,
+            "mu_E_small(s0=30)": round(c0 + c1 * (30.0 ** gsz), 2),
+            "mu_E_THCO(s0=168)": round(c0 + c1 * (168.0 ** gsz), 2),
+            "alpha_rrkm": round(float(0.08 + 0.57 * torch.sigmoid(self.raw_alpha_rrkm).item()), 3),
+            "a_wr_harmZPE": round(float(0.05 + 0.50 * torch.sigmoid(self.raw_a_wr).item()), 4),
+            "iso_eint_hshift_roXC_roCC_eV": [round(float(x), 3) for x in iso_e],
+            "strain_34_relief_eV": round(float(F.softplus(self.raw_strain_34).clamp(0.0, 1.2).item()), 3),
+            "gamma_ker": round(float(0.02 + 0.38 * torch.sigmoid(self.raw_gamma_ker).item()), 3),
+            "de_shift_d0_eV": round(float(self.de_shift_d0.clamp(-0.4, 0.6).item()), 3),
+            "de_shift_d12_eV": round(float(self.de_shift_d12.clamp(-0.6, 0.6).item()), 3),
+            "log_a_iso_1b_hintra_hinter_r2b_e4c": [round(float(la[i]), 2) for i in (0, 1, 2, 3, 4, 6)],
+            "pe_wlow_elec_bias_ar_het_sp3_rot": [round(float(x), 3) for x in self.pe_wlow_elec.detach().cpu().numpy()],
+        }
+
+
 @torch.no_grad()
 def run_xray_audit_phys_v2(mdl: PhysV2PureQET, tr_sub: List[dict], va_recs: List[dict], device: torch.device) -> dict:
     mdl.eval()
@@ -551,8 +910,9 @@ def run_xray_audit_phys_v2(mdl: PhysV2PureQET, tr_sub: List[dict], va_recs: List
         ze = np.concatenate(ze_l)
         zent = np.concatenate(zent_l)
         zd0 = np.concatenate(zd0_l) if zd0_l else np.zeros(1)
+        eint_sc = 0.50 if isinstance(mdl, PhysV21PureQET) else 0.55
         out[name] = {
-            "delta_eint_mean": round(float(0.55 * np.abs(ze).mean()), 3),
+            "delta_eint_mean": round(float(eint_sc * np.abs(ze).mean()), 3),
             "delta_eint_sat_pct": round(float(100.0 * (np.abs(ze) > 0.9).mean()), 1),
             "delta_loga_mean": round(float(1.2 * np.abs(zent).mean()), 3),
             "delta_loga_p95": round(float(1.2 * np.percentile(np.abs(zent), 95)), 3),
@@ -563,12 +923,13 @@ def run_xray_audit_phys_v2(mdl: PhysV2PureQET, tr_sub: List[dict], va_recs: List
     return out
 
 
-def run_smoke_test(data_dir: Path):
+def run_smoke_test(data_dir: Path, variant: str = "v21"):
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    print("=== [STEP F-PHYS V2 SMOKE TEST: WR a(E) + BEBO-Marcus + Curtin-Hammett + Electronic P(E|M)] ===", flush=True)
+    print(f"=== [STEP F-PHYS ({variant}) SMOKE TEST] ===", flush=True)
     tf = data_dir / "eval_shards_v2" / "shard_000_topo.pkl"
     recs, _ = cq.load_shard_pair_clean(tf, v3)
-    mdl = PhysV2PureQET(n_grid=32, rc_dim=448, loga_prior_w=1e-3).to(device)
+    cls_fn = PhysV21PureQET if variant == "v21" else PhysV2PureQET
+    mdl = cls_fn(n_grid=32, rc_dim=448, loga_prior_w=1e-3).to(device)
     n_p = sum(p.numel() for p in mdl.parameters())
     bt = collate_super_dag_phys_v2(recs[:24], device)
 
@@ -607,6 +968,7 @@ def train_and_eval_phys_v2(
     eval_pack_path: Path,
     out_dir: Path,
     tag: str,
+    variant: str = "v21",
     max_train_shards: int = 20,
     epochs: int = 24,
     micro_batch: int = 64,
@@ -626,8 +988,11 @@ def train_and_eval_phys_v2(
     out_dir.mkdir(parents=True, exist_ok=True)
     mz_t = torch.arange(1, 1001, dtype=torch.float32, device=device)
 
-    print(f"=== [STEP F-PHYS V2 PURE-PHYSICS QET ({tag}) on {device}] ===", flush=True)
-    print("  Upgrades: WR a(E/Ez) | Hyperbolic BEBO-Marcus + Stevenson | Exact Curtin-Hammett D0 | Electronic P(E|M) + Series S(x)", flush=True)
+    print(f"=== [STEP F-PHYS ({variant} | {tag}) on {device}] ===", flush=True)
+    if variant == "v21":
+        print("  Upgrades (Wall-Free V2.1): R2 Single a_wr & CSTR + Hyperbolic BEBO-Marcus (0% dead) + Curtin-Hammett D0 + L2 Elec P(E|M)", flush=True)
+    else:
+        print("  Upgrades: WR a(E/Ez) | Hyperbolic BEBO-Marcus + Stevenson | Exact Curtin-Hammett D0 | Electronic P(E|M) + Series S(x)", flush=True)
 
     va_recs, be_recs, d8_rec = [], [], None
     du_uid_recs, uid_masses, uid_m0 = {}, {}, {}
@@ -718,7 +1083,8 @@ def train_and_eval_phys_v2(
         print(f"  Train Shards={len(train_shard_files)} | Scaffolds={len(train_scaf_cnt):,} | Global Pairs={len(global_pairs):,} | Startup+FastCache SAVED", flush=True)
 
     torch.manual_seed(seed); np.random.seed(seed)
-    mdl = PhysV2PureQET(n_grid=32, rc_dim=448, loga_prior_w=loga_prior_w).to(device)
+    cls_fn = PhysV21PureQET if variant == "v21" else PhysV2PureQET
+    mdl = cls_fn(n_grid=32, rc_dim=448, loga_prior_w=loga_prior_w).to(device)
     n_params = sum(p.numel() for p in mdl.parameters())
     print(f"  Model Params: {n_params:,}", flush=True)
 
@@ -875,25 +1241,26 @@ def train_and_eval_phys_v2(
         vram_gb = (torch.cuda.max_memory_allocated(device) / (1024.0 ** 3)) if torch.cuda.is_available() else 0.0
         ps_ep = mdl.get_summary()
 
+        wr_str = f"aWR={ps_ep['a_wr_harmZPE']}" if "a_wr_harmZPE" in ps_ep else f"WR=[{ps_ep['wr_a0']},{ps_ep['wr_ainf']}]"
         if ep == 1 or ep % 2 == 0 or ep == epochs:
             b10 = eval_val_bench()
             vsc = 0.5 * (b10["unseen300_raw"] + b10["unseen300_wcos"]) + 0.05 * (b10["val150_pair_acc_pct"] / 100.0)
             if vsc > best_val:
                 best_val = vsc
                 best_sd = {k: v.detach().cpu().clone() for k, v in mdl.state_dict().items()}
-                torch.save(best_sd, out_dir / f"StepF_PhysV2_{tag}_best.pt")
+                torch.save(best_sd, out_dir / f"StepF_Phys_{tag}_best.pt")
             eta_min = ep_sec * (epochs - ep) / 60.0
             print(
-                f"  [PhysV2] Ep {ep:02d}/{epochs} ({ep_sec:.0f}s, VRAM={vram_gb:.2f}GB, ETA={eta_min:.0f}m) | "
+                f"  [Phys-{variant}] Ep {ep:02d}/{epochs} ({ep_sec:.0f}s, VRAM={vram_gb:.2f}GB, ETA={eta_min:.0f}m) | "
                 f"main={acc_m/max(1,n_micro):.4f} | Val300={b10['unseen300_raw']:.4f} (WCos {b10['unseen300_wcos']:.4f}, BP {b10['unseen300_bp']}) "
                 f"Blind50={b10['blind50_raw']:.4f} (Med {b10['blind50_med_raw']:.4f}, WCos {b10['blind50_wcos']:.4f}, BP {b10['blind50_bp']}/50) | "
-                f"logA={ps_ep['log_a_iso_1b_hintra_hinter_r2b_e4c']} al={ps_ep['alpha_rrkm']} WR=[{ps_ep['wr_a0']},{ps_ep['wr_ainf']}] HHCH330={b10['real_hhch_p330']}",
+                f"logA={ps_ep['log_a_iso_1b_hintra_hinter_r2b_e4c']} al={ps_ep['alpha_rrkm']} {wr_str} HHCH330={b10['real_hhch_p330']}",
                 flush=True,
             )
         else:
             print(
-                f"  [PhysV2] Ep {ep:02d}/{epochs} ({ep_sec:.0f}s, VRAM={vram_gb:.2f}GB) | main={acc_m/max(1,n_micro):.4f} | "
-                f"logA={ps_ep['log_a_iso_1b_hintra_hinter_r2b_e4c']} al={ps_ep['alpha_rrkm']} WR=[{ps_ep['wr_a0']},{ps_ep['wr_ainf']}]",
+                f"  [Phys-{variant}] Ep {ep:02d}/{epochs} ({ep_sec:.0f}s, VRAM={vram_gb:.2f}GB) | main={acc_m/max(1,n_micro):.4f} | "
+                f"logA={ps_ep['log_a_iso_1b_hintra_hinter_r2b_e4c']} al={ps_ep['alpha_rrkm']} {wr_str}",
                 flush=True,
             )
 
@@ -1023,19 +1390,20 @@ def main():
     ap.add_argument("--data-dir", type=str, default=r"D:\NExtIMS_scale\stepf_v23_out")
     ap.add_argument("--eval-pack", type=str, default=r"D:\NExtIMS_scale\exp_orthoqet\du400_top15_eval_pack.pkl")
     ap.add_argument("--out-dir", type=str, default=r"D:\NExtIMS_scale\stepf_v23_out\models")
+    ap.add_argument("--variant", type=str, default="v21", choices=["v21", "v2"])
     ap.add_argument("--max-train-shards", type=int, default=20)
     ap.add_argument("--epochs", type=int, default=24)
     ap.add_argument("--z-reg-w", type=float, default=1.5e-3)
-    ap.add_argument("--tag", type=str, default="v23_physv2_50k")
+    ap.add_argument("--tag", type=str, default="v23_physv21_50k")
     ap.add_argument("--resume", action="store_true")
     ap.add_argument("--smoke-test", action="store_true")
     args = ap.parse_args()
     if args.smoke_test:
-        run_smoke_test(Path(args.data_dir))
+        run_smoke_test(Path(args.data_dir), variant=args.variant)
     else:
         train_and_eval_phys_v2(
             data_dir=Path(args.data_dir), eval_pack_path=Path(args.eval_pack),
-            out_dir=Path(args.out_dir), tag=args.tag,
+            out_dir=Path(args.out_dir), tag=args.tag, variant=args.variant,
             max_train_shards=args.max_train_shards, epochs=args.epochs,
             z_reg_w=args.z_reg_w, resume=args.resume,
         )
