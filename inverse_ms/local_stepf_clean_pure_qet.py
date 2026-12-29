@@ -338,8 +338,8 @@ class CleanPurePhysicsQET(nn.Module):
         self.log_a_loose = nn.Parameter(torch.tensor(13.5, dtype=torch.float32))
         self.raw_log_a_gap = nn.Parameter(torch.tensor([2.0, 0.0, 2.3, 2.3, 1.7, 2.3, 2.3], dtype=torch.float32))
 
-        self.raw_alpha_rrkm = nn.Parameter(torch.tensor(-0.5))
-        self.raw_a_wr = nn.Parameter(torch.tensor(-0.4))
+        self.raw_alpha_rrkm = nn.Parameter(torch.tensor(0.2))
+        self.raw_a_wr = nn.Parameter(torch.tensor(0.0))
         self.raw_gamma_ker = nn.Parameter(torch.tensor(-1.5))
         self.raw_iso_temp = nn.Parameter(torch.tensor(0.0))
         self.raw_iso_pen_3 = nn.Parameter(torch.tensor([0.8, 0.2, 0.6], dtype=torch.float32))
@@ -405,7 +405,7 @@ class CleanPurePhysicsQET(nn.Module):
         low_sc = 0.3 + 2.5 * torch.sigmoid(self.raw_low_scale)
         p_low = torch.softmax(-e_grid / low_sc, dim=1)
         sz_atten = (30.0 / s0.clamp(min=15.0)).sqrt().clamp(0.25, 1.5)
-        w_low = (0.45 * torch.sigmoid(self.raw_w_low) * sz_atten).clamp(0.0, 0.50).unsqueeze(1)
+        w_low = (0.15 * torch.sigmoid(self.raw_w_low) * sz_atten).clamp(0.0, 0.20).unsqueeze(1)
         p_e = (1.0 - w_low) * p_main + w_low * p_low
 
         # --- Strictly Local Physical Depth-0 Isomerization Barrier (±0.8 eV, ZERO global features!) ---
@@ -454,7 +454,7 @@ class CleanPurePhysicsQET(nn.Module):
         tau_num.index_add_(0, bt["d0_idx"][valid_d0], pop_d0[valid_d0])
 
         alpha = 0.12 + 0.43 * torch.sigmoid(self.raw_alpha_rrkm)
-        a_wr = 0.01 + 0.54 * torch.sigmoid(self.raw_a_wr)
+        a_wr = 0.08 + 0.52 * torch.sigmoid(self.raw_a_wr)
         gamma_ker = 0.02 + 0.38 * torch.sigmoid(self.raw_gamma_ker)
         de_off_d0 = self.de_shift_d0.clamp(-0.4, 0.6)
         de_off_d12 = self.de_shift_d12.clamp(-0.6, 0.6)
@@ -588,9 +588,9 @@ class CleanPurePhysicsQET(nn.Module):
             "log_k_tof_FIXED": 5.0,
             "mu_E_small(s0=30)": round(c0 + c1 * (30.0 ** gsz), 2),
             "mu_E_THCO(s0=168)": round(c0 + c1 * (168.0 ** gsz), 2),
-            "w_low_base": round(float(0.45 * torch.sigmoid(self.raw_w_low).item()), 3),
+            "w_low_base": round(float(0.15 * torch.sigmoid(self.raw_w_low).item()), 3),
             "alpha_rrkm": round(float(0.12 + 0.43 * torch.sigmoid(self.raw_alpha_rrkm).item()), 3),
-            "a_wr_harmZPE": round(float(0.01 + 0.54 * torch.sigmoid(self.raw_a_wr).item()), 4),
+            "a_wr_harmZPE": round(float(0.08 + 0.52 * torch.sigmoid(self.raw_a_wr).item()), 4),
             "iso_pen_base_hshift_roXC_roCC": [round(float(x), 3) for x in pens],
             "strain_34_relief_eV": round(float(F.softplus(self.raw_strain_34).clamp(0.0, 1.5).item()), 3),
             "gamma_ker": round(float(0.02 + 0.38 * torch.sigmoid(self.raw_gamma_ker).item()), 3),
@@ -660,7 +660,7 @@ def train_and_eval_clean_qet(
     accum_steps: int = 1,
     pairs_per_micro: int = 8,
     iso_weight: float = 0.35,
-    z_reg_w: float = 5e-3,
+    z_reg_w: float = 1.5e-3,
     lr: float = 1e-2,
     loga_prior_w: float = 1e-3,
     resume: bool = True,
@@ -1075,6 +1075,7 @@ def main():
     ap.add_argument("--out-dir", type=str, default=r"D:\NExtIMS_scale\stepf_v23_out\models")
     ap.add_argument("--max-train-shards", type=int, default=20)
     ap.add_argument("--epochs", type=int, default=24)
+    ap.add_argument("--z-reg-w", type=float, default=1.5e-3)
     ap.add_argument("--tag", type=str, default="v23_50k")
     ap.add_argument("--resume", action="store_true")
     ap.add_argument("--smoke-test", action="store_true")
@@ -1085,7 +1086,8 @@ def main():
         train_and_eval_clean_qet(
             data_dir=Path(args.data_dir), eval_pack_path=Path(args.eval_pack),
             out_dir=Path(args.out_dir), tag=args.tag,
-            max_train_shards=args.max_train_shards, epochs=args.epochs, resume=args.resume,
+            max_train_shards=args.max_train_shards, epochs=args.epochs,
+            z_reg_w=args.z_reg_w, resume=args.resume,
         )
 
 
