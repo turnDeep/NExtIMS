@@ -51,6 +51,8 @@ import local_stepd3_3a_v22_gate1_bench as s3a
 
 SCHEMA_VERSION_V23 = "v2.3_LooseTight2Ch_Hloss_HetArom_CO"
 H_RADICAL_KEY = "__H_RADICAL_NEUTRAL__"
+# Exact AIMNet2-NSE (wB97M-D3) 4-model ensemble E_tot(H•) (-13.665358 eV) minus E_theta atomic_ref[0] (-15.818483 eV)!
+H_RADICAL_EBIND_EV = 2.153125
 
 
 def make_h_radical_dummy() -> p0.LightSpecies:
@@ -308,7 +310,7 @@ def build_v23_masses_batch(
     _map = (lambda fn, it: list(pool_ex.map(fn, it, chunksize=4))) if pool_ex is not None else (lambda fn, it: [fn(x) for x in it])
 
     s0_res = _map(s3a._worker_d0_v22, [(m["key"], m["smi"], True) for m in mol_items])
-    e_glb = {H_RADICAL_KEY: 0.0}
+    e_glb = {H_RADICAL_KEY: H_RADICAL_EBIND_EV}
     todo_d0 = {}
     states = {}
     item_by_k = {m["key"]: m for m in mol_items}

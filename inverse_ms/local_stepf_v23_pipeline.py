@@ -84,7 +84,7 @@ def build_decoupled_v23_batch(
 
     # Stage 0: Depth-0 root + H-shift + X-C / C-C ring-openings + RO->H-shift cascade
     s0_res = _map(s3a._worker_d0_v22, [(m["key"], m["smi"], True) for m in mol_items])
-    e_glb = {v23.H_RADICAL_KEY: 0.0}
+    e_glb = {v23.H_RADICAL_KEY: v23.H_RADICAL_EBIND_EV}
     h_glb = {}
     todo_d0 = {}
     states = {}
