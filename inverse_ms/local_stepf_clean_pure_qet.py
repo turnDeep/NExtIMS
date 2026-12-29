@@ -32,6 +32,7 @@ import pickle
 import sys
 import time
 from collections import Counter, defaultdict
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Dict, List, Tuple
 
@@ -655,9 +656,9 @@ def train_and_eval_clean_qet(
     tag: str,
     max_train_shards: int = 20,
     epochs: int = 24,
-    micro_batch: int = 32,
-    accum_steps: int = 2,
-    pairs_per_micro: int = 4,
+    micro_batch: int = 64,
+    accum_steps: int = 1,
+    pairs_per_micro: int = 8,
     iso_weight: float = 0.35,
     z_reg_w: float = 5e-3,
     lr: float = 1e-2,
@@ -708,8 +709,16 @@ def train_and_eval_clean_qet(
 
     global_pair_map = defaultdict(list)
     train500_recs = []
+    fast_cache_dir = data_dir / "fast_singles_cache"
+    fast_cache_dir.mkdir(parents=True, exist_ok=True)
+    fast_shard_paths: List[Path] = []
+
     for tf in train_shard_files:
+        ef = tf.parent / tf.name.replace("_topo.pkl", "_etheta.pkl")
+        fc = fast_cache_dir / f"{tf.stem}_singles.pkl"
+        fast_shard_paths.append(fc)
         recs, _ = load_shard_pair_clean(tf, v3)
+        s_singles_sh = []
         for r in recs:
             train_scaf_cnt[r["_scaf"]] += 1
             pid = r["pair_id"]
@@ -717,12 +726,22 @@ def train_and_eval_clean_qet(
                 continue
             if pid >= 0:
                 global_pair_map[pid].append(r)
-            elif len(train500_recs) < 500:
-                train500_recs.append(r)
-        del recs
+            else:
+                if len(train500_recs) < 500:
+                    train500_recs.append(r)
+                # Strip only unused string/slice metadata; all numerical arrays stay 100% bit-identical!
+                s_singles_sh.append({k: v for k, v in r.items() if not k.startswith("_")})
+        # Cache bit-identical prepared singles if missing or older than patched _etheta.pkl!
+        src_mtime = max(tf.stat().st_mtime, ef.stat().st_mtime) if ef.exists() else tf.stat().st_mtime
+        if (not fc.exists()) or (fc.stat().st_mtime < src_mtime):
+            fc_tmp = fc.with_suffix(".pkl.tmp")
+            with open(fc_tmp, "wb") as f:
+                pickle.dump(s_singles_sh, f, protocol=pickle.HIGHEST_PROTOCOL)
+            fc_tmp.replace(fc)
+        del recs, s_singles_sh
     global_pairs = [(lst[0], lst[1]) for pid, lst in sorted(global_pair_map.items()) if len(lst) == 2]
     del global_pair_map; gc.collect()
-    print(f"  Train Shards={len(train_shard_files)} | Scaffolds={len(train_scaf_cnt):,} | Global Train Pairs={len(global_pairs):,} (val_pairs={len(val_pids)}, 0 overlap)", flush=True)
+    print(f"  Train Shards={len(train_shard_files)} | Scaffolds={len(train_scaf_cnt):,} | Global Train Pairs={len(global_pairs):,} (val_pairs={len(val_pids)}, 0 overlap) | FastCache READY ({len(fast_shard_paths)} shards)", flush=True)
 
     torch.manual_seed(seed); np.random.seed(seed)
     mdl = CleanPurePhysicsQET(n_grid=32, rc_dim=448, loga_prior_w=loga_prior_w).to(device)
@@ -806,20 +825,29 @@ def train_and_eval_clean_qet(
     np_m = pairs_per_micro
     n_s_m = max(1, micro_batch - 2 * np_m)
 
-    for ep in range(start_ep, epochs + 1):
+    def _load_fast_singles(sh_idx: int) -> List[dict]:
+        with open(fast_shard_paths[sh_idx], "rb") as f:
+            return pickle.load(f)
+
+    prefetch_ex = ThreadPoolExecutor(max_workers=1)
+    try:
+      for ep in range(start_ep, epochs + 1):
         t_ep = time.time()
         mdl.train()
         opt.zero_grad()
-        sh_order = rng.permutation(len(train_shard_files))
+        sh_order = [int(x) for x in rng.permutation(len(train_shard_files))]
         rng.shuffle(global_pairs)
         p_ptr = 0
         acc_m, acc_i, n_micro, accum_cnt = 0.0, 0.0, 0, 0
 
-        for si in sh_order:
-            raw_r, _ = load_shard_pair_clean(train_shard_files[int(si)], v3)
-            s_singles = [r for r in raw_r if r["pair_id"] not in val_pids and r["pair_id"] < 0]
+        next_fut = prefetch_ex.submit(_load_fast_singles, sh_order[0]) if sh_order else None
+        for idx_sh, si in enumerate(sh_order):
+            s_singles = next_fut.result()
+            if idx_sh + 1 < len(sh_order):
+                next_fut = prefetch_ex.submit(_load_fast_singles, sh_order[idx_sh + 1])
+            else:
+                next_fut = None
             if not s_singles:
-                del raw_r; gc.collect()
                 continue
             rng.shuffle(s_singles)
             s_ptr = 0
@@ -862,9 +890,7 @@ def train_and_eval_clean_qet(
                     torch.nn.utils.clip_grad_norm_(mdl.parameters(), 2.0)
                     opt.step(); opt.zero_grad(); accum_cnt = 0
                 acc_m += float(l_main.item()); acc_i += float(l_iso.item()); n_micro += 1
-            del raw_r, s_singles; gc.collect()
-            if torch.cuda.is_available():
-                torch.cuda.empty_cache()
+            del s_singles
 
         if accum_cnt > 0:
             torch.nn.utils.clip_grad_norm_(mdl.parameters(), 2.0)
@@ -899,6 +925,8 @@ def train_and_eval_clean_qet(
             "sched": sched.state_dict(), "best_val": best_val, "best_sd": best_sd,
         }, tmp_r)
         tmp_r.replace(resume_p)
+    finally:
+        prefetch_ex.shutdown(wait=False)
 
     # Final Full Evaluation + Built-in X-Ray Audit!
     mdl.load_state_dict({k: v.to(device) for k, v in best_sd.items()})
